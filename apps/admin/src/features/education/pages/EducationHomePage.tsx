@@ -1,3 +1,4 @@
+import { CourseWorkspace } from '../components/CourseWorkspace';
 import { Button, Card, Col, Row, Space, Table, Tag, Typography } from 'antd';
 import { useAuth } from '../../../auth/AuthContext';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
@@ -9,6 +10,11 @@ import { adminPaths } from '../../../navigation/adminPaths';
 import { getEducationWorkspaceCapabilities } from '../utils/educationWorkspaceCapabilities';
 
 export default function EducationHomePage() {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <CourseWorkspace /> : <TeachingWorkspace />;
+}
+
+function TeachingWorkspace() {
   const { user } = useAuth();
   const data = useEducationRelationships(user?.id ?? '');
   const capabilities = getEducationWorkspaceCapabilities({

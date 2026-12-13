@@ -9,6 +9,7 @@ import {
 import { compressImageForUpload } from '../../utils/imageCompression';
 
 interface ImageUploadFieldProps {
+  uploadLabel?: string;
   value?: string;
   onChange?: (value: string) => void;
   category: ImageCategory;
@@ -19,7 +20,7 @@ interface ImageUploadFieldProps {
   compress?: boolean;
 }
 
-export function ImageUploadField({ value, onChange, category, disabled, onUploadingChange, onUploadError, validateFile, compress = true }: ImageUploadFieldProps) {
+export function ImageUploadField({ uploadLabel, value, onChange, category, disabled, onUploadingChange, onUploadError, validateFile, compress = true }: ImageUploadFieldProps) {
   const { uploadImage, resolveMediaPath } = useAdminMediaApi();
   const [uploading, setUploading] = useState(false);
 
@@ -53,7 +54,7 @@ export function ImageUploadField({ value, onChange, category, disabled, onUpload
     <Space direction='vertical' size={8} style={{ width: '100%' }}>
       <Upload {...uploadProps}>
         <Button icon={<UploadOutlined />} loading={uploading} disabled={disabled}>
-          Upload Image
+          {uploadLabel ?? 'Upload Image'}
         </Button>
       </Upload>
       {value ? (

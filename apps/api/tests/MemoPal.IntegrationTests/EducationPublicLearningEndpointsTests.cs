@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using MemoPal.Domain.Education;
 using MemoPal.Domain.Entities;
 using MemoPal.IntegrationTests.Fixtures;
 using MemoPal.Infrastructure.Persistence;
@@ -16,6 +17,86 @@ namespace MemoPal.IntegrationTests;
 public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFactory factory)
     : IClassFixture<CustomWebApplicationFactory>
 {
+    [Fact]
+    public async Task Vocabulary_lists_only_published_words_from_the_learners_practiced_objectives()
+    {
+        using var author = factory.CreateClient();
+        using var learner = factory.CreateClient();
+        using var legacyLearner = factory.CreateClient();
+        using var anonymous = factory.CreateClient();
+        await RegisterAsync(author);
+        await RegisterAsync(learner);
+        await RegisterAsync(legacyLearner);
+        const string vocabularyPath = "/v1/education/public/vocabulary";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(vocabularyPath)).StatusCode);
+
+        var course = await DataAsync(await author.PostAsJsonAsync("/v1/education/courses", new { title = "Vocabulary example" }));
+        var courseId = course.GetProperty("id").GetString()!;
+        var objective = await DataAsync(await author.PostAsJsonAsync($"/v1/education/courses/{courseId}/objectives", new { title = "Water cycle" }));
+        var untouched = await DataAsync(await author.PostAsJsonAsync($"/v1/education/courses/{courseId}/objectives", new { title = "Untouched" }));
+        var objectiveId = objective.GetProperty("id").GetString()!;
+        var assessmentId = await CreateTwoQuestionAssessmentAsync(author, courseId, objectiveId);
+        await CreateTwoQuestionAssessmentAsync(author, courseId, untouched.GetProperty("id").GetString()!);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.EducationCourses.SingleAsync(row => row.Id == courseId)).LanguageCode = "en";
+            db.EducationObjectiveStudyItems.AddRange(
+                Card(objectiveId, 1, "rain", EducationMemoryContentType.LanguageItem, meaning: "Water that falls from clouds"),
+                Card(objectiveId, 2, "cloud", EducationMemoryContentType.VocabularyPair, language: "en-GB"),
+                Card(objectiveId, 3, "Unpublished", EducationMemoryContentType.LanguageItem, EducationStudyItemStatus.Draft),
+                Card(objectiveId, 4, "Concept", EducationMemoryContentType.ConceptUnderstanding),
+                Card(untouched.GetProperty("id").GetString()!, 1, "Untouched", EducationMemoryContentType.LanguageItem));
+            await db.SaveChangesAsync();
+        }
+        await DataAsync(await author.PutAsJsonAsync($"/v1/education/courses/{courseId}/visibility", new { isPublic = true, notConfidentialExamContent = true }));
+
+        var session = await DataAsync(await learner.PostAsync($"/v1/education/guided/courses/{courseId}/assessments/{assessmentId}/sessions", null));
+        Assert.False(session.GetProperty("isPersonalCourse").GetBoolean());
+        var sessionId = session.GetProperty("sessionId").GetString();
+        var questionId = session.GetProperty("questions")[0].GetProperty("question").GetProperty("id").GetString();
+        Assert.Empty((await DataAsync(await learner.GetAsync(vocabularyPath))).EnumerateArray());
+        var answer = new { type = "true-false", booleanValue = false };
+        await DataAsync(await learner.PostAsJsonAsync($"/v1/education/guided/sessions/{sessionId}/questions/{questionId}/check",
+            new { requestId = "vocabulary-check", expectedVersion = 1, answer }));
+        Assert.Empty((await DataAsync(await legacyLearner.GetAsync(vocabularyPath))).EnumerateArray());
+        foreach (var client in new[] { learner, legacyLearner })
+        {
+            await DataAsync(await client.PostAsJsonAsync($"/v1/education/public/courses/{courseId}/practice-check",
+                new { assessmentId, questionId, answer }));
+        }
+
+        var firstResponse = await learner.GetAsync(vocabularyPath + "?pageSize=1");
+        firstResponse.EnsureSuccessStatusCode();
+        var firstPage = await firstResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, firstPage.GetProperty("pagination").GetProperty("totalCount").GetInt32());
+        var first = Assert.Single(firstPage.GetProperty("data").EnumerateArray());
+        Assert.Equal("rain", first.GetProperty("word").GetString());
+        Assert.Equal("en", first.GetProperty("languageCode").GetString());
+        Assert.Equal(courseId, first.GetProperty("courseId").GetString());
+        Assert.Equal("Water that falls from clouds", first.GetProperty("meaning").GetString());
+        var second = Assert.Single((await DataAsync(await learner.GetAsync(vocabularyPath + "?pageSize=1&pageNumber=2"))).EnumerateArray());
+        Assert.Equal("cloud", second.GetProperty("word").GetString());
+        Assert.Equal("en-GB", second.GetProperty("languageCode").GetString());
+        Assert.Empty((await DataAsync(await learner.GetAsync(vocabularyPath + "?pageSize=50&pageNumber=2147483647"))).EnumerateArray());
+        Assert.Equal(2, (await DataAsync(await legacyLearner.GetAsync(vocabularyPath))).GetArrayLength());
+
+        await DataAsync(await legacyLearner.DeleteAsync("/v1/education/public/practice-history"));
+        Assert.Empty((await DataAsync(await legacyLearner.GetAsync(vocabularyPath))).EnumerateArray());
+        await DataAsync(await learner.DeleteAsync("/v1/education/public/practice-history"));
+        Assert.Equal(2, (await DataAsync(await learner.GetAsync(vocabularyPath))).GetArrayLength());
+        await DataAsync(await author.PutAsJsonAsync($"/v1/education/courses/{courseId}/visibility", new { isPublic = false }));
+        Assert.Empty((await DataAsync(await learner.GetAsync(vocabularyPath))).EnumerateArray());
+
+        static EducationObjectiveStudyItem Card(string objectiveId, int position, string word,
+            EducationMemoryContentType kind, EducationStudyItemStatus status = EducationStudyItemStatus.Published,
+            string? meaning = null, string? language = null) => new()
+        {
+            ObjectiveId = objectiveId, Position = position, StableKey = $"fixture-{position}", Kind = kind,
+            Primary = word, Secondary = meaning, LanguageCode = language, Status = status,
+        };
+    }
+
     [Fact]
     public async Task Course_units_preserve_order_reject_cross_course_assignments_and_keep_unassigned_content()
     {
@@ -80,6 +161,17 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
         var course = await DataAsync(await author.PostAsJsonAsync("/v1/education/courses", new { title = "Audience metadata" }));
         var id = course.GetProperty("id").GetString()!;
         var audience = new { subjectCode = "science", learningStage = "early-primary", languageCode = "en" };
+        const string coverImagePath = "/assets/journey/words/sun.webp";
+        var coverUrl = $"/v1/education/courses/{id}/cover";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(coverUrl, new { coverImagePath })).StatusCode);
+        foreach (var invalid in new[] { "https://example.org/cover.jpg", "/content/course-cover/../private.png", "/assets/journey/words/unknown.webp" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await author.PutAsJsonAsync(coverUrl, new { coverImagePath = invalid })).StatusCode);
+        Assert.True((await DataAsync(await author.PutAsJsonAsync(coverUrl, new { coverImagePath }))).GetBoolean());
+        var description = "  Build confidence with short lessons and memorable places.  ";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/v1/education/courses/{id}/description", new { description })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await author.PutAsJsonAsync($"/v1/education/courses/{id}/description", new { description = new string('x', 501) })).StatusCode);
+        var described = await DataAsync(await author.PutAsJsonAsync($"/v1/education/courses/{id}/description", new { description }));
+        Assert.Equal(description.Trim(), described.GetProperty("description").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/v1/education/courses/{id}/audience", audience)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await author.PutAsJsonAsync($"/v1/education/courses/{id}/audience", new { subjectCode = "invented", learningStage = "early-primary", languageCode = "en" })).StatusCode);
         var updated = await DataAsync(await author.PutAsJsonAsync($"/v1/education/courses/{id}/audience", audience));
@@ -96,10 +188,17 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
         Assert.Equal("science", found.GetProperty("subjectCode").GetString());
         Assert.Equal("early-primary", found.GetProperty("learningStage").GetString());
         Assert.Equal("en", found.GetProperty("languageCode").GetString());
+        Assert.Equal(description.Trim(), found.GetProperty("description").GetString());
+        Assert.Equal(coverImagePath, found.GetProperty("coverImagePath").GetString());
         var detail = await DataAsync(await other.GetAsync($"/v1/education/public/courses/{id}"));
         Assert.Equal("science", detail.GetProperty("subjectCode").GetString());
+        Assert.Equal(description.Trim(), detail.GetProperty("description").GetString());
         var owned = await DataAsync(await author.GetAsync("/v1/education/courses"));
         Assert.Equal("early-primary", owned.EnumerateArray().Single(item => item.GetProperty("id").GetString() == id).GetProperty("learningStage").GetString());
+        var ownedCourse = owned.EnumerateArray().Single(item => item.GetProperty("id").GetString() == id);
+        Assert.Equal(description.Trim(), ownedCourse.GetProperty("description").GetString());
+        var clearedDescription = await DataAsync(await author.PutAsJsonAsync($"/v1/education/courses/{id}/description", new { description = "  " }));
+        Assert.Equal(JsonValueKind.Null, clearedDescription.GetProperty("description").ValueKind);
         var cleared = await DataAsync(await author.PutAsJsonAsync($"/v1/education/courses/{id}/audience", new { subjectCode = (string?)null, learningStage = (string?)null, languageCode = (string?)null }));
         Assert.Equal(JsonValueKind.Null, cleared.GetProperty("subjectCode").ValueKind);
     }
@@ -207,6 +306,10 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
         var session = await DataAsync(await learner.PostAsync(startPath, null));
         var sessionId = session.GetProperty("sessionId").GetString()!;
         var otherSession = await DataAsync(await otherLearner.PostAsync(startPath, null));
+        var startedAt = session.GetProperty("startedAtUtc").GetDateTime();
+        const string ActivityPath = "/v1/practice-attempts/activity?";
+        var openLessonRange = $"from={Uri.EscapeDataString(startedAt.AddMinutes(-1).ToString("O"))}&until={Uri.EscapeDataString(startedAt.AddMinutes(1).ToString("O"))}";
+        Assert.Empty((await DataAsync(await learner.GetAsync(ActivityPath + openLessonRange + "&includeLessons=true"))).EnumerateArray());
         Assert.NotEqual(sessionId, otherSession.GetProperty("sessionId").GetString());
         Assert.Equal(2, session.GetProperty("questions").GetArrayLength());
         Assert.Equal(1, session.GetProperty("version").GetInt32());
@@ -250,6 +353,15 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
         Assert.Equal(sessionId, resumed.GetProperty("sessionId").GetString());
         Assert.True(resumed.GetProperty("isComplete").GetBoolean());
         Assert.Equal(4, resumed.GetProperty("version").GetInt32());
+        var completedAt = resumed.GetProperty("completedAtUtc").GetDateTime();
+        var activityPath = ActivityPath +
+            $"from={Uri.EscapeDataString(completedAt.AddMinutes(-1).ToString("O"))}&until={Uri.EscapeDataString(completedAt.AddMinutes(1).ToString("O"))}";
+        Assert.Empty((await DataAsync(await learner.GetAsync(activityPath))).EnumerateArray());
+        var activity = Assert.Single((await DataAsync(await learner.GetAsync(activityPath + "&includeLessons=true"))).EnumerateArray());
+        Assert.Equal("lesson", activity.GetProperty("kind").GetString());
+        Assert.Equal(completedAt, activity.GetProperty("completedAt").GetDateTime());
+        Assert.Equal(JsonValueKind.Null, activity.GetProperty("durationMs").ValueKind);
+        Assert.Empty((await DataAsync(await otherLearner.GetAsync(activityPath + "&includeLessons=true"))).EnumerateArray());
         var firstProgress = resumed.GetProperty("questions").EnumerateArray()
             .Single(item => item.GetProperty("question").GetProperty("id").GetString() == firstId).GetProperty("progress");
         Assert.Equal(2, firstProgress.GetProperty("attemptCount").GetInt32());
@@ -358,6 +470,7 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
         Assert.Equal(HttpStatusCode.Forbidden, (await learner.GetAsync($"/v1/education/guided/sessions/{sessionId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await learner.GetAsync($"/v1/education/guided/courses/{courseId}/progress")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await learner.PostAsJsonAsync(checkPath, receiptPayload)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await learner.GetAsync("/v1/education/public/vocabulary")).StatusCode);
     }
 
     [Fact]
@@ -424,13 +537,11 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
 
         int attemptCountBefore;
         int assignmentCountBefore;
-        int publicProgressBefore;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             attemptCountBefore = await db.EducationAssessmentAttempts.CountAsync();
             assignmentCountBefore = await db.EducationAssignments.CountAsync();
-            publicProgressBefore = await db.EducationPublicPracticeProgress.CountAsync();
         }
         var checkedAnswer = await DataAsync(await learner.PostAsJsonAsync($"/v1/education/public/courses/{courseId}/practice-check",
             new { assessmentId, questionId = question.GetProperty("id").GetString(), answer = new { type = "true-false", booleanValue = true } }));
@@ -462,8 +573,9 @@ public sealed class EducationPublicLearningEndpointsTests(CustomWebApplicationFa
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             Assert.Equal(attemptCountBefore, await db.EducationAssessmentAttempts.CountAsync());
             Assert.Equal(assignmentCountBefore, await db.EducationAssignments.CountAsync());
-            Assert.Equal(publicProgressBefore + 2, await db.EducationPublicPracticeProgress.CountAsync());
-            Assert.Equal(publicProgressBefore + 1, await db.EducationPublicPracticeProgress.CountAsync(progress => !progress.IsDeleted));
+            var courseProgress = db.EducationPublicPracticeProgress.Where(progress => progress.CourseId == courseId);
+            Assert.Equal(2, await courseProgress.CountAsync());
+            Assert.Equal(1, await courseProgress.CountAsync(progress => !progress.IsDeleted));
             var learnerProgress = await db.EducationPublicPracticeProgress.SingleAsync(progress => progress.UserId == learnerId);
             Assert.True(learnerProgress.IsDeleted);
             Assert.NotNull(learnerProgress.DeletedAt);

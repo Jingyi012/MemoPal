@@ -21,6 +21,44 @@ namespace MemoPal.IntegrationTests;
 public sealed class EducationCourseAiGenerationTests(EducationCourseAiGenerationTests.AiFactory factory) : IClassFixture<EducationCourseAiGenerationTests.AiFactory>
 {
     [Fact]
+    public async Task Word_practice_charges_for_clues_only_and_persists_only_playable_scoring_keys()
+    {
+        factory.Provider.Reset();
+        factory.BatchSize = 50;
+        using var owner = factory.CreateClient();
+        var user = await Register(owner);
+        await Grant(factory, user, 100);
+        var input = JsonSerializer.SerializeToNode(Input())!.AsObject();
+        input["wordPracticeOnly"] = true;
+        var estimate = await Data(await owner.PostAsJsonAsync("/v1/education/course-drafts/generation-estimate", input));
+        Assert.Equal(1, estimate.GetProperty("maxCredits").GetInt32());
+        var result = await Data(await owner.PostAsJsonAsync("/v1/education/course-drafts/generate",
+            new { input, requestId = "word-practice-only-test", maxCredits = 1 }));
+        Assert.Equal(1, result.GetProperty("charged").GetInt32());
+        Assert.Empty(result.GetProperty("output").GetProperty("questions").EnumerateArray());
+        var saved = await Data(await owner.PostAsJsonAsync("/v1/education/course-drafts/from-study-list", new
+        {
+            title = "Animals", languageCode = "en", meaningLanguageCode = "zh-Hans", difficulty = "basic",
+            generationId = result.GetProperty("generationId").GetString(), startLearning = true, ensureWordPractice = true,
+            confirmedSuggestionIds = new[] { "cat" }, includedQuestionIndexes = Array.Empty<int>(),
+            units = new[] { new { stableId = "unit-a", title = "Animals", entries = new object[]
+            {
+                new { stableId = "cat", text = "cat", meaning = "猫", imagePath = "/content/course-cover/cat_0123456789abcdef.webp" }, new { stableId = "dog", text = "dog", meaning = "狗" },
+                new { stableId = "sun", text = "sun", meaning = "太阳" }
+            } } }
+        }));
+        Assert.Equal(3, saved.GetProperty("practiceQuestionCount").GetInt32());
+        var detail = await Data(await owner.GetAsync($"/v1/education/my-courses/{saved.GetProperty("courseId").GetString()}"));
+        Assert.Equal(3, detail.GetProperty("units")[0].GetProperty("wordQuestions").GetArrayLength());
+        Assert.Equal("/content/course-cover/cat_0123456789abcdef.webp",
+            detail.GetProperty("units")[0].GetProperty("studyItems")[0].GetProperty("imagePath").GetString());
+        input["units"]![0]!["entries"]![0]!["meaning"] = "猫";
+        var complete = await Data(await owner.PostAsJsonAsync("/v1/education/course-drafts/generation-estimate", input));
+        Assert.Equal(0, complete.GetProperty("maxCredits").GetInt32());
+        Assert.False(complete.GetProperty("available").GetBoolean());
+    }
+
+    [Fact]
     public async Task Generation_estimate_reservation_replay_and_adoption_persist_guided_questions()
     {
         factory.Provider.Reset(); factory.BatchSize = 50;
@@ -119,6 +157,49 @@ public sealed class EducationCourseAiGenerationTests(EducationCourseAiGeneration
         }));
         Assert.NotEqual(adopted.GetProperty("courseId").GetString(), withoutQuestions.GetProperty("courseId").GetString());
         Assert.Equal(0, withoutQuestions.GetProperty("practiceQuestionCount").GetInt32());
+        var generatedWordCourse = await Data(await owner.PostAsJsonAsync("/v1/education/course-drafts/from-study-list", new
+        {
+            title = "Animals", languageCode = "en", meaningLanguageCode = "zh-Hans", difficulty = "basic",
+            generationId = generated.GetProperty("generationId").GetString(), startLearning = true, ensureWordPractice = true,
+            confirmedSuggestionIds = new[] { "cat" }, includedQuestionIndexes = Array.Empty<int>(),
+            units = new[] { new { stableId = "unit-a", title = "Animals", entries = new[]
+            {
+                new { stableId = "cat", text = "cat", meaning = "猫" }, new { stableId = "dog", text = "dog", meaning = "狗" },
+                new { stableId = "sun", text = "sun", meaning = "太阳" }
+            } } }
+        }));
+        Assert.Equal(3, generatedWordCourse.GetProperty("practiceQuestionCount").GetInt32());
+        var generatedCourseId = generatedWordCourse.GetProperty("courseId").GetString();
+        var generatedDetail = await Data(await owner.GetAsync($"/v1/education/my-courses/{generatedCourseId}"));
+        var generatedUnit = generatedDetail.GetProperty("units")[0];
+        Assert.Equal(3, generatedUnit.GetProperty("wordQuestions").GetArrayLength());
+        var catId = generatedUnit.GetProperty("studyItems").EnumerateArray().Single(item => item.GetProperty("primary").GetString() == "cat").GetProperty("id").GetString();
+        var catQuestion = generatedUnit.GetProperty("wordQuestions").EnumerateArray().Single(item => item.GetProperty("studyItemId").GetString() == catId).GetProperty("questionId").GetString();
+        var generatedAssessmentId = generatedUnit.GetProperty("assessmentId").GetString();
+        var generatedSession = await Data(await owner.PostAsync($"/v1/education/guided/courses/{generatedCourseId}/assessments/{generatedAssessmentId}/sessions", null));
+        var generatedSessionId = generatedSession.GetProperty("sessionId").GetString();
+        var checkedCat = await Data(await owner.PostAsJsonAsync($"/v1/education/guided/sessions/{generatedSessionId}/questions/{catQuestion}/check",
+            new { requestId = "cat-answer", expectedVersion = 1, answer = new { type = "text", textValue = "cat" } }));
+        Assert.True(checkedCat.GetProperty("isCorrect").GetBoolean());
+        Assert.False(checkedCat.GetProperty("isComplete").GetBoolean());
+        var generatedProgress = await Data(await owner.GetAsync($"/v1/education/guided/courses/{generatedCourseId}/progress"));
+        Assert.Equal(1, generatedProgress.GetProperty("lessons")[0].GetProperty("questionsSolved").GetInt32());
+        var version = checkedCat.GetProperty("sessionVersion").GetInt32();
+        foreach (var word in new[] { "dog", "sun" })
+        {
+            var itemId = generatedUnit.GetProperty("studyItems").EnumerateArray().Single(item => item.GetProperty("primary").GetString() == word).GetProperty("id").GetString();
+            var questionId = generatedUnit.GetProperty("wordQuestions").EnumerateArray().Single(item => item.GetProperty("studyItemId").GetString() == itemId).GetProperty("questionId").GetString();
+            var answer = await Data(await owner.PostAsJsonAsync($"/v1/education/guided/sessions/{generatedSessionId}/questions/{questionId}/check",
+                new { requestId = $"answer-{word}", expectedVersion = version, answer = new { type = "text", textValue = word } }));
+            Assert.True(answer.GetProperty("isCorrect").GetBoolean());
+            version = answer.GetProperty("sessionVersion").GetInt32();
+        }
+        generatedProgress = await Data(await owner.GetAsync($"/v1/education/guided/courses/{generatedCourseId}/progress"));
+        Assert.Equal(3, generatedProgress.GetProperty("lessons")[0].GetProperty("questionsSolved").GetInt32());
+        Assert.True(generatedProgress.GetProperty("lessons")[0].GetProperty("isComplete").GetBoolean());
+        var resumed = await Data(await owner.PostAsync($"/v1/education/guided/courses/{generatedCourseId}/assessments/{generatedAssessmentId}/sessions", null));
+        Assert.Equal(generatedSessionId, resumed.GetProperty("sessionId").GetString());
+        Assert.True(resumed.GetProperty("isComplete").GetBoolean());
     }
 
     [Fact]

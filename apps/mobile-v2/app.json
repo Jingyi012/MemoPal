@@ -1,0 +1,108 @@
+{
+  "expo": {
+    "name": "MemoPal 2",
+    "slug": "memopal-v2",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "../../shared/assets/images/momo-ray-icon.png",
+    "scheme": "memopal-v2",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.memopal.v2",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.memopal.v2",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#29264F",
+        "foregroundImage": "../../shared/assets/images/momo-ray-icon.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "../../shared/assets/images/momo-ray-icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withAndroidMonorepoEntry",
+      "./plugins/withChineseMlkitOcr",
+      [
+        "expo-mlkit-ocr",
+        {
+          "iosEngine": "auto"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.0",
+            "useFrameworks": "static"
+          },
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableBundleCompression": true,
+            "extraProguardRules": "# Expo persists notification bodies through these Java serialization hooks.\n-keep class expo.modules.notifications.notifications.model.NotificationContent {\n    private static final long serialVersionUID;\n    private void writeObject(java.io.ObjectOutputStream);\n    private void readObject(java.io.ObjectInputStream);\n    private void readObjectNoData();\n}"
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow MemoPal to use photos to scan words and create memory rooms.",
+          "cameraPermission": "Allow MemoPal to take photos to scan words and create memory rooms."
+        }
+      ],
+      "./plugins/withImagePickerCropTheme",
+      [
+        "expo-splash-screen",
+        {
+          "image": "../../shared/assets/images/momo-splash.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#FCFAFF",
+          "dark": {
+            "image": "../../shared/assets/images/momo-splash.png",
+            "backgroundColor": "#1E1A30"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "../../shared/assets/images/icon.png",
+          "color": "#ffffff",
+          "defaultChannel": "default",
+          "sounds": [],
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow MemoPal to record your voice for lesson playback and spoken assignments."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": false
+    },
+    "extra": {
+      "router": {}
+    }
+  }
+}

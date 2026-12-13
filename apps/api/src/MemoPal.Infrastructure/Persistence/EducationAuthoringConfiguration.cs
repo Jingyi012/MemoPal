@@ -12,9 +12,13 @@ public sealed class EducationAuthoringConfiguration : IEntityTypeConfiguration<E
         b.HasKey(x => x.Id);
         b.Property(x => x.UserId).HasMaxLength(64).IsRequired();
         b.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        b.Property(x => x.CoverImagePath).HasMaxLength(200);
+        b.Property(x => x.Description).HasMaxLength(500);
         b.Property(x => x.SubjectCode).HasMaxLength(32);
         b.Property(x => x.LearningStage).HasMaxLength(32);
         b.Property(x => x.LanguageCode).HasMaxLength(16);
+        b.Property(x => x.MemoryFolderId).HasMaxLength(64);
+        b.HasOne<MemoryFolder>().WithMany().HasForeignKey(x => x.MemoryFolderId).OnDelete(DeleteBehavior.SetNull);
         b.Property(x => x.OutlineVersion).IsConcurrencyToken();
         b.Property(x => x.IsPublic).HasDefaultValue(false).IsRequired();
         b.Property(x => x.IsModerationHidden).HasDefaultValue(false).IsRequired();

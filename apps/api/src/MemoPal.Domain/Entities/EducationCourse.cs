@@ -6,9 +6,12 @@ public sealed class EducationCourse : AuditableBaseEntity
 {
     public string UserId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
+    public string? CoverImagePath { get; set; }
+    public string? Description { get; set; }
     public string? SubjectCode { get; set; }
     public string? LearningStage { get; set; }
     public string? LanguageCode { get; set; }
+    public string? MemoryFolderId { get; set; }
     public int OutlineVersion { get; set; }
     public bool IsPublic { get; private set; }
     public DateTime? PubliclyPublishedAt { get; private set; }

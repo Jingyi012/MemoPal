@@ -1,6 +1,6 @@
 import { Alert, Button, Card, Checkbox, Form, Modal, Space, Tag } from 'antd';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import { QueryState } from '../components/QueryState';
@@ -21,8 +21,9 @@ export default function EducationAssessmentPage() {
   const assessment = data.assessment.data;
   const courseData = useEducationCourse(user?.id ?? '', assessment?.courseId ?? '');
 
+  const generated = /^(?:public-word-[a-f0-9]{40}|word-[a-f0-9]{56})$/.test(assessmentId);
   useEffect(() => {
-    if (!assessment) return;
+    if (generated || !assessment) return;
     form.setFieldsValue({
       title: assessment.title,
       questions: assessment.questions.map(question => ({
@@ -33,7 +34,11 @@ export default function EducationAssessmentPage() {
         allowedNumericAnswers: question.allowedNumericAnswers.join(', '),
       })),
     });
-  }, [assessment, form]);
+  }, [assessment, form, generated]);
+
+  if (generated) return assessment
+    ? <Navigate replace to={adminPaths.educationCourse(assessment.courseId)} />
+    : data.assessment.isPending ? <Card loading /> : <Navigate replace to={adminPaths.educationCourses} />;
 
   return <PortalPageContainer eyebrow="Assessment" title={assessment?.title ?? 'Assessment'} description="Build an assessment with reusable objective question types."
     navigation={<EducationBackLink to={assessment ? adminPaths.educationCourse(assessment.courseId) : adminPaths.educationCourses}>{t('backToCourse')}</EducationBackLink>}

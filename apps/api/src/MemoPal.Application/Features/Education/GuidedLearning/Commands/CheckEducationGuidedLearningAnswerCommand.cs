@@ -3,6 +3,7 @@ using MemoPal.Application.Common;
 using MemoPal.Application.Common.Exceptions;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Application.Features.Education.Attempts;
+using MemoPal.Application.Features.Education.Authoring;
 using MemoPal.Application.Features.Education.GuidedLearning.DTOs;
 using MemoPal.Domain.Education;
 using MemoPal.Domain.Entities;
@@ -71,6 +72,7 @@ public sealed class CheckEducationGuidedLearningAnswerHandler(IAppDbContext db)
             IsCorrect = grade.IsCorrect
         };
         db.EducationGuidedLearningCheckReceipts.Add(receipt);
+        await RecordDueMemoryReviewAsync(command.UserId, session, question, requestId, grade.IsCorrect, ct);
 
         try
         {
@@ -109,6 +111,77 @@ public sealed class CheckEducationGuidedLearningAnswerHandler(IAppDbContext db)
     private Task<EducationGuidedLearningSession?> FindSessionAsync(string userId, string sessionId, CancellationToken ct) =>
         db.EducationGuidedLearningSessions.Include(item => item.Questions).FirstOrDefaultAsync(item =>
             item.Id == sessionId && item.UserId == userId && !item.IsDeleted, ct);
+
+    private async Task RecordDueMemoryReviewAsync(string userId, EducationGuidedLearningSession session,
+        EducationQuestion question, string requestId, bool correct, CancellationToken ct)
+    {
+        // Only a uniquely matched, server-graded word question can update the original recall schedule.
+        var migrations = await db.MemoryCourseMigrations.AsNoTracking().Where(x =>
+            x.UserId == userId && x.CourseId == session.CourseId && x.ObjectiveId == question.ObjectiveId && !x.IsDeleted).ToListAsync(ct);
+        if (migrations.Count == 0) return;
+        var course = await db.EducationCourses.AsNoTracking().SingleAsync(x => x.Id == session.CourseId && !x.IsDeleted, ct);
+        var candidates = await db.EducationObjectiveStudyItems.AsNoTracking().Where(x => x.ObjectiveId == question.ObjectiveId && !x.IsDeleted).ToListAsync(ct);
+        var definition = EducationAttemptMapping.Definition(question);
+        EducationObjectiveStudyItem[] matches;
+        if (question.Type == "fill-blank" && question.FillMode == "text" && definition.TrimTextAnswers &&
+            definition.TextCasePolicy == TextAnswerCasePolicy.Insensitive && definition.AllowedTextAnswers.Count == 1)
+        {
+            matches = candidates.Where(item => (course.IsPublic
+                    ? !question.Prompt.Contains(item.Primary, StringComparison.OrdinalIgnoreCase)
+                    : question.Prompt == PersonalWordQuestionPrompt.Create(item.LanguageCode ?? course.LanguageCode, item.Primary, item.Secondary)) &&
+                definition.AllowedTextAnswers[0] == item.Primary).ToArray();
+        }
+        else if (course.IsPublic && question.Type == "single-choice")
+        {
+            var correctOption = definition.Options.SingleOrDefault(option => option.Id == definition.CorrectOptionId);
+            if (correctOption is null || definition.Options.Count(option => option.Text == correctOption.Text) != 1) return;
+            matches = candidates.Where(item => item.Primary == correctOption.Text && !string.IsNullOrWhiteSpace(item.Secondary) &&
+                !question.Prompt.Contains(item.Primary, StringComparison.OrdinalIgnoreCase) && question.Prompt == PublicMeaningPrompt(course.LanguageCode, item.Secondary)).ToArray();
+        }
+        else return;
+        if (matches.Length != 1) return;
+        var item = matches[0];
+        foreach (var migration in migrations)
+        {
+            var itemLink = await db.MemoryCourseItemLinks.AsNoTracking().SingleOrDefaultAsync(x =>
+                x.MigrationId == migration.Id && x.StudyItemId == item.Id && !x.IsDeleted, ct);
+            if (itemLink is null) continue;
+            var original = await db.MemoryItems.AsNoTracking().SingleOrDefaultAsync(x => x.Id == itemLink.MemoryItemId &&
+                x.MemorySetId == migration.MemorySetId && !x.IsDeleted, ct);
+            if (original is null || original.Answer != item.Primary ||
+                (migration.MappingKind is "imported" or "public" ? NormalizeOptional(original.Prompt) != NormalizeOptional(item.Secondary) : NormalizeOptional(original.Hint) != NormalizeOptional(item.Secondary))) continue;
+            var now = DateTime.UtcNow;
+            var schedule = await db.MemoryReviewSchedules.SingleOrDefaultAsync(x => x.UserId == userId && x.MemorySetId == migration.MemorySetId &&
+                x.MemoryItemId == original.Id && !x.IsDeleted, ct);
+            // A retry before the next due time must not advance a review stage.
+            if (schedule is not null && schedule.DueAt > now) continue;
+            var memory = await db.MemorySets.AsNoTracking().SingleOrDefaultAsync(x => x.Id == migration.MemorySetId && x.UserId == userId && !x.IsDeleted, ct);
+            if (memory is null) continue;
+            var wasDue = schedule is not null;
+            if (schedule is null)
+            {
+                schedule = new MemoryReviewSchedule { UserId = userId, MemorySetId = memory.Id, MemoryItemId = original.Id };
+                db.MemoryReviewSchedules.Add(schedule);
+            }
+            var clientId = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes($"course-review\u001f{session.Id}\u001f{requestId}\u001f{memory.Id}")));
+            var attempt = new PracticeAttempt { UserId = userId, MemorySetId = memory.Id, ClientAttemptId = clientId,
+                TechniqueKey = memory.TechniqueKey, Mode = PracticeModes.Recall, StartedAt = now, CompletedAt = now,
+                CorrectCount = correct ? 1 : 0, FirstAttemptCorrectCount = correct ? 1 : 0, TotalCount = 1,
+                Responses = [new PracticeResponse { MemoryItemId = original.Id, IsCorrect = correct, AttemptCount = 1, WasDueAtSubmission = wasDue }] };
+            db.PracticeAttempts.Add(attempt);
+            schedule.RecordRecall(attempt.Id, correct, 1, 0, now);
+        }
+    }
+
+    private static string? NormalizeOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string PublicMeaningPrompt(string? language, string meaning) => language switch
+    {
+        "zh-Hans" => $"哪一个词符合这个意思？{meaning}",
+        "ms" => $"Perkataan manakah yang sepadan dengan maksud ini? {meaning}",
+        _ => $"Which word matches this meaning? {meaning}"
+    };
 
     private async Task<EducationGuidedLearningSession> LoadOwnedSessionAsync(string userId, string sessionId, CancellationToken ct) =>
         await FindSessionAsync(userId, sessionId, ct)

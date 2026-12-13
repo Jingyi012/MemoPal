@@ -27,12 +27,26 @@ public sealed class CreateMemorySetCommandHandler
         CancellationToken cancellationToken)
     {
         await AccountRestrictions.RequirePrivateAsync(_db, request.UserId, request.Request.Visibility, cancellationToken);
+        var stableId = ClientCreateIdentity.Resolve(request.UserId, request.Request.ClientCreateId);
+        if (stableId is not null && await FindExistingAsync(request.UserId, stableId, cancellationToken) is { } existing)
+            return ApiResponse<MemorySetDto>.Ok(MemorySetAggregate.ToDto(existing));
+        if (stableId is not null && await _db.MemorySets.AnyAsync(set => set.Id == stableId && set.UserId == request.UserId && set.IsDeleted, cancellationToken))
+            throw new ConflictAppException("This memory was deleted. Return to your word lists to start again.");
         var entity = await MemorySetCreation.BuildValidatedAsync(
-            _db, request.UserId, request.Request, cancellationToken);
+            _db, request.UserId, request.Request, cancellationToken, stableId);
         await _db.MemorySets.AddAsync(entity, cancellationToken);
-        await _db.SaveChangesAsync(cancellationToken);
+        try { await _db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException) when (stableId is not null)
+        {
+            if (await FindExistingAsync(request.UserId, stableId, cancellationToken) is { } committed)
+                return ApiResponse<MemorySetDto>.Ok(MemorySetAggregate.ToDto(committed));
+            throw;
+        }
         return ApiResponse<MemorySetDto>.Ok(MemorySetAggregate.ToDto(entity));
     }
+
+    private Task<MemorySet?> FindExistingAsync(string userId, string id, CancellationToken ct) =>
+        _db.ForUser(userId).AsNoTracking().WithAggregate().FirstOrDefaultAsync(x => x.Id == id, ct);
 }
 
 /// <summary>Shared memory creation validation path, also used by education derivation.</summary>
@@ -42,7 +56,8 @@ public static class MemorySetCreation
         IAppDbContext db,
         string userId,
         MemorySetUpsertRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? stableId = null)
     {
         if (request.Visibility != MemorySetVisibilities.Private)
             throw new ValidationAppException("New memories must be private. Use the visibility endpoint after completing the memory.");
@@ -55,6 +70,6 @@ public static class MemorySetCreation
         }
         await MemorySetPalaceValidator.ValidateAsync(db, userId, request, cancellationToken);
         await MemorySetAiImageValidator.ValidateAsync(db, userId, request, cancellationToken);
-        return MemorySetAggregate.Create(userId, request);
+        return MemorySetAggregate.Create(userId, request, stableId);
     }
 }

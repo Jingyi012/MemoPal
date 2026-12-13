@@ -78,6 +78,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<EducationObjective> EducationObjectives => Set<EducationObjective>();
     public DbSet<EducationObjectiveStudyItem> EducationObjectiveStudyItems => Set<EducationObjectiveStudyItem>();
     public DbSet<EducationObjectiveDerivedMemorySet> EducationObjectiveDerivedMemorySets => Set<EducationObjectiveDerivedMemorySet>();
+    public DbSet<MemoryCourseMigration> MemoryCourseMigrations => Set<MemoryCourseMigration>();
+    public DbSet<MemoryCourseItemLink> MemoryCourseItemLinks => Set<MemoryCourseItemLink>();
     public DbSet<EducationDerivedItemMap> EducationDerivedItemMaps => Set<EducationDerivedItemMap>();
     public DbSet<EducationAssessment> EducationAssessments => Set<EducationAssessment>();
     public DbSet<EducationQuestion> EducationQuestions => Set<EducationQuestion>();
@@ -94,16 +96,20 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<EducationGuidedLearningSession> EducationGuidedLearningSessions => Set<EducationGuidedLearningSession>();
     public DbSet<EducationGuidedLearningQuestionProgress> EducationGuidedLearningQuestionProgress => Set<EducationGuidedLearningQuestionProgress>();
     public DbSet<EducationGuidedLearningCheckReceipt> EducationGuidedLearningCheckReceipts => Set<EducationGuidedLearningCheckReceipt>();
+    public DbSet<PersonalWordLearningCursor> PersonalWordLearningCursors => Set<PersonalWordLearningCursor>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new AccountModeConfiguration());
         modelBuilder.ApplyConfiguration(new EducationCourseUnitConfiguration());
         modelBuilder.ApplyConfiguration(new EducationObjectiveDerivedMemorySetConfiguration());
+        modelBuilder.ApplyConfiguration(new MemoryCourseMigrationConfiguration());
+        modelBuilder.ApplyConfiguration(new MemoryCourseItemLinkConfiguration());
         modelBuilder.ApplyConfiguration(new EducationDerivedItemMapConfiguration());
         modelBuilder.ApplyConfiguration(new EducationGuidedLearningSessionConfiguration());
         modelBuilder.ApplyConfiguration(new EducationGuidedLearningQuestionProgressConfiguration());
         modelBuilder.ApplyConfiguration(new EducationGuidedLearningCheckReceiptConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonalWordLearningCursorConfiguration());
         var educationAuthoring = new EducationAuthoringConfiguration();
         modelBuilder.ApplyConfiguration<EducationCourse>(educationAuthoring);
         modelBuilder.ApplyConfiguration<EducationObjective>(educationAuthoring);
@@ -473,6 +479,7 @@ public class AppDbContext : DbContext, IAppDbContext
             b.HasKey(x => x.Id);
             b.HasIndex(x => x.Key).IsUnique();
             b.Property(x => x.Key).HasMaxLength(128);
+            b.Property(x => x.Value).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<ReferralProfile>(b =>

@@ -107,6 +107,7 @@ export type EducationGuidedLearningSession = Readonly<{
   sessionId: string;
   courseId: string;
   courseTitle: string;
+  isPersonalCourse: boolean;
   assessmentId: string;
   assessmentTitle: string;
   assessmentVersion: number;

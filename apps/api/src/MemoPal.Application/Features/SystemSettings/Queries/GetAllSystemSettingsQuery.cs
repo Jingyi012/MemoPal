@@ -1,6 +1,7 @@
 using MediatR;
 using MemoPal.Application.Common;
 using MemoPal.Application.Common.Interfaces;
+using MemoPal.Application.Common.Settings;
 using MemoPal.Application.Features.SystemSettings.DTOs;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +26,7 @@ public sealed class GetAllSystemSettingsQueryHandler
     {
         var settings = await _db.SystemSettings
             .AsNoTracking()
-            .Where(x => !x.IsDeleted && !x.Key.StartsWith("ai."))
+            .Where(x => !x.IsDeleted && !x.Key.StartsWith("ai.") && x.Key != ProtectedSystemSettingKeys.LegacyJourneyPublication && !x.Key.StartsWith(ProtectedSystemSettingKeys.PrivateLearningSettingsPrefix))
             .OrderBy(x => x.Key)
             .Select(x => new SystemSettingDto(x.Id, x.Key, x.Value, x.Description, x.CreatedAt, x.UpdatedAt))
             .ToListAsync(cancellationToken);

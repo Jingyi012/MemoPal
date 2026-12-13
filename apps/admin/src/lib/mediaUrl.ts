@@ -29,7 +29,11 @@ export function resolveMediaUrl(
     }
   }
 
-  const baseUrl = (MEDIA_BASE_URL || fallbackBaseUrl || "")
+  // The API serves uploaded content under /files when no CDN is configured.
+  const fallback = fallbackBaseUrl?.trim().replace(/\/+$/, "");
+  const uploadBase = fallback && value.startsWith('/content/') && !fallback.endsWith('/files')
+    ? fallback + '/files' : fallback;
+  const baseUrl = (MEDIA_BASE_URL || uploadBase || "")
     .trim()
     .replace(/\/+$/, "");
   if (!baseUrl) {

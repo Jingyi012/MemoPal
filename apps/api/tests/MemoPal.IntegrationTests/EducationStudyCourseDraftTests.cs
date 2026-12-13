@@ -7,6 +7,7 @@ using MemoPal.Domain.Education;
 using MemoPal.Domain.Entities;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Application.Features.Education.Authoring;
+using MemoPal.Application.Features.Education.Authoring.DTOs;
 using MemoPal.IntegrationTests.Fixtures;
 using MemoPal.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,375 @@ namespace MemoPal.IntegrationTests;
 public sealed class EducationStudyCourseDraftTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory>
 {
     private const string Route = "/v1/education/course-drafts/from-study-list";
+
+    [Fact]
+    public async Task Lessons_in_one_unit_have_distinct_practice_and_stable_parent()
+    {
+        using var owner = factory.CreateClient();
+        await Register(owner);
+        async Task<string> Save(bool grouped)
+        {
+            var result = await Data(await owner.PostAsJsonAsync(Route, new {
+                title = "Weekend", languageCode = "en", startLearning = true, ensureWordPractice = true,
+                units = new[] {
+                    new { title = "Park", continueUnit = false, entries = new[] { new { text = "tree", meaning = "树" } } },
+                    new { title = "Picnic", continueUnit = grouped, entries = new[] { new { text = "bread", meaning = "面包" } } }
+                }
+            }));
+            return result.GetProperty("courseId").GetString()!;
+        }
+        var id = await Save(true);
+        Assert.NotEqual(id, await Save(false));
+        var lessons = (await Data(await owner.GetAsync($"/v1/education/my-courses/{id}"))).GetProperty("units");
+        Assert.Equal(2, lessons.GetArrayLength());
+        Assert.Equal("Picnic", lessons[1].GetProperty("title").GetString());
+        Assert.Equal(lessons[0].GetProperty("parentUnitId").GetString(), lessons[1].GetProperty("parentUnitId").GetString());
+        foreach (var key in new[] { "id", "objectiveId", "assessmentId" })
+            Assert.NotEqual(lessons[0].GetProperty(key).GetString(), lessons[1].GetProperty(key).GetString());
+    }
+
+    [Fact]
+    public async Task Mixed_language_items_use_their_own_prompts_and_remain_scoreable()
+    {
+        using var owner = factory.CreateClient(); await Register(owner);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, new { title = "Mixed", languageCode = "en", startLearning = true,
+            entries = new[] { new { text = "apple", meaning = (string?)null }, new { text = "book", meaning = (string?)null } } }));
+        var id = saved.GetProperty("courseId").GetString()!;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var item = await db.EducationObjectiveStudyItems.SingleAsync(x => x.Objective!.CourseId == id && x.Position == 2);
+            item.Primary = "书"; item.Secondary = "book"; item.LanguageCode = "zh-Hans";
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(1, (await Data(await owner.PostAsync($"/v1/education/my-courses/{id}/prepare-word-practice", null))).GetInt32());
+        var course = await Data(await owner.GetAsync($"/v1/education/my-courses/{id}"));
+        var unit = course.GetProperty("units")[0];
+        Assert.Equal(2, unit.GetProperty("wordQuestions").GetArrayLength());
+        var assessment = unit.GetProperty("assessmentId").GetString();
+        var session = await Data(await owner.PostAsync($"/v1/education/guided/courses/{id}/assessments/{assessment}/sessions", null));
+        var sessionId = session.GetProperty("sessionId").GetString(); var version = session.GetProperty("version").GetInt32();
+        foreach (var entry in session.GetProperty("questions").EnumerateArray())
+        {
+            var question = entry.GetProperty("question");
+            var answer = question.GetProperty("prompt").GetString()!.StartsWith("根据提示", StringComparison.Ordinal) ? "书" : "apple";
+            var result = await Data(await owner.PostAsJsonAsync($"/v1/education/guided/sessions/{sessionId}/questions/{question.GetProperty("id").GetString()}/check",
+                new { requestId = Guid.NewGuid().ToString("N"), expectedVersion = version, answer = new { type = "text", textValue = answer } }));
+            Assert.True(result.GetProperty("isCorrect").GetBoolean()); version = result.GetProperty("sessionVersion").GetInt32();
+        }
+    }
+
+    [Fact]
+    public async Task Missing_course_language_can_be_set_by_owner_without_changing_existing_metadata()
+    {
+        using var owner = factory.CreateClient(); using var other = factory.CreateClient();
+        await Register(owner); await Register(other);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, new { title = "Old course", languageCode = "en", startLearning = true,
+            entries = new[] { new { text = "apple", meaning = (string?)null } } }));
+        var id = saved.GetProperty("courseId").GetString()!;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var course = await db.EducationCourses.SingleAsync(x => x.Id == id);
+            course.LanguageCode = null; course.SubjectCode = "science"; course.LearningStage = "general";
+            (await db.EducationObjectiveStudyItems.SingleAsync(x => x.Objective!.CourseId == id)).LanguageCode = null;
+            await db.SaveChangesAsync();
+        }
+        var path = $"/v1/education/my-courses/{id}/language";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(path, new { languageCode = "en" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(path, new { languageCode = "invalid" })).StatusCode);
+        Assert.True((await Data(await owner.PutAsJsonAsync(path, new { languageCode = "en" }))).GetBoolean());
+        Assert.True((await Data(await owner.PutAsJsonAsync(path, new { languageCode = "en" }))).GetBoolean());
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(path, new { languageCode = "ms" })).StatusCode);
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        var result = await verifyScope.ServiceProvider.GetRequiredService<AppDbContext>().EducationCourses.SingleAsync(x => x.Id == id);
+        Assert.Equal("science", result.SubjectCode); Assert.Equal("general", result.LearningStage); Assert.Equal("en", result.LanguageCode);
+    }
+
+    [Fact]
+    public async Task Missing_course_language_does_not_override_an_items_language()
+    {
+        using var owner = factory.CreateClient(); await Register(owner);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, new { title = "Old course", languageCode = "en", startLearning = true,
+            entries = new[] { new { text = "apple", meaning = (string?)null } } }));
+        var id = saved.GetProperty("courseId").GetString()!;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.EducationCourses.SingleAsync(x => x.Id == id)).LanguageCode = null;
+            (await db.EducationObjectiveStudyItems.SingleAsync(x => x.Objective!.CourseId == id)).LanguageCode = "zh-Hans";
+            await db.SaveChangesAsync();
+        }
+        var path = $"/v1/education/my-courses/{id}/language";
+        Assert.True((await Data(await owner.PutAsJsonAsync(path, new { languageCode = "en" }))).GetBoolean());
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        Assert.Equal("zh-Hans", (await verifyScope.ServiceProvider.GetRequiredService<AppDbContext>().EducationObjectiveStudyItems.SingleAsync(x => x.Objective!.CourseId == id)).LanguageCode);
+    }
+
+    [Theory]
+    [InlineData("LanguageItem")]
+    [InlineData("VerbatimText")]
+    [InlineData("ConceptUnderstanding")]
+    public async Task Legacy_word_assessment_is_replaced_in_learning_flow_without_deleting_history(string kind)
+    {
+        using var owner = factory.CreateClient(); var ownerId = await Register(owner);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, new { title = "Words", languageCode = "en", startLearning = true,
+            entries = new[] { new { text = "apple", meaning = (string?)null } } }));
+        var id = saved.GetProperty("courseId").GetString()!;
+        var before = await Data(await owner.GetAsync($"/v1/education/my-courses/{id}"));
+        var objectiveId = before.GetProperty("units")[0].GetProperty("objectiveId").GetString()!;
+        string legacyId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            if (kind != "LanguageItem")
+            {
+                var contentType = Enum.Parse<EducationMemoryContentType>(kind);
+                (await db.EducationObjectives.SingleAsync(x => x.Id == objectiveId)).MemoryContentType = contentType;
+                (await db.EducationObjectiveStudyItems.SingleAsync(x => x.ObjectiveId == objectiveId)).Kind = contentType;
+            }
+            var assessment = new EducationAssessment { CourseId = id, UserId = ownerId, Title = "Old practice" };
+            assessment.Questions.Add(EducationQuestionSeedFactory.Create(new EducationQuestionRequest(null, "Is apple a fruit?", "true-false", null, 1, objectiveId, CorrectBooleanAnswer: true), assessment.Id, 1));
+            assessment.Publish(DateTime.UtcNow); db.EducationAssessments.Add(assessment);
+            db.EducationGuidedLearningSessions.Add(new EducationGuidedLearningSession { UserId = ownerId, CourseId = id, AssessmentId = assessment.Id,
+                AssessmentVersion = assessment.Version, CompletedAtUtc = DateTime.UtcNow,
+                Questions = [new EducationGuidedLearningQuestionProgress { QuestionId = assessment.Questions.Single().Id, Position = 0, AttemptCount = 1, Solved = true, LatestCorrect = true }] });
+            await db.SaveChangesAsync(); legacyId = assessment.Id;
+        }
+        Assert.Equal(1, (await Data(await owner.PostAsync($"/v1/education/my-courses/{id}/prepare-word-practice", null))).GetInt32());
+        var after = await Data(await owner.GetAsync($"/v1/education/my-courses/{id}"));
+        var unit = after.GetProperty("units")[0];
+        Assert.NotEqual(legacyId, unit.GetProperty("assessmentId").GetString());
+        Assert.Single(unit.GetProperty("wordQuestions").EnumerateArray());
+        Assert.Equal(0, (await Data(await owner.PostAsync($"/v1/education/my-courses/{id}/prepare-word-practice", null))).GetInt32());
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        var verify = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.True(await verify.EducationAssessments.AnyAsync(x => x.Id == legacyId && !x.IsDeleted));
+        Assert.True((await verify.EducationGuidedLearningSessions.Include(x => x.Questions).SingleAsync(x => x.AssessmentId == legacyId)).Questions.Single().Solved);
+    }
+
+    [Theory]
+    [InlineData("LanguageItem")]
+    [InlineData("VocabularyPair")]
+    public async Task Existing_word_list_preparation_is_owned_idempotent_and_preserves_content(string memoryContentType)
+    {
+        using var owner = factory.CreateClient(); using var stranger = factory.CreateClient();
+        await Register(owner); await Register(stranger);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, new { title = "Legacy words", languageCode = "en", memoryContentType, startLearning = true,
+            entries = new[] { new { text = "apple", meaning = (string?)null }, new { text = "pear", meaning = (string?)null } } }));
+        var id = saved.GetProperty("courseId").GetString();
+        var detail = await Data(await owner.GetAsync($"/v1/education/my-courses/{id}"));
+        var itemId = detail.GetProperty("units")[0].GetProperty("studyItems")[0].GetProperty("id").GetString();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var item = await db.EducationObjectiveStudyItems.SingleAsync(item => item.Id == itemId);
+            item.Secondary = "fruit";
+            await db.SaveChangesAsync();
+        }
+        var path = $"/v1/education/my-courses/{id}/prepare-word-practice";
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsync(path, null)).StatusCode);
+        Assert.Equal(1, (await Data(await owner.PostAsync(path, null))).GetInt32());
+        Assert.Equal(0, (await Data(await owner.PostAsync(path, null))).GetInt32());
+        detail = await Data(await owner.GetAsync($"/v1/education/my-courses/{id}"));
+        var unit = detail.GetProperty("units")[0];
+        Assert.Equal(itemId, unit.GetProperty("studyItems")[0].GetProperty("id").GetString());
+        Assert.Equal(2, unit.GetProperty("wordQuestions").GetArrayLength());
+        var items = unit.GetProperty("studyItems").EnumerateArray().Select(item => new {
+            id = item.GetProperty("id").GetString(), position = item.GetProperty("position").GetInt32(), contentVersion = item.GetProperty("contentVersion").GetInt32() }).ToArray();
+        var cursor = new { objectiveId = unit.GetProperty("objectiveId").GetString(), readingPosition = 0, readingFinished = true, gameStep = (int?)1, gameVersion = 1, expectedVersion = 0, items };
+        Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync($"/v1/education/my-courses/{id}/word-cursor", cursor)).StatusCode);
+        var assessment = unit.GetProperty("assessmentId").GetString();
+        var session = await Data(await owner.PostAsync($"/v1/education/guided/courses/{id}/assessments/{assessment}/sessions", null));
+        Assert.Equal(2, session.GetProperty("questions").GetArrayLength());
+        Assert.Contains(session.GetProperty("questions").EnumerateArray(), item => item.GetProperty("question").GetProperty("prompt").GetString() == "Listen and write the word.");
+        var sessionId = session.GetProperty("sessionId").GetString();
+        Assert.Equal(0, (await Data(await owner.PostAsync(path, null))).GetInt32());
+        var resumed = await Data(await owner.PostAsync($"/v1/education/guided/courses/{id}/assessments/{assessment}/sessions", null));
+        Assert.Equal(sessionId, resumed.GetProperty("sessionId").GetString());
+        var version = resumed.GetProperty("version").GetInt32();
+        foreach (var item in resumed.GetProperty("questions").EnumerateArray())
+        {
+            var question = item.GetProperty("question");
+            var answer = question.GetProperty("prompt").GetString() == "Listen and write the word." ? "pear" : "apple";
+            var checkedAnswer = await Data(await owner.PostAsJsonAsync($"/v1/education/guided/sessions/{sessionId}/questions/{question.GetProperty("id").GetString()}/check",
+                new { requestId = Guid.NewGuid().ToString("N"), expectedVersion = version, answer = new { type = "text", textValue = answer } }));
+            Assert.True(checkedAnswer.GetProperty("isCorrect").GetBoolean());
+            version = checkedAnswer.GetProperty("sessionVersion").GetInt32();
+        }
+        var complete = await Data(await owner.GetAsync($"/v1/education/guided/sessions/{sessionId}"));
+        Assert.True(complete.GetProperty("isComplete").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Word_practice_preparation_does_not_publish_drafts_or_replace_existing_assessments()
+    {
+        using var owner = factory.CreateClient(); await Register(owner);
+        var entries = new[] { new { text = "apple", meaning = "fruit" } };
+        var draft = await Data(await owner.PostAsJsonAsync(Route, new { title = "Draft words", languageCode = "en", entries }));
+        var draftId = draft.GetProperty("courseId").GetString();
+        Assert.Equal(0, (await Data(await owner.PostAsync($"/v1/education/my-courses/{draftId}/prepare-word-practice", null))).GetInt32());
+        var draftDetail = await Data(await owner.GetAsync($"/v1/education/my-courses/{draftId}"));
+        Assert.False(draftDetail.GetProperty("readyToLearn").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, draftDetail.GetProperty("units")[0].GetProperty("assessmentId").ValueKind);
+        var ready = await Data(await owner.PostAsJsonAsync(Route, new { title = "Existing practice", languageCode = "en", startLearning = true, entries }));
+        var readyId = ready.GetProperty("courseId").GetString();
+        var before = await Data(await owner.GetAsync($"/v1/education/my-courses/{readyId}"));
+        var assessment = before.GetProperty("units")[0].GetProperty("assessmentId").GetString();
+        Assert.Equal(0, (await Data(await owner.PostAsync($"/v1/education/my-courses/{readyId}/prepare-word-practice", null))).GetInt32());
+        var after = await Data(await owner.GetAsync($"/v1/education/my-courses/{readyId}"));
+        Assert.Equal(assessment, after.GetProperty("units")[0].GetProperty("assessmentId").GetString());
+    }
+
+    [Fact]
+    public async Task Generated_word_practice_reuses_matching_question_and_skips_words_without_meaning()
+    {
+        using var owner = factory.CreateClient();
+        using var stranger = factory.CreateClient();
+        var ownerId = await Register(owner); await Register(stranger);
+        var input = new EducationCourseAiInput("Word practice", "en", "zh-Hans", "basic",
+            [new("unit-a", "Words", [new("entry-a", "apple", "fruit"), new("entry-b", "pear", null)])]);
+        var output = new EducationCourseAiOutput([], [new("unit-a", "entry-a", "Write the word for this clue: fruit", "fill-blank", [], 0, "apple", null)]);
+        var generationId = Guid.NewGuid().ToString("N");
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.AiGenerations.Add(new AiGeneration { Id = generationId, UserId = ownerId, RequestId = Guid.NewGuid().ToString("N"),
+                RequestHash = "fingerprint", Kind = "education-course-text", Status = "completed", InputJson = JsonSerializer.Serialize(new { Input = input, InputHash = "hash" }, json),
+                ResultJson = JsonSerializer.Serialize(new StudyCourseGenerationResult("", "completed", output, 1, "hash"), json), Charged = 1 });
+            await db.SaveChangesAsync();
+        }
+        var request = new { title = "Word practice", languageCode = "en", meaningLanguageCode = "zh-Hans", difficulty = "basic",
+            generationId, startLearning = true, ensureWordPractice = true, includedQuestionIndexes = new[] { 0 }, units = new[] {
+                new { stableId = "unit-a", title = "Words", entries = new[] { new { stableId = "entry-a", text = "apple", meaning = "fruit" }, new { stableId = "entry-b", text = "pear", meaning = (string?)null } } } } };
+        var saved = await Data(await owner.PostAsJsonAsync(Route, request));
+        Assert.Equal(1, saved.GetProperty("practiceQuestionCount").GetInt32());
+        var courseId = saved.GetProperty("courseId").GetString();
+        var detail = await Data(await owner.GetAsync($"/v1/education/my-courses/{courseId}"));
+        var unit = detail.GetProperty("units")[0];
+        Assert.Equal(1, unit.GetProperty("wordQuestions").GetArrayLength());
+        var assessmentId = unit.GetProperty("assessmentId").GetString();
+        var path = $"/v1/education/guided/courses/{courseId}/assessments/{assessmentId}/sessions";
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsync(path, null)).StatusCode);
+        var session = await Data(await owner.PostAsync(path, null));
+        Assert.Equal(1, session.GetProperty("questions").GetArrayLength());
+        var repeated = await Data(await owner.PostAsJsonAsync(Route, request));
+        Assert.Equal(courseId, repeated.GetProperty("courseId").GetString());
+        Assert.True(repeated.GetProperty("alreadyExists").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Personal_word_question_links_require_an_unambiguous_matching_answer()
+    {
+        using var owner = factory.CreateClient();
+        using var other = factory.CreateClient();
+        await Register(owner); await Register(other);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, new { title = "Word question links", languageCode = "en", startLearning = true,
+            entries = new[] { new { text = "apple", meaning = "fruit" }, new { text = "pear", meaning = "fruit" }, new { text = "star", meaning = "sky" } } }));
+        var courseId = saved.GetProperty("courseId").GetString()!;
+        var path = $"/v1/education/my-courses/{courseId}";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
+        var unit = (await Data(await owner.GetAsync(path))).GetProperty("units")[0];
+        var items = unit.GetProperty("studyItems").EnumerateArray().ToArray();
+        var links = unit.GetProperty("wordQuestions").EnumerateArray().ToArray();
+        Assert.Equal(3, links.Length);
+        Assert.Equal(3, links.Select(link => link.GetProperty("questionId").GetString()).Distinct().Count());
+        Assert.All(links, link => Assert.Contains(items, item => item.GetProperty("id").GetString() == link.GetProperty("studyItemId").GetString()));
+        var starId = items.Single(item => item.GetProperty("primary").GetString() == "star").GetProperty("id").GetString();
+        var starQuestionId = links.Single(link => link.GetProperty("studyItemId").GetString() == starId).GetProperty("questionId").GetString();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var question = await db.EducationQuestions.SingleAsync(item => item.Id == starQuestionId);
+            question.AnswerKeyJson = question.AnswerKeyJson.Replace("star", "moon", StringComparison.Ordinal);
+            await db.SaveChangesAsync();
+        }
+        var revisedLinks = (await Data(await owner.GetAsync(path))).GetProperty("units")[0].GetProperty("wordQuestions").EnumerateArray().ToArray();
+        Assert.DoesNotContain(revisedLinks, link => link.GetProperty("studyItemId").GetString() == starId);
+    }
+
+    [Fact]
+    public async Task Personal_word_cursor_is_owned_versioned_and_invalidated_by_content_changes()
+    {
+        using var owner = factory.CreateClient(); using var other = factory.CreateClient();
+        await Register(owner); await Register(other);
+        var created = await Data(await owner.PostAsJsonAsync(Route, new { title = "Resume words", languageCode = "en", startLearning = true,
+            entries = new[] { new { text = "apple", meaning = (string?)null }, new { text = "pear", meaning = (string?)null } } }));
+        var courseId = created.GetProperty("courseId").GetString()!;
+        var detail = await Data(await owner.GetAsync($"/v1/education/my-courses/{courseId}"));
+        var objectiveId = detail.GetProperty("units")[0].GetProperty("objectiveId").GetString()!;
+        var itemId = detail.GetProperty("units")[0].GetProperty("studyItems")[0].GetProperty("id").GetString()!;
+        var items = detail.GetProperty("units")[0].GetProperty("studyItems").EnumerateArray().Select(item => new {
+            id = item.GetProperty("id").GetString(), position = item.GetProperty("position").GetInt32(),
+            contentVersion = item.GetProperty("contentVersion").GetInt32() }).ToArray();
+        var path = $"/v1/education/my-courses/{courseId}/word-cursor";
+        Assert.Equal(JsonValueKind.Null, (await Data(await owner.GetAsync(path))).ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
+        var first = new { objectiveId, readingPosition = 1, readingFinished = false, gameStep = (int?)null, gameVersion = 1, expectedVersion = 0, items };
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(path, first)).StatusCode);
+        var saved = await Data(await owner.PutAsJsonAsync(path, first));
+        Assert.Equal(1, saved.GetProperty("version").GetInt32());
+        Assert.True(saved.GetProperty("contentCurrent").GetBoolean());
+        Assert.Equal(1, (await Data(await owner.PutAsJsonAsync(path, first))).GetProperty("version").GetInt32());
+        var advanced = new { objectiveId, readingPosition = 1, readingFinished = true, gameStep = (int?)3, gameVersion = 1, expectedVersion = 1, items };
+        Assert.Equal(2, (await Data(await owner.PutAsJsonAsync(path, advanced))).GetProperty("version").GetInt32());
+        var longLesson = new { objectiveId, readingPosition = 1, readingFinished = true, gameStep = (int?)110, gameVersion = 1, expectedVersion = 2, items };
+        Assert.Equal(110, (await Data(await owner.PutAsJsonAsync(path, longLesson))).GetProperty("gameStep").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(path, new { objectiveId, readingPosition = 1, readingFinished = true, gameStep = (int?)201, gameVersion = 1, expectedVersion = 3, items })).StatusCode);
+        var stale = new { objectiveId, readingPosition = 0, readingFinished = false, gameStep = (int?)null, gameVersion = 1, expectedVersion = 1, items };
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(path, stale)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(path, new { objectiveId, readingPosition = 99, readingFinished = false, gameStep = (int?)null, gameVersion = 1, expectedVersion = 2, items })).StatusCode);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var item = await db.EducationObjectiveStudyItems.SingleAsync(x => x.Id == itemId);
+            item.ContentVersion++;
+            await db.SaveChangesAsync();
+        }
+        var changed = await Data(await owner.GetAsync(path));
+        Assert.False(changed.GetProperty("contentCurrent").GetBoolean());
+        Assert.Equal(3, changed.GetProperty("version").GetInt32());
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(path, new { objectiveId, readingPosition = 0, readingFinished = false, gameStep = (int?)null, gameVersion = 1, expectedVersion = 2, items })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync($"/v1/education/my-courses/{courseId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(path)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Word_list_remembers_owned_destination_until_folder_is_deleted()
+    {
+        using var owner = factory.CreateClient();
+        using var other = factory.CreateClient();
+        await Register(owner); await Register(other);
+        var folder = await Data(await owner.PostAsJsonAsync("/v1/memory-folders", new { name = "Words", emoji = "📚" }));
+        var folderId = folder.GetProperty("id").GetString()!;
+        var input = new { title = "Folder words", languageCode = "en", startLearning = true, memoryFolderId = folderId,
+            entries = new[] { new { text = "apple", meaning = "苹果" } } };
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(Route, input)).StatusCode);
+        var saved = await Data(await owner.PostAsJsonAsync(Route, input));
+        var courseId = saved.GetProperty("courseId").GetString()!;
+        var retry = await Data(await owner.PostAsJsonAsync(Route, input));
+        Assert.Equal(courseId, retry.GetProperty("courseId").GetString());
+        var unfiled = await Data(await owner.PostAsJsonAsync(Route, new { title = input.title, languageCode = input.languageCode,
+            startLearning = true, entries = input.entries }));
+        Assert.NotEqual(courseId, unfiled.GetProperty("courseId").GetString());
+        var detailUrl = $"/v1/education/my-courses/{courseId}";
+        var detail = await Data(await owner.GetAsync(detailUrl));
+        Assert.Equal(folderId, detail.GetProperty("memoryFolderId").GetString());
+        var summaries = await Data(await owner.GetAsync("/v1/education/my-courses"));
+        Assert.Equal(folderId, summaries.EnumerateArray().Single(item => item.GetProperty("id").GetString() == courseId).GetProperty("memoryFolderId").GetString());
+        Assert.DoesNotContain((await Data(await other.GetAsync("/v1/education/my-courses"))).EnumerateArray(), item => item.GetProperty("id").GetString() == courseId);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(detailUrl)).StatusCode);
+        var memory = await Data(await owner.PostAsJsonAsync("/v1/memory-sets", new {
+            title = "Folder memory", goalType = "facts", techniqueKey = "number-peg", status = "draft", visibility = "private",
+            memoryFolderId = detail.GetProperty("memoryFolderId").GetString(), items = Array.Empty<object>() }));
+        Assert.Equal(folderId, memory.GetProperty("memoryFolderId").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await owner.DeleteAsync($"/v1/memory-folders/{folderId}")).StatusCode);
+        detail = await Data(await owner.GetAsync(detailUrl));
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("memoryFolderId").ValueKind);
+        summaries = await Data(await owner.GetAsync("/v1/education/my-courses"));
+        Assert.Equal(JsonValueKind.Null, summaries.EnumerateArray().Single(item => item.GetProperty("id").GetString() == courseId).GetProperty("memoryFolderId").ValueKind);
+    }
 
     [Fact]
     public async Task Adopts_owned_preview_and_invalidates_questions_when_an_entry_meaning_changes()
@@ -50,6 +420,21 @@ public sealed class EducationStudyCourseDraftTests(CustomWebApplicationFactory f
         await using var verify = factory.Services.CreateAsyncScope();
         Assert.Equal(JsonValueKind.Null, detail.GetProperty("units")[0].GetProperty("assessmentId").ValueKind);
         Assert.False(await verify.ServiceProvider.GetRequiredService<AppDbContext>().EducationAssessments.AnyAsync(x => x.CourseId == saved.GetProperty("courseId").GetString()));
+        var withWordPractice = await Data(await owner.PostAsJsonAsync(Route, new { title = "Animals", languageCode = "en", meaningLanguageCode = "zh-Hans", difficulty = "basic",
+            generationId, startLearning = true, ensureWordPractice = true, includedQuestionIndexes = new[] { 0 }, units = new[] { new { stableId = "unit-a", title = "Animals", entries = new[] { new { stableId = "entry-a", text = "cat", meaning = "猫" }, new { stableId = "entry-b", text = "dog", meaning = "puppy" } } } } }));
+        Assert.Equal(2, withWordPractice.GetProperty("practiceQuestionCount").GetInt32());
+        var practiceId = withWordPractice.GetProperty("courseId").GetString();
+        var practiceDetail = await Data(await owner.GetAsync($"/v1/education/my-courses/{practiceId}"));
+        Assert.Equal(2, practiceDetail.GetProperty("units")[0].GetProperty("wordQuestions").GetArrayLength());
+        Assert.NotEqual(saved.GetProperty("courseId").GetString(), practiceId);
+        var mixed = await Data(await owner.PostAsJsonAsync(Route, new { title = "Animals", languageCode = "en", meaningLanguageCode = "zh-Hans", difficulty = "basic",
+            generationId, startLearning = true, ensureWordPractice = true, includedQuestionIndexes = new[] { 0 }, units = new[] { new { stableId = "unit-a", title = "Animals", entries = new[] { new { stableId = "entry-a", text = "cat", meaning = "猫" }, new { stableId = "entry-b", text = "dog", meaning = "狗" } } } } }));
+        var mixedId = mixed.GetProperty("courseId").GetString();
+        var mixedDetail = await Data(await owner.GetAsync($"/v1/education/my-courses/{mixedId}"));
+        var mixedUnit = mixedDetail.GetProperty("units")[0];
+        var mixedSession = await Data(await owner.PostAsync($"/v1/education/guided/courses/{mixedId}/assessments/{mixedUnit.GetProperty("assessmentId").GetString()}/sessions", null));
+        Assert.Contains(mixedSession.GetProperty("questions").EnumerateArray(), item => item.GetProperty("question").GetProperty("type").GetString() == "single-choice");
+        Assert.True(mixedSession.GetProperty("questions").GetArrayLength() > mixedUnit.GetProperty("wordQuestions").GetArrayLength());
     }
 
     [Fact]
@@ -239,10 +624,21 @@ public sealed class EducationStudyCourseDraftTests(CustomWebApplicationFactory f
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsync(path, null)).StatusCode);
         var session = await Data(await owner.PostAsync(path, null));
         var sid = session.GetProperty("sessionId").GetString()!;
+        Assert.True(session.GetProperty("isPersonalCourse").GetBoolean());
+        Assert.True((await Data(await owner.GetAsync($"/v1/education/guided/sessions/{sid}"))).GetProperty("isPersonalCourse").GetBoolean());
         var qid = session.GetProperty("questions")[0].GetProperty("question").GetProperty("id").GetString()!;
+        Assert.Equal(qid, unit.GetProperty("wordQuestions")[0].GetProperty("questionId").GetString());
+        var checkPath = $"/v1/education/guided/sessions/{sid}/questions/{qid}/check";
+        var wrong = new { requestId = "private-first", expectedVersion = 1, answer = new { type = "text", textValue = "boox" } };
+        var first = await Data(await owner.PostAsJsonAsync(checkPath, wrong));
+        Assert.False(first.GetProperty("isCorrect").GetBoolean());
+        Assert.False(first.GetProperty("progress").GetProperty("firstTryCorrect").GetBoolean());
+        var replay = await Data(await owner.PostAsJsonAsync(checkPath, wrong));
+        Assert.True(replay.GetProperty("replayed").GetBoolean());
         var checkedAnswer = await Data(await owner.PostAsJsonAsync($"/v1/education/guided/sessions/{sid}/questions/{qid}/check",
-            new { requestId = "private-once", expectedVersion = 1, answer = new { type = "text", textValue = "book" } }));
+            new { requestId = "private-once", expectedVersion = 2, answer = new { type = "text", textValue = "book" } }));
         Assert.True(checkedAnswer.GetProperty("isCorrect").GetBoolean());
+        Assert.False(checkedAnswer.GetProperty("progress").GetProperty("firstTryCorrect").GetBoolean());
         Assert.True(checkedAnswer.GetProperty("isComplete").GetBoolean());
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -293,6 +689,46 @@ public sealed class EducationStudyCourseDraftTests(CustomWebApplicationFactory f
         Assert.Equal(editedId, retry.GetProperty("courseId").GetString());
         await Data(await owner.PostAsJsonAsync(Route, new { title = "Edited draft", languageCode = "en", entries, sourceDraftId = editedId, startLearning = true }));
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(Route, new { title = "Replace ready", languageCode = "en", entries, sourceDraftId = editedId })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Owner_can_edit_name_and_cover_without_replacing_lessons_or_resetting_progress()
+    {
+        using var owner = factory.CreateClient();
+        using var other = factory.CreateClient();
+        await Register(owner);
+        await Register(other);
+        var created = await Data(await owner.PostAsJsonAsync(Route, new {
+            title = "Before", languageCode = "en", startLearning = true, ensureWordPractice = true,
+            entries = new[] { new { text = "book", meaning = "书" }, new { text = "water", meaning = "水" } }
+        }));
+        var id = created.GetProperty("courseId").GetString()!;
+        var path = $"/v1/education/my-courses/{id}";
+        var edit = $"/v1/education/courses/{id}";
+        var unit = (await Data(await owner.GetAsync(path))).GetProperty("units")[0];
+        var items = unit.GetProperty("studyItems").EnumerateArray().Select(item => new {
+            id = item.GetProperty("id").GetString(), position = item.GetProperty("position").GetInt32(),
+            contentVersion = item.GetProperty("contentVersion").GetInt32()
+        }).ToArray();
+        var cursor = new { objectiveId = unit.GetProperty("objectiveId").GetString(), readingPosition = 1,
+            readingFinished = true, gameStep = 1, gameVersion = 1, expectedVersion = 0, items };
+        await Data(await owner.PutAsJsonAsync($"{path}/word-cursor", cursor));
+
+        var rename = new { title = "  Reading  " };
+        var cover = new { coverImagePath = "/assets/journey/garden.webp" };
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{edit}/title", rename)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{edit}/cover", cover)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync($"{edit}/title", new { title = " " })).StatusCode);
+        var renamed = await Data(await owner.PutAsJsonAsync($"{edit}/title", rename));
+        Assert.Equal(id, renamed.GetProperty("id").GetString());
+        Assert.True((await Data(await owner.PutAsJsonAsync($"{edit}/cover", cover))).GetBoolean());
+        var updated = await Data(await owner.GetAsync(path));
+        Assert.Equal("Reading", updated.GetProperty("title").GetString());
+        Assert.Equal(cover.coverImagePath, updated.GetProperty("coverImagePath").GetString());
+        Assert.Equal(unit.GetRawText(), updated.GetProperty("units")[0].GetRawText());
+        var saved = await Data(await owner.GetAsync($"{path}/word-cursor"));
+        Assert.Equal(1, saved.GetProperty("gameStep").GetInt32());
+        Assert.True(saved.GetProperty("contentCurrent").GetBoolean());
     }
 
     [Theory]

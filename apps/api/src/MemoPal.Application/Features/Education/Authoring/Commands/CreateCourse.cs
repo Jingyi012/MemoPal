@@ -12,9 +12,9 @@ public sealed class CreateCourseCommandHandler(IAppDbContext db) : IRequestHandl
 {
     public async Task<ApiResponse<EducationCourseDto>> Handle(CreateCourseCommand command, CancellationToken ct)
     {
-        var course = new EducationCourse { UserId = command.UserId, Title = AuthoringValidation.Title(command.Request.Title, "Course") };
+        var course = new EducationCourse { UserId = command.UserId, CoverImagePath = CourseCover.Normalize(command.Request.CoverImagePath), Title = AuthoringValidation.Title(command.Request.Title, "Course") };
         db.EducationCourses.Add(course);
         await db.SaveChangesAsync(ct);
-        return ApiResponse<EducationCourseDto>.Ok(new(course.Id, course.Title, course.CreatedAt));
+        return ApiResponse<EducationCourseDto>.Ok(new(course.Id, course.Title, course.CreatedAt, CoverImagePath: course.CoverImagePath));
     }
 }

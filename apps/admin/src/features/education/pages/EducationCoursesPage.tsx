@@ -1,26 +1,51 @@
-import { Card, Space, Table, Tag } from 'antd';
+import { useState } from 'react';
+import { Card, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import { EducationStudyCourseDraftButton } from '../components/EducationStudyCourseDraftButton';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import { adminPaths } from '../../../navigation/adminPaths';
 import { QueryState } from '../components/QueryState';
+import { CourseThumbnail } from '../components/CourseCoverField';
 import { EducationResourceCreateButton } from '../components/EducationResourceCreateButton';
 import { useEducationCourses } from '../hooks/useEducationAuthoring';
 import { useEducationText } from '../i18n/useEducationText';
 
 export default function EducationCoursesPage() {
-  const { user } = useAuth();
-  const { t } = useEducationText();
+  const { user, isAdmin } = useAuth();
+  const { t, language } = useEducationText();
+  const zh = language === 'zh-Hans';
+  const [search, setSearch] = useState('');
+  const [visibility, setVisibility] = useState<'all' | 'public' | 'private'>('all');
+  const query = search.trim().toLowerCase();
   const data = useEducationCourses(user?.id ?? '');
-  return <PortalPageContainer eyebrow="Learning workspace" title="Courses" description="Create learning materials for yourself, your class, or public independent practice." actions={
-    <Space wrap><EducationStudyCourseDraftButton /><EducationResourceCreateButton label="Create course" noun="Course" loading={data.createCourse.isPending} onSubmit={title => data.createCourse.mutate(title)} /></Space>
+  return <PortalPageContainer eyebrow={zh ? '教学工作区' : 'Teaching workspace'} title={zh ? '课程' : 'Courses'}
+    description={zh ? '从词表创建课程，检查练习，再设置公开范围。' : 'Start with a word list, review the lessons and choose who can learn.'} actions={
+    <Space wrap>
+      <EducationStudyCourseDraftButton />
+      {!isAdmin && <EducationResourceCreateButton label={zh ? '新建课堂课程' : 'New classroom course'} noun={zh ? '课程' : 'Course'} loading={data.createCourse.isPending} onSubmit={title => data.createCourse.mutate(title)} />}
+    </Space>
   }>
-    <Card><QueryState query={data.courses} emptyText="Create your first course to get started.">{courses => <Table rowKey="id" dataSource={courses} pagination={{ pageSize: 10 }} columns={[
-      { title: 'Course', dataIndex: 'title', render: (title: string, row) => <>{row.isPlatformCourse && <Tag color="purple">{t('platformCourse')}</Tag>} <Link to={adminPaths.educationCourse(row.id)}>{title}</Link></> },
-      { title: 'Visibility', dataIndex: 'isPublic', render: (isPublic: boolean) => <Tag color={isPublic ? 'green' : 'default'}>{isPublic ? 'Public practice' : 'Private'}</Tag> },
-      { title: 'Created', dataIndex: 'createdAt', render: (date: string) => new Date(date).toLocaleDateString() },
-      { title: '', key: 'action', render: (_: unknown, row) => <Link to={adminPaths.educationCourse(row.id)}>Open</Link> },
+    <Card>
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Input.Search allowClear aria-label={zh ? '搜索课程' : 'Search courses'} placeholder={zh ? '搜索课程名称' : 'Search by course title'}
+          value={search} onChange={event => setSearch(event.target.value)} />
+        <Select aria-label={zh ? '可见范围' : 'Visibility'} style={{ minWidth: 148 }} value={visibility} onChange={setVisibility}
+          options={[{ value: 'all', label: zh ? '所有课程' : 'All courses' }, { value: 'public', label: t('publicStatus') },
+            { value: 'private', label: t('privateStatus') }]} />
+      </Space>
+      <QueryState query={data.courses} emptyText={zh ? '创建第一门课程' : 'Create your first course to get started.'}>{courses => <Table rowKey="id" scroll={{ x: 620 }} locale={{ emptyText: zh ? '未找到匹配的课程' : 'No matching courses' }}
+        dataSource={courses.filter(course => course.title.toLowerCase().includes(query)
+          && (visibility === 'all' || course.isPublic === (visibility === 'public')))
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))} pagination={{ pageSize: 10 }} columns={[
+      { title: zh ? '课程' : 'Course', dataIndex: 'title', render: (title: string, row) => <Space size="middle">
+        <CourseThumbnail course={row} /><Space direction="vertical" size={2}>
+          <Link to={adminPaths.educationCourse(row.id)}>{title}</Link>
+          <Typography.Text type="secondary">{row.languageCode?.toUpperCase()} {row.isPlatformCourse && <Tag color="purple">{t('platformCourse')}</Tag>}</Typography.Text>
+        </Space></Space> },
+      { title: zh ? '可见范围' : 'Visibility', dataIndex: 'isPublic', render: (visible: boolean) => <Tag color={visible ? 'green' : 'default'}>{t(visible ? 'publicStatus' : 'privateStatus')}</Tag> },
+      { title: t('created'), dataIndex: 'createdAt', render: (date: string) => new Date(date).toLocaleDateString() },
+      { title: '', key: 'action', render: (_: unknown, row) => <Link to={adminPaths.educationCourse(row.id)}>{zh ? '管理课程' : 'Manage course'}</Link> },
     ]} />}</QueryState></Card>
   </PortalPageContainer>;
 }

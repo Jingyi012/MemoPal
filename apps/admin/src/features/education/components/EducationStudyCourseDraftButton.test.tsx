@@ -17,19 +17,20 @@ it('requires preview before saving and retains the word list after a save error'
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter><AdminLanguageProvider><App><EducationStudyCourseDraftButton /></App></AdminLanguageProvider></MemoryRouter>
   </QueryClientProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Turn a word list into lessons' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New word course' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cover garden' }));
   fireEvent.change(screen.getByLabelText('Course title'), { target: { value: 'Words for school' } });
   fireEvent.change(screen.getByLabelText(/One word per line/), { target: { value: 'school\t学校\nbook' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview lessons' }));
-  expect(await screen.findByText('1 units · 2 study cards · 1 written recall questions')).toBeInTheDocument();
+  expect(await screen.findByText('1 unit · 2 words · 1 meaning')).toBeInTheDocument();
   expect(mocks.create).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Save and edit lessons' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create course' }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   expect(screen.getByLabelText(/One word per line/)).toHaveValue('school\t学校\nbook');
-  fireEvent.click(screen.getByRole('button', { name: 'Save and edit lessons' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create course' }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
-  expect(mocks.create.mock.calls[1][0]).toEqual({ title: 'Words for school', languageCode: 'en', groupSize: null, entries: [{ text: 'school', meaning: '学校' }, { text: 'book', meaning: null }] });
+  expect(mocks.create.mock.calls[1][0]).toEqual({ title: 'Words for school', coverImagePath: '/assets/journey/garden.webp', ensureWordPractice: true, startLearning: true, languageCode: 'en', groupSize: 10, entries: [{ text: 'school', meaning: '学校' }, { text: 'book', meaning: null }] });
 });
 
 it('previews the selected grouping and sends the same size when saving', async () => {
@@ -38,16 +39,16 @@ it('previews the selected grouping and sends the same size when saving', async (
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter><AdminLanguageProvider><App><EducationStudyCourseDraftButton /></App></AdminLanguageProvider></MemoryRouter>
   </QueryClientProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Turn a word list into lessons' }));
+  fireEvent.click(screen.getByRole('button', { name: 'New word course' }));
   fireEvent.change(screen.getByLabelText('Course title'), { target: { value: 'Seven words' } });
   fireEvent.change(screen.getByLabelText(/One word per line/), { target: { value: 'one\ntwo\nthree\nfour\nfive\nsix\nseven' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview lessons' }));
-  expect(await screen.findByText('1 units · 7 study cards · 0 written recall questions')).toBeInTheDocument();
+  expect(await screen.findByText('1 unit · 7 words · 0 meanings')).toBeInTheDocument();
   fireEvent.mouseDown(screen.getByLabelText('Study arrangement'));
   fireEvent.click(await screen.findByText('3 words per unit'));
   fireEvent.click(screen.getByRole('button', { name: 'Preview lessons' }));
-  expect(await screen.findByText('3 units · 7 study cards · 0 written recall questions')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Save and edit lessons' }));
+  expect(await screen.findByText('3 units · 7 words · 0 meanings')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Create course' }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
   expect(mocks.create.mock.calls[0][0]).toEqual(expect.objectContaining({ groupSize: 3, entries: expect.any(Array) }));
 });

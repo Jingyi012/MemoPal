@@ -31,6 +31,13 @@ public sealed class PalaceAssociationEndpointsTests : IClassFixture<CustomWebApp
         var token = registerPayload.GetProperty("data").GetProperty("token").GetString();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        async Task<string> Balance() => (await client.GetFromJsonAsync<JsonElement>("/v1/ai-credits"))
+            .GetProperty("data").GetRawText();
+        var before = await Balance();
+        var cue = await client.PostAsJsonAsync("/v1/palace-associations/cue", new { word = "book", place = "窗户", locale = "zh" });
+        cue.EnsureSuccessStatusCode();
+        Assert.Equal(before, await Balance());
+
         var response = await client.PostAsJsonAsync("/v1/palace-associations/generate", new
         {
             locale = "en",

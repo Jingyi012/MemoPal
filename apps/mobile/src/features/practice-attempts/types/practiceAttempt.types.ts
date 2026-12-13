@@ -45,6 +45,8 @@ export type DueMemoryReview = Auditable & {
   memorySetId: string;
   memorySetTitle: string;
   techniqueKey: 'palace' | 'number-peg';
+  palaceSceneId?: string | null;
+  memorySetStatus?: 'draft' | 'ready' | 'active' | 'archived' | null;
   memoryItemId: string;
   itemPosition: number;
   prompt: string;

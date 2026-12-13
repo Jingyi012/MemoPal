@@ -4,6 +4,7 @@ using MemoPal.Application.Common.Interfaces;
 using MemoPal.Application.Features.MemorySets.DTOs;
 using Microsoft.EntityFrameworkCore;
 using MemoPal.Application.Common.Exceptions;
+using MemoPal.Domain.Entities;
 
 namespace MemoPal.Application.Features.MemorySets.Queries;
 
@@ -13,7 +14,9 @@ public sealed record GetPagedMemorySetsQuery(
     int PageNumber = 1,
     int PageSize = 20,
     string? FolderId = null,
-    bool Unfiled = false) : IRequest<PaginatedResponse<MemorySetDto>>;
+    bool Unfiled = false,
+    string? SceneId = null,
+    bool ExcludeArchived = false) : IRequest<PaginatedResponse<MemorySetDto>>;
 
 public sealed class GetMemorySetsQueryHandler
     : IRequestHandler<GetMemorySetsQuery, ApiResponse<IReadOnlyList<MemorySetDto>>>
@@ -34,8 +37,8 @@ public sealed class GetMemorySetsQueryHandler
             .OrderByDescending(x => x.UpdatedAt)
             .ToListAsync(cancellationToken);
 
-        return ApiResponse<IReadOnlyList<MemorySetDto>>.Ok(
-            entities.Select(MemorySetAggregate.ToDto).ToList());
+        return ApiResponse<IReadOnlyList<MemorySetDto>>.Ok(await MemorySetCourseLinks.AttachAsync(
+            _db, request.UserId, entities.Select(MemorySetAggregate.ToDto).ToArray(), cancellationToken));
     }
 }
 
@@ -65,9 +68,15 @@ public sealed class GetPagedMemorySetsQueryHandler(IAppDbContext db)
             query = query.Where(x => x.MemoryFolderId == null);
         }
 
-        var aggregateQuery = query.WithAggregate().OrderByDescending(x => x.UpdatedAt);
+        if (!string.IsNullOrWhiteSpace(request.SceneId))
+            query = query.Where(x => x.TechniquePlan != null && !x.TechniquePlan.IsDeleted && x.TechniquePlan.PalaceSceneId == request.SceneId);
+        if (request.ExcludeArchived)
+            query = query.Where(x => x.Status != MemorySetStatuses.Archived);
+
+        var aggregateQuery = query.WithAggregate().OrderByDescending(x => x.UpdatedAt).ThenByDescending(x => x.Id);
         var totalCount = await aggregateQuery.CountAsync(cancellationToken);
         var entities = await aggregateQuery.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
-        return PaginatedResponse<MemorySetDto>.Ok(entities.Select(MemorySetAggregate.ToDto).ToList(), pageNumber, pageSize, totalCount);
+        var rows = await MemorySetCourseLinks.AttachAsync(db, request.UserId, entities.Select(MemorySetAggregate.ToDto).ToArray(), cancellationToken);
+        return PaginatedResponse<MemorySetDto>.Ok(rows, pageNumber, pageSize, totalCount);
     }
 }

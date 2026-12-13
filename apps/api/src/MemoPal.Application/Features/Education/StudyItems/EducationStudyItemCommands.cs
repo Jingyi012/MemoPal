@@ -321,5 +321,3 @@ public sealed class SetObjectiveStudyItemPublicationHandler(IAppDbContext db)
         return ApiResponse<EducationObjectiveStudyItemAuthorDto>.Ok(GetAuthorStudyItemsHandler.ToAuthorDto(item));
     }
 }
-
-public sealed record UpdateObjectiveStudyMetadataRequestPlaceholder;

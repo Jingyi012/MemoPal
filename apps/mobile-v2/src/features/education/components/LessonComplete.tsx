@@ -1,0 +1,97 @@
+import { AppText as Text } from '@/components/ui/AppText';
+import { Momo } from '@/components/ui/Momo';
+import { useRouter } from 'expo-router';
+import { Check, RotateCcw, DoorOpen } from '@/core/icons/lucide';
+import { useTranslation } from '@/core/i18n/useTranslation';
+import { createThemedStyles } from '@/theme/createThemedStyles';
+import { appIconSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import { MemoAchievementShareButton } from '@/features/gamification/shared/components/MemoAchievementShareButton';
+import type { AchievementShare } from '@/features/gamification/shared/utils/achievementShare';
+import { GuestStarterFrame } from '@/features/onboarding/components/GuestStarterFrame';
+import { GuestWordArt } from '@/features/onboarding/components/GuestStarterArt';
+import { GuestResultConfetti } from '@/features/onboarding/components/GuestResultConfetti';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import type { RecallPlace } from '../utils/recallPlaces';
+
+type Props = {
+  title: string;
+  eyebrow: string;
+  message?: string;
+  stats: readonly { value: string | number; label: string }[];
+  places?: readonly RecallPlace[];
+  share?: AchievementShare;
+  onBack: () => void;
+  replay?: () => void;
+  room?: { sceneId: string; memorySetId: string };
+  footer: ReactNode;
+  children?: ReactNode;
+};
+
+export function LessonComplete({ title, eyebrow, message, stats, places = [], share, onBack, replay, room, footer, children }: Props) {
+  const { styles, theme } = useStyles();
+  const { t, language } = useTranslation('onboarding');
+  const router = useRouter();
+  const missed = places.filter(place => place.missed);
+  const rows = missed.length ? missed : places;
+  return <GuestStarterFrame onBack={onBack} celebration footer={footer}
+    headerAction={share && <MemoAchievementShareButton compact label={t('guestShareResult')} result={share} />}>
+    <View style={styles.celebrate}>
+      <View style={styles.halo} />
+      <Momo size={150} mood="excited" />
+      <View style={styles.check}><Check color={theme.onAccent} size={26} /></View>
+      <GuestResultConfetti />
+    </View>
+      <View style={styles.guestHeading}>
+        <Text style={styles.resultLabel}>{eyebrow}</Text>
+        <Text accessibilityRole="header" style={styles.guestTitle}>{title}</Text>
+      </View>
+    {message ? <Text style={styles.guestLabel}>{message}</Text> : null}
+    <View style={styles.guestStats}>
+      {stats.map(({ value, label }, index) => <View key={label} style={[styles.guestMetric, index > 0 && styles.divider]}>
+        <Text style={styles.guestValue}>{value}</Text>
+        <Text style={styles.guestLabel}>{label}</Text>
+      </View>)}
+    </View>
+    {(rows.length > 0 || replay || room) && <View style={styles.missed}>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{rows.length ? t(missed.length ? 'guestMissedPlaces' : 'guestWordPlaces') : null}</Text>
+        {room && <Pressable accessibilityRole="button" style={styles.replay} onPress={() =>
+          router.push({ pathname: '/palaces/rooms/[sceneId]', params: { fromCourse: '1', sceneId: room.sceneId, memorySetId: room.memorySetId } })}>
+          <DoorOpen size={appIconSizes.medium} color={theme.violetDeep} />
+          <Text style={styles.replayText}>{language === 'zh' ? '查看房间' : 'View room'}</Text>
+        </Pressable>}
+        {replay && <Pressable accessibilityRole="button" style={styles.replay} onPress={replay}>
+          <RotateCcw size={appIconSizes.medium} color={theme.violetDeep} />
+          <Text style={styles.replayText}>{t('guestPlayAgain')}</Text>
+        </Pressable>}
+      </View>
+      {rows.map(({ word, language, place }) => <View key={word.id} style={styles.missedRow}>
+        <GuestWordArt word={word} language={language} size={44} showFallback={false} />
+        <Text style={styles.missedCopy}>{word.name} · {place}</Text>
+      </View>)}
+    </View>}
+    {children}
+  </GuestStarterFrame>;
+}
+
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  section: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: appSpacing.sm },
+  sectionTitle: { ...appTextStyles.figmaLabel, color: theme.ink, flexGrow: 1 },
+  replay: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs, minHeight: 44 },
+  replayText: { ...appTextStyles.figmaLabel, color: theme.violetDeep },
+  missed: { padding: appSpacing.md, backgroundColor: theme.paper, borderRadius: appRadii.card, gap: appSpacing.sm },
+  missedRow: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
+  missedCopy: { ...appTextStyles.figmaBody, flex: 1, color: theme.ink },
+  celebrate: { alignItems: 'center', justifyContent: 'center', minHeight: 172 },
+  halo: { position: 'absolute', width: 185, height: 185, borderRadius: appRadii.pill, backgroundColor: theme.mintTint },
+  check: { position: 'absolute', top: 22, transform: [{ translateX: 73 }, { rotate: '7deg' }], borderRadius: appRadii.r15, width: 45, height: 45, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.sun },
+  guestHeading: { alignItems: 'center', gap: appSpacing.xs },
+  guestTitle: { ...appTextStyles.celebrationTitle, color: theme.ink, textAlign: 'center' },
+  guestStats: { flexDirection: 'row', alignItems: 'stretch', padding: appSpacing.md, borderRadius: appRadii.r22, backgroundColor: theme.paper },
+  guestMetric: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: appSpacing.xs, paddingHorizontal: appSpacing.tight, gap: appSpacing.micro },
+  divider: { borderLeftWidth: 1, borderColor: theme.line },
+  guestValue: { ...appTextStyles.celebrationMetric, color: theme.violetDeep, textAlign: 'center' },
+  guestLabel: { ...appTextStyles.figmaCaption, color: theme.inkSoft, textAlign: 'center' },
+  resultLabel: { ...appTextStyles.eyebrow, color: theme.violetDeep },
+}));

@@ -36,7 +36,8 @@ public sealed record EducationGuidedLearningSessionDto(
     DateTime? CompletedAtUtc,
     bool IsComplete,
     IReadOnlyList<EducationGuidedLearningQuestionDto> Questions,
-    string? NextQuestionId);
+    string? NextQuestionId,
+    bool IsPersonalCourse);
 
 public sealed record EducationGuidedLearningCheckDto(
     string SessionId,

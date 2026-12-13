@@ -1,6 +1,7 @@
 using MediatR;
 using MemoPal.Application.Common;
 using MemoPal.Application.Common.Interfaces;
+using MemoPal.Application.Common.Settings;
 using MemoPal.Application.Features.SystemSettings.DTOs;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +24,8 @@ public sealed class GetSystemSettingsByKeyQueryHandler
 
     public async Task<ApiResponse<SystemSettingDto>> Handle(GetSystemSettingsByKeyQuery request, CancellationToken cancellationToken)
     {
+        if (ProtectedSystemSettingKeys.IsPrivateLearningSetting(request.Key) || string.Equals(request.Key, ProtectedSystemSettingKeys.LegacyJourneyPublication, StringComparison.OrdinalIgnoreCase))
+            return ApiResponse<SystemSettingDto>.Fail("Setting not found.");
         var setting = await _db.SystemSettings
             .AsNoTracking()
             .Where(x => x.Key == request.Key && !x.IsDeleted)

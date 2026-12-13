@@ -146,6 +146,7 @@ var seedEducationStarterCatalog = builder.Configuration.GetValue(
     $"{EducationStarterCatalogOptions.SectionName}:Enabled", true);
 builder.Services.AddScoped<EducationStarterCatalogSeeder>();
 
+builder.Services.AddMemoryCache();
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -177,6 +178,12 @@ var app = builder.Build();
 
 await app.ApplyDatabaseMigrationsAsync();
 
+if (args.Contains("--backfill-memory-courses", StringComparer.Ordinal))
+{
+    await MemoryCourseBackfill.RunAsync(app.Services);
+    return;
+}
+
 if (seedEducationStarterCatalog)
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -203,8 +210,17 @@ var fileRoot = Path.GetFullPath(fileStorage.RootPath);
 Directory.CreateDirectory(fileRoot);
 _ = app.Services.GetRequiredService<IPrivateAttachmentStorage>();
 Directory.CreateDirectory(Path.GetFullPath(fileStorage.PrivateRootPath));
-var palaceAssetRoot = Path.Combine(app.Environment.ContentRootPath, "Assets", "PalaceScenes");
-var companionAssetRoot = Path.Combine(app.Environment.ContentRootPath, "Assets", "Companions");
+var palaceAssetRoot = Path.Combine(AppContext.BaseDirectory, "Assets", "PalaceScenes");
+var companionAssetRoot = Path.Combine(AppContext.BaseDirectory, "Assets", "Companions");
+var journeyAssetRoot = Path.Combine(AppContext.BaseDirectory, "Assets", "Journey", "Media");
+if (Directory.Exists(journeyAssetRoot))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(journeyAssetRoot),
+        RequestPath = "/assets/journey"
+    });
+}
 if (Directory.Exists(palaceAssetRoot))
 {
     app.UseStaticFiles(new StaticFileOptions

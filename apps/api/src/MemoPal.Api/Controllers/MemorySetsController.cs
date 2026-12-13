@@ -26,10 +26,12 @@ public sealed class MemorySetsController : ApiControllerBase
         [FromQuery] int pageSize = 50,
         [FromQuery] string? folderId = null,
         [FromQuery] bool unfiled = false,
+        [FromQuery] string? sceneId = null,
+        [FromQuery] bool excludeArchived = false,
         CancellationToken cancellationToken = default)
     {
         var result = await Sender.Send(
-            new GetPagedMemorySetsQuery(GetUserIdOrThrow(), pageNumber, pageSize, folderId, unfiled),
+            new GetPagedMemorySetsQuery(GetUserIdOrThrow(), pageNumber, pageSize, folderId, unfiled, sceneId, excludeArchived),
             cancellationToken);
         return Ok(result);
     }
@@ -41,6 +43,14 @@ public sealed class MemorySetsController : ApiControllerBase
         var result = await Sender.Send(
             new GetMemorySetQuery(GetUserIdOrThrow(), memorySetId),
             cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("palace-room-summaries")]
+    [RestrictedLearner(RestrictedLearnerAccess.Conditional)]
+    public async Task<IActionResult> GetPalaceRoomSummaries([FromQuery] bool includeDrafts = true, CancellationToken cancellationToken = default)
+    {
+        var result = await Sender.Send(new GetPalaceRoomSummariesQuery(GetUserIdOrThrow(), includeDrafts), cancellationToken);
         return Ok(result);
     }
 

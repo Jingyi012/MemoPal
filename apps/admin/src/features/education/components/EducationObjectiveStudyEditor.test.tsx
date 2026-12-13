@@ -15,13 +15,13 @@ vi.mock('../../../api/educationAuthoringApi', () => ({ educationAuthoringApi: { 
 const item: EducationStudyItemAuthorDto = { id: 'item-1', objectiveId: 'objective-1', stableKey: 'private-key', position: 1, kind: 'LanguageItem', primary: '春天', secondary: 'Spring', phonetic: 'chūntiān', extra: '作者拆解提示', hint: '作者私有提示', mediaRef: 'media:private', languageCode: 'zh-Hans', status: 'Draft', contentVersion: 1, notConfidentialExamContentConfirmedByUserId: null, notConfidentialExamContentConfirmedAtUtc: null, createdAtUtc: '', updatedAtUtc: '' };
 
 const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn().mockResolvedValue({}), isPending: false });
-function setup({ rows = [], loading = false, error = false }: { rows?: EducationStudyItemAuthorDto[]; loading?: boolean; error?: boolean } = {}) {
+function setup({ rows = [], wordCourse = false, loading = false, error = false }: { rows?: EducationStudyItemAuthorDto[]; wordCourse?: boolean; loading?: boolean; error?: boolean } = {}) {
   mocks.useEducationStudyItems.mockReturnValue({
     items: { data: rows, isPending: loading, isError: error, refetch: vi.fn() },
     create: mutation(), update: mutation(), remove: mutation(), reorder: mutation(), publish: mutation(), retract: mutation(), setMetadata: mutation(),
   });
   mocks.useLearnerStudyItems.mockReturnValue({ data: [], isPending: false, isError: false });
-  return render(<AdminLanguageProvider><App><StudyItemEditor courseId="course-1" objective={{ id: 'objective-1', courseId: 'course-1', title: 'Spring', createdAt: '', recommendedMemorySetId: null, memoryContentType: 'LanguageItem', languageCode: 'zh-Hans', contentOrigin: 'Original', reviewStatus: 'Unreviewed' }} isPublic /></App></AdminLanguageProvider>);
+  return render(<AdminLanguageProvider><App><StudyItemEditor wordCourse={wordCourse} courseId="course-1" objective={{ id: 'objective-1', courseId: 'course-1', title: 'Spring', createdAt: '', recommendedMemorySetId: null, memoryContentType: 'LanguageItem', languageCode: 'zh-Hans', contentOrigin: 'Original', reviewStatus: 'Unreviewed' }} isPublic /></App></AdminLanguageProvider>);
 }
 async function chooseCsv(content = 'key,kind,primary,secondary,phonetic,extra,hint,position,language\nspring,LanguageItem,春天,季节,chūntiān,,,1,zh-Hans') {
   const file = new File([content], 'items.csv', { type: 'text/csv' });
@@ -31,6 +31,16 @@ async function chooseCsv(content = 'key,kind,primary,secondary,phonetic,extra,hi
 }
 
 describe('EducationObjectiveStudyEditor', () => {
+  it('validates the word lesson limit before submitting a new word', async () => {
+    setup({ wordCourse: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Add word' }));
+    const primary = document.querySelector('input[id$="primary"]') as HTMLInputElement;
+    fireEvent.change(primary, { target: { value: 'a'.repeat(121) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(primary).toHaveAttribute('aria-invalid', 'true'));
+    expect(mocks.useEducationStudyItems().create.mutateAsync).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => { cleanup(); vi.clearAllMocks(); localStorage.removeItem('memopal.admin.language'); });
 
   it('renders loading, empty, and error states accessibly', () => {

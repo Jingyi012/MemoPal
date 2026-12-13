@@ -30,6 +30,7 @@ public sealed class GetMemorySetQueryHandler
             .FirstOrDefaultAsync(x => x.Id == request.MemorySetId, cancellationToken)
             ?? throw new NotFoundAppException("Memory set not found.");
 
-        return ApiResponse<MemorySetDto>.Ok(MemorySetAggregate.ToDto(entity));
+        var rows = await MemorySetCourseLinks.AttachAsync(_db, request.UserId, [MemorySetAggregate.ToDto(entity)], cancellationToken);
+        return ApiResponse<MemorySetDto>.Ok(rows[0]);
     }
 }

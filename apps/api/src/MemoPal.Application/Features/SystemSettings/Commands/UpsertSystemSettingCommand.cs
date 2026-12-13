@@ -29,6 +29,10 @@ public sealed class UpsertSystemSettingCommandHandler
             return ApiResponse<SystemSettingDto>.Fail("Key is required.");
 
         var key = request.Request.Key.Trim();
+        if (ProtectedSystemSettingKeys.IsPrivateLearningSetting(key))
+            return ApiResponse<SystemSettingDto>.Fail("This private account setting cannot be edited here.");
+        if (string.Equals(key, ProtectedSystemSettingKeys.LegacyJourneyPublication, StringComparison.OrdinalIgnoreCase))
+            return ApiResponse<SystemSettingDto>.Fail("This archived setting cannot be edited through system settings.");
         var normalizedValue = request.Request.Value ?? string.Empty;
         if (key.StartsWith("ai.", StringComparison.OrdinalIgnoreCase))
         {

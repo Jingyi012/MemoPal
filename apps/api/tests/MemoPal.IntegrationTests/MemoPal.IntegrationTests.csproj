@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <EmbeddedResource Include="Fixtures\EducationStarterCatalog.v1.json" />
+    <EmbeddedResource Include="Fixtures\EducationStarterUnits.v1.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -65,10 +65,14 @@ public sealed record MemorySetDto(
     DateTime CreatedAt,
     string? CreatedBy,
     DateTime UpdatedAt,
-    string? UpdatedBy);
+    string? UpdatedBy,
+    MemorySetCourseDto? CourseLink = null);
+
+public sealed record MemorySetCourseDto(string CourseId, bool IsPublic);
 
 public sealed class MemorySetUpsertRequest
 {
+    public string? ClientCreateId { get; set; }
     public string? MemoryFolderId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }

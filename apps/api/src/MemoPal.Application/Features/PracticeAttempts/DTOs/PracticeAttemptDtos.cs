@@ -85,4 +85,10 @@ public sealed record DueMemoryReviewDto(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     string? CreatedBy,
-    string? UpdatedBy);
+    string? UpdatedBy,
+    string? PalaceSceneId = null,
+    string? MemorySetStatus = null,
+    string? CourseId = null,
+    bool CourseIsPublic = false,
+    string? ObjectiveId = null,
+    string? AssessmentId = null);

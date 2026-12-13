@@ -35,6 +35,7 @@ public sealed record PalaceSceneDto(
 
 public sealed class PalaceSceneUpsertRequest
 {
+    public string? ClientCreateId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string ImageUrl { get; set; } = string.Empty;

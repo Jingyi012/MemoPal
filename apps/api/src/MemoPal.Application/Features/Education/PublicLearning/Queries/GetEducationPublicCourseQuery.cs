@@ -22,7 +22,7 @@ public sealed class GetEducationPublicCourseHandler(IAppDbContext db)
     {
         var course = await db.EducationCourses.AsNoTracking()
             .Where(item => item.Id == q.CourseId && item.IsPublic && !item.IsModerationHidden && !item.IsDeleted && item.PubliclyPublishedAt != null)
-            .Select(item => new { item.Id, item.Title, item.UserId, item.SubjectCode, item.LearningStage, item.LanguageCode, PublishedAt = item.PubliclyPublishedAt!.Value })
+            .Select(item => new { item.Id, item.Title, item.UserId, item.SubjectCode, item.LearningStage, item.LanguageCode, item.Description, item.CoverImagePath, PublishedAt = item.PubliclyPublishedAt!.Value })
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundAppException("Public course not found.");
 
@@ -94,6 +94,7 @@ public sealed class GetEducationPublicCourseHandler(IAppDbContext db)
                 objective.RecommendedMemorySetId is { } id ? recommended.GetValueOrDefault(id) : null,
                 itemsByObjective.GetValueOrDefault(objective.Id) ?? [])).ToArray(), isSaved,
             course.UserId == "system", course.SubjectCode, course.LearningStage, course.LanguageCode,
-            await EducationCourseOutlineReader.Read(db, course.Id, ct)));
+            await EducationCourseOutlineReader.Read(db, course.Id, ct), course.Description,
+            await MemoryCourseSourceReader.ReadAsync(db, q.UserId, course.Id, ct), course.CoverImagePath));
     }
 }

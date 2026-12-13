@@ -1,3 +1,6 @@
+import { CourseVisibilityButton } from '../components/CourseVisibilityButton';
+import { CourseCoverSettings } from '../components/CourseCoverField';
+import { isWordCourse } from '../utils/wordCourse';
 import { useEffect, useRef, useState } from 'react';
 import { EducationCourseAudienceForm } from '../components/EducationCourseAudienceForm';
 import { EducationBackLink } from '../components/EducationBackLink';
@@ -17,28 +20,33 @@ import { useEducationText } from '../i18n/useEducationText';
 export default function EducationCoursePage() {
   const { courseId = '' } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { t, language } = useEducationText();
   const courses = useEducationCourses(user?.id ?? '');
   const data = useEducationCourse(user?.id ?? '', courseId);
   const course = courses.courses.data?.find(item => item.id === courseId);
+  const zh = language === 'zh-Hans';
+  const wordCourse = !!isAdmin && isWordCourse(course);
+  const lessonLabel = zh ? '词汇课' : 'Word lessons';
   const associations = useCourseClassrooms(user?.id ?? '', courseId, !!course);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const revisionGate = useRef(false);
   const [creatingRevisionId, setCreatingRevisionId] = useState<string | null>(null);
 
   useEffect(() => setTitle(course?.title ?? ''), [course?.title]);
+  useEffect(() => setDescription(course?.description ?? ''), [course?.description]);
 
   const sections = [
     { key: 'outline', label: language === 'zh-Hans' ? '单元与路径' : 'Units & path', destroyOnHidden: false, children: data.objectives.isPending ? <Card loading /> : data.objectives.isError ? <Alert type="error" message={t('loadError')} action={<Button onClick={() => void data.objectives.refetch()}>{t('retry')}</Button>} /> : <EducationCourseOutlineEditor userId={user?.id ?? ''} courseId={courseId} objectives={data.objectives.data ?? []} /> },
-    { key: 'objectives', label: t('objectives'), children: <Card className="education-course-objectives-card" title={t('objectives')} extra={<EducationResourceCreateButton label={t('addObjective')} noun={t('objectives')} loading={data.createObjective.isPending} memorySets={data.memorySets.data} onSubmit={(title, recommendedMemorySetId) => data.createObjective.mutate({ title, recommendedMemorySetId })} />}>
+    { key: 'objectives', label: wordCourse ? lessonLabel : t('objectives'), children: <Card className="education-course-objectives-card" title={wordCourse ? lessonLabel : t('objectives')} extra={<EducationResourceCreateButton label={wordCourse ? (zh ? '添加课节' : 'Add lesson') : t('addObjective')} noun={wordCourse ? (zh ? '课节' : 'Lesson') : t('objectives')} loading={data.createObjective.isPending} memorySets={wordCourse ? undefined : data.memorySets.data} onSubmit={(title, recommendedMemorySetId) => data.createObjective.mutate({ title, recommendedMemorySetId, wordLesson: wordCourse })} />}>
       <QueryState query={data.objectives} emptyText={t('objectiveEmpty')}>{rows => <Table rowKey="id" scroll={{ x: 'max-content' }} pagination={{ pageSize: 10 }} dataSource={rows} columns={[
-        { title: t('objectives'), dataIndex: 'title', render: (title: string, row) => <Link to={adminPaths.educationObjective(courseId, row.id)}>{title}</Link> },
-        { title: t('memoryType'), dataIndex: 'memoryContentType', render: (value: string | undefined) => t(educationMemoryTypeLabel(value)) },
+        { title: wordCourse ? (zh ? '课节' : 'Lesson') : t('objectives'), dataIndex: 'title', render: (title: string, row) => <Link to={adminPaths.educationObjective(courseId, row.id)}>{title}</Link> },
+        { hidden: wordCourse, title: t('memoryType'), dataIndex: 'memoryContentType', render: (value: string | undefined) => t(educationMemoryTypeLabel(value)) },
         { title: t('review'), dataIndex: 'reviewStatus', render: (value?: string) => <Tag color={value === 'TeacherReviewed' ? 'green' : 'gold'}>{value === 'TeacherReviewed' ? t('teacherReviewed') : t('unreviewed')}</Tag> },
         { title: t('created'), dataIndex: 'createdAt', render: (date: string) => new Date(date).toLocaleDateString() },
-        { title: '', key: 'action', render: (_: unknown, row) => <Link to={adminPaths.educationObjective(courseId, row.id)}>{t('manageContent')}</Link> },
+        { title: '', key: 'action', render: (_: unknown, row) => <Space><Link to={adminPaths.educationObjective(courseId, row.id)}>{wordCourse ? (zh ? '管理词条' : 'Edit words') : t('manageContent')}</Link></Space> },
       ]} />}</QueryState>
     </Card> },
     { key: 'assessments', label: t('assessment'), children: <Card className="education-course-assessment-card" title={t('assessment')} extra={<EducationResourceCreateButton label={t('createAssessment')} noun={t('assessment')} loading={data.createAssessment.isPending} onSubmit={title => data.createAssessment.mutate(title)} />}>
@@ -80,8 +88,18 @@ export default function EducationCoursePage() {
         </Popconfirm> },
       ]} />}</QueryState>
     </Card> }, { key: 'settings', label: t('courseSettings'), children: <Space direction="vertical" size="middle" style={{ display: 'flex' }}>
+      <CourseCoverSettings key={course.id} course={course} userId={user?.id ?? ''} />
       <Card title={t('editCourseTitle')} extra={<Button onClick={() => setTitleModalOpen(true)}>{t('editTitle')}</Button>}>
         <Typography.Text>{course.title}</Typography.Text>
+      </Card>
+      <Card title={language === 'zh-Hans' ? '课程介绍' : 'Course description'}>
+        <Input.TextArea aria-label={language === 'zh-Hans' ? '课程介绍' : 'Course description'} value={description}
+          maxLength={500} showCount rows={3} onChange={event => setDescription(event.target.value)} />
+        <Button type="primary" style={{ marginTop: 12 }} loading={courses.updateCourseDescription.isPending}
+          disabled={description.trim() === (course.description ?? '')}
+          onClick={() => courses.updateCourseDescription.mutate({ courseId, description: description.trim() || null })}>
+          {language === 'zh-Hans' ? '保存介绍' : 'Save description'}
+        </Button>
       </Card>
       <EducationCourseAudienceForm course={course} saving={courses.updateCourseAudience.isPending} onSave={audience => courses.updateCourseAudience.mutateAsync({ courseId, audience })} />
       <Card title={t('publicVisibility')}>
@@ -91,19 +109,14 @@ export default function EducationCoursePage() {
           <Typography.Text type="secondary">{course.isPublic ? t('publicVisibilityOn') : t('publicVisibilityOff')}</Typography.Text>
         </Space>
         <div style={{ marginTop: 16 }}>
-          <Popconfirm title={course.isPublic ? t('privateCourse') : t('publicCourse')} description={t('publishConfirm')}
-            okText={course.isPublic ? t('unpublish') : t('publish')} cancelText={t('cancel')}
-            onConfirm={() => courses.setCourseVisibility.mutate({ courseId, isPublic: !course.isPublic })}>
-            <Button danger={course.isPublic} loading={courses.setCourseVisibility.isPending}>
-              {course.isPublic ? t('unpublish') : t('publish')}
-            </Button>
-          </Popconfirm>
+          <CourseVisibilityButton key={course.id} isPublic={course.isPublic} busy={courses.setCourseVisibility.isPending}
+            onChange={input => courses.setCourseVisibility.mutate({ courseId, ...input })} />
         </div>
       </Card>
     </Space> }] : []),
   ];
 
-  return <PortalPageContainer className="education-course-page" eyebrow={t('courseEyebrow')} title={course?.title ?? t('courseEyebrow')} description={t('courseDescription')}
+  return <PortalPageContainer className="education-course-page" eyebrow={t('courseEyebrow')} title={course?.title ?? t('courseEyebrow')} description={wordCourse ? (zh ? '逐课管理词条和读音。发布练习后，可在设置中开放课程。' : 'Manage words and pronunciation by lesson. Publish practice, then enable access in settings.') : t('courseDescription')}
     navigation={<EducationBackLink to={adminPaths.educationCourses}>{language === 'zh-Hans' ? '返回课程列表' : 'Back to courses'}</EducationBackLink>}>
     <Modal title={t('editTitle')} open={titleModalOpen} okText={t('saveTitle')} cancelText={t('cancel')} confirmLoading={courses.updateCourseTitle.isPending}
       okButtonProps={{ disabled: !title.trim() || title.trim() === course?.title }} onCancel={() => setTitleModalOpen(false)}
@@ -111,7 +124,9 @@ export default function EducationCoursePage() {
       <Input aria-label={t('updateTitle')} value={title} maxLength={200} onChange={event => setTitle(event.target.value)} />
     </Modal>
     {!courses.courses.isPending && !course && <Typography.Text role="alert" type="danger">{t('loadError')}</Typography.Text>}
-    <Tabs className="education-course-tabs" items={sections} destroyOnHidden />
+    {course && <Tabs key={course.id} className="education-course-tabs" defaultActiveKey={wordCourse ? 'objectives' : 'outline'}
+      items={sections.filter(section => !wordCourse || (section.key !== 'assessments' && (section.key !== 'classrooms' || !course.isPlatformCourse)))}
+      destroyOnHidden />}
   </PortalPageContainer>;
 
   async function createRevision(assessmentId: string, expectedVersion: number) {

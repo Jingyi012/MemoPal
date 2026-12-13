@@ -2,6 +2,7 @@ using MemoPal.Api.Security;
 using MemoPal.Application.Features.Education.Attempts.DTOs;
 using MemoPal.Application.Features.Education.GuidedLearning.Commands;
 using MemoPal.Application.Features.Education.GuidedLearning.DTOs;
+using MemoPal.Application.Features.Education.GuidedLearning.Queries;
 using MemoPal.Domain.Common;
 using MemoPal.Domain.Entities;
 using MemoPal.Infrastructure.Persistence;
@@ -34,14 +35,20 @@ public sealed class PostgresEducationStarterCatalogTests
                 await new EducationStarterCatalogSeeder(context).SeedAsync();
             }
             await Task.WhenAll(SeedAsync(), SeedAsync());
+            await using (var legacy = new AppDbContext(options))
+            {
+                await new MemoPal.IntegrationTests.Fixtures.LegacyStarterCatalogFixture(legacy).SeedAsync();
+                await MemoPal.IntegrationTests.Fixtures.LegacyStarterUnitCatalogFixture.AddMissingAsync(legacy, CancellationToken.None);
+                await legacy.SaveChangesAsync();
+            }
 
             var userId = Guid.NewGuid().ToString("N");
             await using (var context = new AppDbContext(options))
             {
                 context.Users.Add(new User { Id = userId, Email = $"{userId}@example.test", DisplayName = "Starter learner", PasswordHash = "test" });
-                Assert.Equal(9, await context.EducationCourses.CountAsync());
-                Assert.Equal(90, await context.EducationQuestions.CountAsync());
-                Assert.Equal(90, await context.EducationQuestions.CountAsync(question => context.EducationAssessments.Any(assessment =>
+                Assert.Equal(13, await context.EducationCourses.CountAsync());
+                Assert.Equal(125, await context.EducationQuestions.CountAsync());
+                Assert.Equal(125, await context.EducationQuestions.CountAsync(question => context.EducationAssessments.Any(assessment =>
                     assessment.Id == question.AssessmentId && assessment.Status == EducationAssessmentStatuses.Published && assessment.IsPublicPractice)));
                 await context.SaveChangesAsync();
             }
@@ -76,6 +83,38 @@ public sealed class PostgresEducationStarterCatalogTests
                 Assert.Equal(session.SessionId, resumed.Data!.SessionId);
                 Assert.True(resumed.Data.IsComplete);
                 Assert.All(resumed.Data.Questions, question => Assert.Equal(1, question.Progress.AttemptCount));
+            }
+
+            await using (var context = new AppDbContext(options))
+            {
+                const string v2CourseId = "system-v2-everyday-english";
+                var visible = await new GetEducationGuidedCourseProgressHandler(context)
+                    .Handle(new(userId, v2CourseId), CancellationToken.None);
+                Assert.Equal(new[] { "Everyday Words", "At Home", "Food & Drinks", "Around Town", "Tell a Story" },
+                    visible.Data!.Lessons.Select(lesson => lesson.AssessmentTitle));
+                Assert.Equal(59, await context.EducationObjectiveStudyItems.CountAsync(item => item.Id.StartsWith("system-v2-")));
+
+                var firstLesson = visible.Data.Lessons[0];
+                Assert.Equal(firstLesson.AssessmentId, visible.Data.NextRecommendedAssessmentId);
+                var starter = await new StartOrResumeEducationGuidedLearningSessionHandler(context)
+                    .Handle(new(userId, v2CourseId, firstLesson.AssessmentId), CancellationToken.None);
+                var lesson = starter.Data!;
+                var answers = new[] { " APPLE ", "Cat", "Book", "Flower", "Star", "Dog", "Chair", "Door", "Sun", "Water" }
+                    .Select(word => new EducationAttemptAnswerInputDto("text", TextValue: word)).ToArray();
+                Assert.Equal(answers.Length, lesson.Questions.Count);
+                var version = lesson.Version;
+                for (var index = 0; index < answers.Length; index++)
+                {
+                    var result = await new CheckEducationGuidedLearningAnswerHandler(context).Handle(new(userId,
+                        lesson.SessionId, lesson.Questions[index].Question.Id,
+                        new EducationGuidedLearningCheckRequest($"v2-seed-check-{index}", version, answers[index])), CancellationToken.None);
+                    Assert.True(result.Data!.IsCorrect);
+                    version = result.Data.SessionVersion;
+                }
+                var updated = await new GetEducationGuidedCourseProgressHandler(context)
+                    .Handle(new(userId, v2CourseId), CancellationToken.None);
+                Assert.True(updated.Data!.Lessons[0].IsComplete);
+                Assert.Equal(updated.Data.Lessons[1].AssessmentId, updated.Data.NextRecommendedAssessmentId);
             }
         }
         finally

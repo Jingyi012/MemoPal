@@ -116,7 +116,7 @@ literal requires. Inspect new dynamic references and config plugins manually.
 For newly added PNGs in the known runtime illustration folders:
 
 ```powershell
-uv run --no-project --with pillow python apps/mobile/scripts/optimize-runtime-images.py --backup-dir C:/Temp/memopal-original-images
+uv run --no-project --with pillow python shared/scripts/optimize-runtime-images.py --backup-dir C:/Temp/memopal-original-images
 ```
 
 The script backs up originals outside the repository, preserves dimensions and

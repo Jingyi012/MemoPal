@@ -5,11 +5,7 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginMethods {
-  emailPassword: boolean;
-  google: boolean;
-  facebook: boolean;
-}
+export type { LoginMethods } from '../../../../../../shared/auth/loginMethods';
 
 export interface AuthState {
   user: User | null;

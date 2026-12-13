@@ -1,3 +1,4 @@
+import { mobileImages } from '@/core/appImages';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appTextStyles, fontFamilies } from '@/theme/designSystem';
 import { AuthLayout } from '../components/AuthLayout';
@@ -96,7 +97,7 @@ export const LoginScreen: React.FC = () => {
           className="self-center mb-6 h-24 w-24 overflow-hidden rounded-[26px]"
           style={{ boxShadow: '0px 5px 12px rgba(43, 38, 65, 0.22)' }}>
           <Image
-            source={require('../../../../assets/images/momo-ray-icon.png')}
+            source={require('../../../../../../shared/assets/images/momo-ray-icon.png')}
             style={{ width: '100%', height: '100%' }}
             contentFit="cover"
           />
@@ -191,7 +192,7 @@ export const LoginScreen: React.FC = () => {
             disabled={isSubmitting}
             className="mb-2 w-full flex-row items-center justify-center gap-3 rounded-2xl border-2 border-line bg-surface px-6 py-4">
             <Image
-              source={require('../../../../assets/images/google-icon.png')}
+              source={mobileImages.google}
               style={{ width: 18, height: 18 }}
               contentFit="contain"
             />

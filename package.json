@@ -4,16 +4,21 @@
   "version": "0.1.0",
   "workspaces": [
     "apps/mobile",
+    "apps/mobile-v2",
     "apps/admin"
   ],
   "scripts": {
     "dev:mobile": "npm run start --workspace=memopal --",
+    "dev:mobile-v2": "npm run start --workspace=memopal-v2 --",
+    "web:mobile-v2": "npm run web --workspace=memopal-v2 --",
     "android": "npm run android --workspace=memopal",
     "dev:admin": "npm run dev --workspace=memopal-admin",
-    "check": "npm run check:mobile && npm run check:admin",
+    "check": "npm run check:mobile && npm run check:mobile-v2 && npm run check:admin && npm run test:deploy",
     "check:mobile": "npm run typecheck --workspace=memopal && npm run lint --workspace=memopal && npm run test --workspace=memopal",
+    "check:mobile-v2": "npm run typecheck --workspace=memopal-v2 && npm run lint --workspace=memopal-v2 && npm run test --workspace=memopal-v2",
     "test:mobile": "npm run test --workspace=memopal",
     "check:admin": "npm run build --workspace=memopal-admin && npm run lint --workspace=memopal-admin && npm run test --workspace=memopal-admin",
+    "test:deploy": "node --test deploy/compare-journey-publication.test.mjs",
     "build:admin": "npm run build --workspace=memopal-admin"
   },
   "dependencies": {

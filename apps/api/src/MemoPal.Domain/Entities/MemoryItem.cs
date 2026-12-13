@@ -4,6 +4,9 @@ namespace MemoPal.Domain.Entities;
 
 public sealed class MemoryItem : AuditableBaseEntity
 {
+    public static string ResolvePrompt(string? prompt, string answer) =>
+        string.IsNullOrWhiteSpace(prompt) ? answer.Trim() : prompt.Trim();
+
     public string MemorySetId { get; set; } = string.Empty;
     public int Position { get; set; }
     public string Prompt { get; set; } = string.Empty;

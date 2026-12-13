@@ -32,7 +32,7 @@ does not migrate existing data; copy the existing folder (or use `pg_dump` and
 
 ## Server setup
 
-1. Install Docker Engine and the Docker Compose plugin.
+1. Install Docker Engine, the Docker Compose plugin, and `curl` (the API deploy workflow uses it for post-deploy readiness checks).
 2. Copy `deploy/.env.example` to `${DEPLOY_PATH}/.env` and set the private
    values, including `IMAGE_OWNER`, database credentials, absolute storage
    paths, JWT settings, and public URLs.
@@ -43,6 +43,12 @@ does not migrate existing data; copy the existing folder (or use `pg_dump` and
 The GitHub Actions workflows upload the compose manifest and pull/restart the
 API and admin images. They deliberately do not overwrite the server's private
 `.env` file.
+
+The API deploy workflow enables `AdminBootstrap__SeedStarterContent` and
+`EducationStarterCatalog__Enabled` for UAT deployments so missing V2 starter
+courses, Palace templates, and their packaged assets are seeded by the
+idempotent startup seeders. Production deployments continue to use the values
+in the server's `.env` file.
 
 ## GitHub Actions setup
 
@@ -69,6 +75,69 @@ run Docker Compose.
 deployment can bring the schema up to the latest migration automatically. Set
 it to `false` when migrations are managed separately, then enable it for an
 intentional migration release.
+
+## Legacy Journey cutover
+
+The current API source has removed the legacy Journey catalog, progress,
+checkpoint, Admin publishing, and account learning-settings HTTP routes. There
+is no configuration switch for these routes. The `RetiredJourneyRoutesTests`
+integration test verifies that the old route paths return 404 from the current
+source.
+
+Before deploying this source to an existing environment, verify active mobile
+and Admin clients, persisted checkpoint/recovery needs, distinct published
+content, and Palace scene/media references. The old API may still be running in
+an environment until the new build is deployed. A route response from an older
+build is not evidence of the current source behavior. The new starter seeder
+publishes standard Education courses and enables private guest saves through
+the existing Palace APIs.
+
+For an existing deployment, use the read-only inventory from the deployment
+directory with the audit SQL file available locally.
+
+```sh
+docker compose exec -T db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < journey-cutover-audit.sql
+```
+
+The output is aggregate counts for publications, activity and media types,
+account settings, checkpoint rows, attempts, rooms and saved references.
+Nonempty checkpoint counts include old checkpoint rows that the legacy API may
+already suppress after a completed attempt.
+
+The comparison uses `journey-vocabulary.audit.json`, an offline reference for the
+five legacy language courses and their eleven lessons. It is only for this audit.
+It is separate from the current Admin course seed and never imported at startup.
+
+Run the content comparison against the legacy API before deploying the route
+removal, or compare a captured JSON response. The current source is expected to
+return 404 for the old route. The tool also accepts a local catalog or
+publication JSON file.
+
+```sh
+curl --fail --silent --show-error "$API_BASE/v1/journey/catalog" | node deploy/compare-journey-publication.mjs -
+```
+
+Exit code `0` means the publication matches the checked-in starter edition or
+the API explicitly returned no publication. Code `2` reports deployment changes
+or drift in the V2 bundle, with catalog IDs and field names. Code `1` means the
+input could not be compared. A 404 from the retired route is not an empty
+publication: use the captured pre-deployment response for the comparison. The
+comparison checks activities in order and verifies registered word-image bytes
+in the V2 bundle. V2 uses its Cozy Living Room template for the built-in
+lessons. Existing saved rooms keep their own images and landmarks.
+
+Confirm active clients and Admin usage from deployment records. Resolve any
+distinct published content and recovery dependencies before deploying the
+source retirement. Verify deployed Education lessons, existing Palace scenes
+and saved memory media through the deployed APIs. The SQL and content reports
+cover persisted references and local release files. Traffic, active recovery,
+and the availability of deployed replacements require those separate checks.
+
+This source cleanup does not delete the `journey.publication` setting, private
+checkpoint rows, bundled starter catalog, or files under `Assets/Journey/Media`;
+Palace rooms can still reference those media URLs, which the API continues to
+serve. Shared Practice Attempts remain available. Any future data retirement
+requires a separate reviewed backup and migration plan.
 
 ## Ports
 

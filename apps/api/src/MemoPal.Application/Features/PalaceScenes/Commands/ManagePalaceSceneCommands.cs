@@ -76,6 +76,11 @@ public sealed class CreateCustomPalaceSceneCommandHandler(IAppDbContext db)
         var user = await db.Users.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == request.UserId && !x.IsDeleted, cancellationToken)
             ?? throw new NotFoundAppException("User account is unavailable.");
+        var stableId = ClientCreateIdentity.Resolve(request.UserId, request.Request.ClientCreateId);
+        if (stableId is not null && await FindExistingAsync(request.UserId, stableId, cancellationToken) is { } existing)
+            return ApiResponse<PalaceSceneDto>.Ok(PalaceSceneMapper.ToDto(existing));
+        if (stableId is not null && await db.PalaceScenes.AnyAsync(scene => scene.Id == stableId && scene.UserId == request.UserId && scene.IsDeleted, cancellationToken))
+            throw new ConflictAppException("This room was deleted. Start a new room to save it again.");
         var palaceLimit = await db.GetCustomPalaceLimitAsync(user.IsPremium, cancellationToken);
         var existingCount = await db.PalaceScenes.CountAsync(
             x => x.UserId == request.UserId && !x.IsTemplate && !x.IsDeleted,
@@ -87,11 +92,21 @@ public sealed class CreateCustomPalaceSceneCommandHandler(IAppDbContext db)
         if (request.Request.Loci.Count > locationLimit)
             throw new ValidationAppException($"This plan allows up to {locationLimit} loci in a custom Palace.");
 
-        var scene = PalaceSceneAggregate.CreateCustom(request.UserId, request.Request);
+        var scene = PalaceSceneAggregate.CreateCustom(request.UserId, request.Request, stableId);
         await db.PalaceScenes.AddAsync(scene, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException) when (stableId is not null)
+        {
+            if (await FindExistingAsync(request.UserId, stableId, cancellationToken) is { } committed)
+                return ApiResponse<PalaceSceneDto>.Ok(PalaceSceneMapper.ToDto(committed));
+            throw;
+        }
         return ApiResponse<PalaceSceneDto>.Ok(PalaceSceneMapper.ToDto(scene));
     }
+
+    private Task<PalaceScene?> FindExistingAsync(string userId, string id, CancellationToken ct) => db.PalaceScenes.AsNoTracking()
+        .Include(x => x.Loci.Where(locus => !locus.IsDeleted))
+        .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId && !x.IsTemplate && !x.IsDeleted, ct);
 }
 
 public sealed class UpdateCustomPalaceSceneCommandHandler(IAppDbContext db)

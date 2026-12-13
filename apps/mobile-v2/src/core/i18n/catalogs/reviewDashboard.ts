@@ -1,0 +1,26 @@
+export const en = { reviewDashboard: {
+      title: 'Review', eyebrow: 'KEEP MEMORIES FRESH',
+      dueOne: 'word due today', dueMany: 'words due today', startReview: 'Start Review',
+      caughtUp: 'All caught up!', nextAt: 'Next review · {time}', early: 'Practice early', explore: 'Find a course',
+      firstLesson: 'Save words from a lesson and we’ll plan your reviews.', loadError: 'Your reviews could not load.',
+      offline: 'Connect to load your reviews.', loading: 'Loading your reviews…', upcomingError: 'Upcoming reviews could not load.',
+      showSchedule: 'Show all upcoming lessons', collapseSchedule: 'Show fewer lessons',
+      dueToday: 'Due Today', upcoming: 'Upcoming', needsPractice: 'Needs Practice', recentlyRecalled: 'Recalled · 7 days',
+      weakWords: 'Weak Words', weakCount: '{count} to practice again',
+      vocabulary: 'My Vocabulary', vocabularySubtitle: 'Browse your saved words',
+      reviewByMemory: 'Review by memory', memoryQueuesOne: '{count} more memory', memoryQueuesMany: '{count} more memories',
+      dueCount: '{count} due',
+    } } as const;
+export const zh = { reviewDashboard: {
+      title: '复习', eyebrow: '让记忆保持新鲜',
+      dueOne: '个词今天到期', dueMany: '个词今天到期', startReview: '开始复习',
+      caughtUp: '当前复习已完成！', nextAt: '下次复习 · {time}', early: '提前练习', explore: '选一门课程',
+      firstLesson: '学完一课并保存词语，这里会自动安排复习。', loadError: '无法加载复习内容。',
+      offline: '连接网络后即可加载复习内容。', loading: '正在加载复习内容…', upcomingError: '无法加载即将到期的复习。',
+      showSchedule: '查看全部待复习课节', collapseSchedule: '收起课节',
+      dueToday: '今日到期', upcoming: '即将到期', needsPractice: '需要加强', recentlyRecalled: '近 7 天已回忆',
+      weakWords: '薄弱词汇', weakCount: '还有 {count} 个需要练习',
+      vocabulary: '我的词汇', vocabularySubtitle: '浏览已保存的词汇',
+      reviewByMemory: '按记忆复习', memoryQueuesOne: '还有 {count} 份记忆', memoryQueuesMany: '还有 {count} 份记忆',
+      dueCount: '{count} 项到期',
+    } } as const;

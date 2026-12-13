@@ -1,7 +1,6 @@
 using MemoPal.Api.Security;
 using MediatR;
 using MemoPal.Application.Common;
-using MemoPal.Application.Features.Users.DTOs;
 using MemoPal.Application.Features.Users.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
