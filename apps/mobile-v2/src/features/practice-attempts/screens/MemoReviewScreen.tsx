@@ -17,7 +17,7 @@ import { MemoHero } from '@/components/ui/MemoHero';
 import { Redirect, useRouter } from 'expo-router';
 import { ArrowRight, BookOpen, RotateCw } from '@/core/icons/lucide';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useReviewDashboard } from '../hooks/useReviewDashboard';
 import { groupMemoryReviews } from '../utils/reviewGrouping';
 import type { DueMemoryReview } from '../types/practiceAttempt.types';
@@ -112,8 +112,8 @@ function ReviewDashboard() {
       {schedule.length > 3 ? <MemoButton secondary label={showSchedule ? t('collapseSchedule') : t('showSchedule')}
         onPress={() => setShowSchedule(open => !open)} /> : null}
     </View> : null}
-    <AppBottomSheet visible={memoryQueuesOpen} onClose={() => setMemoryQueuesOpen(false)}>
-      <ScrollView contentContainerStyle={styles.memoryReviewItems}>
+    <AppBottomSheet scrollable visible={memoryQueuesOpen} onClose={() => setMemoryQueuesOpen(false)}>
+      <View style={styles.memoryReviewItems}>
         <MemoSectionHeading title={t('reviewByMemory')} />
         {due.isPending || upcoming.isPending ? <MemoStatus loading message={t('loading')} /> : null}
         {due.isError || upcoming.isError ? <MemoStatus message={t('loadError')} retry={() => void Promise.all([due.refetch(), upcoming.refetch()])} /> : null}
@@ -128,7 +128,7 @@ function ReviewDashboard() {
           <MemoStatus message={t('firstLesson')} />
           <MemoButton label={t('explore')} onPress={() => { setMemoryQueuesOpen(false); router.push('/discover'); }} />
         </> : null}
-      </ScrollView>
+      </View>
     </AppBottomSheet>
   </MemoPage>;
 }
