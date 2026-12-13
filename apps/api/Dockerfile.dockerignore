@@ -1,0 +1,12 @@
+**
+!apps/api/src/**
+!shared/assets/**
+**/bin
+**/obj
+**/.env*
+**/uploads
+**/App_Data
+**/*.log
+**/*.db
+**/*.db-*
+**/appsettings.Local.json

@@ -13,13 +13,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MemoPal.Application.Features.Education.Authoring;
 
-public sealed record StudyCourseDraftEntry(string Text, string? Meaning, string? StableId = null);
-public sealed record StudyCourseDraftUnit(string Title, IReadOnlyList<StudyCourseDraftEntry> Entries, string? StableId = null);
+public sealed record StudyCourseDraftEntry(string Text, string? Meaning, string? StableId = null, string? ImagePath = null);
+public sealed record StudyCourseDraftUnit(string Title, IReadOnlyList<StudyCourseDraftEntry> Entries, string? StableId = null, bool ContinueUnit = false);
 public sealed record CreateStudyCourseDraftRequest(string Title, string LanguageCode, IReadOnlyList<StudyCourseDraftEntry>? Entries = null, int? GroupSize = null,
     IReadOnlyList<StudyCourseDraftUnit>? Units = null, bool StartLearning = false, string? SourceDraftId = null,
     string? GenerationId = null, string? MeaningLanguageCode = null, string Difficulty = "basic",
     IReadOnlyList<string>? ConfirmedSuggestionIds = null, IReadOnlyList<int>? IncludedQuestionIndexes = null,
-    string MemoryContentType = "LanguageItem");
+    string MemoryContentType = "LanguageItem", string? MemoryFolderId = null, bool EnsureWordPractice = false, string? CoverImagePath = null);
 public sealed record StudyCourseDraftResult(string CourseId, int StudyItemCount, int PracticeQuestionCount, bool AlreadyExists, bool ReadyToLearn = false);
 public sealed record CreateStudyCourseDraftCommand(string UserId, CreateStudyCourseDraftRequest Request)
     : IRequest<ApiResponse<StudyCourseDraftResult>>;
@@ -53,6 +53,11 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
                 ?? throw new NotFoundAppException("Private draft not found.");
 
         }
+        var cover = CourseCover.Normalize(request.CoverImagePath) ?? sourceDraft?.CoverImagePath;
+        var memoryFolderId = request.MemoryFolderId ?? sourceDraft?.MemoryFolderId;
+        if (memoryFolderId is not null && !await db.MemoryFolders.AnyAsync(
+            folder => folder.Id == memoryFolderId && folder.UserId == command.UserId && !folder.IsDeleted, ct))
+            throw new NotFoundAppException("Memory folder not found.");
         var title = AuthoringValidation.Title(request.Title, "Course");
         var language = EducationStudyItemValidation.Language(request.LanguageCode)
             ?? throw new ValidationAppException("Choose a content language.");
@@ -71,7 +76,7 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
         {
             if (request.Units.Count is < 1 or > 50 || request.Units.Any(x => x is null || x.Entries is null || x.Entries.Count == 0))
                 throw new ValidationAppException("Each unit must contain at least one learning entry.");
-            sourceUnits = request.Units.Select(x => new StudyCourseDraftUnit(AuthoringValidation.Title(x.Title, "Unit"), x.Entries, x.StableId)).ToArray();
+            sourceUnits = request.Units.Select(x => new StudyCourseDraftUnit(AuthoringValidation.Title(x.Title, "Unit"), x.Entries, x.StableId, x.ContinueUnit)).ToArray();
         }
         else
         {
@@ -90,7 +95,7 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
             unit.Title,
             Entries = unit.Entries.Select((entry, index) => EducationStudyItemValidation.Normalize(
                      new EducationObjectiveStudyItemRequest(request.GenerationId is null ? $"entry-{++entryNumber}" : entry.StableId ?? $"entry-{++entryNumber}", index + 1, memoryContentType.ToString(), entry.Text,
-                    entry.Meaning, LanguageCode: language))).ToArray()
+                    entry.Meaning, MediaRef: WordImage.ToReference(entry.ImagePath), LanguageCode: language))).ToArray()
         }).ToArray();
         var entries = units.SelectMany(x => x.Entries).ToArray();
         if (entries.Select(x => x.Primary).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Length)
@@ -105,6 +110,11 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
                 GenerationId = request.GenerationId, GenerationVersion = 1, ContentType = memoryContentType,
                 ConfirmedSuggestionIds = (request.ConfirmedSuggestionIds ?? []).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
                 IncludedQuestionIndexes = (request.IncludedQuestionIndexes ?? Enumerable.Range(0, generatedOutput?.Questions.Count ?? 0)).Distinct().Order().ToArray() });
+        if (memoryFolderId is not null) fingerprint = JsonSerializer.Serialize(new { Fingerprint = fingerprint, MemoryFolderId = memoryFolderId });
+        if (request.EnsureWordPractice) fingerprint = JsonSerializer.Serialize(new { Fingerprint = fingerprint, EnsureWordPractice = true });
+        if (sourceUnits[0].ContinueUnit) throw new ValidationAppException("The first lesson must start a unit.");
+        if (sourceUnits.Any(x => x.ContinueUnit))
+            fingerprint = JsonSerializer.Serialize(new { Fingerprint = fingerprint, LessonGroups = sourceUnits.Select(x => x.ContinueUnit) });
         var courseId = "import-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)))[..56].ToLowerInvariant();
         var existing = await FindExisting(courseId, command.UserId, ct);
         if (sourceDraft is not null && sourceDraft.Id != courseId)
@@ -118,31 +128,52 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
             throw new ConflictAppException("This content is already public. Change the name to create a private copy.");
         if (existing is not null)
         {
+            if (cover is not null)
+            {
+                var owned = await AuthoringValidation.OwnedCourse(db, command.UserId, courseId, ct);
+                owned.CoverImagePath = cover;
+            }
             if (request.StartLearning && !existing.ReadyToLearn) await MakeReady(courseId, ct);
             if (sourceDraft is not null && sourceDraft.Id != courseId) sourceDraft.IsDeleted = true;
             await db.SaveChangesAsync(ct);
             return ApiResponse<StudyCourseDraftResult>.Ok((await FindExisting(courseId, command.UserId, ct))!);
         }
-        var course = new EducationCourse { Id = courseId, UserId = command.UserId, Title = title, LanguageCode = language,
+        var course = new EducationCourse { Id = courseId, UserId = command.UserId, Title = title, CoverImagePath = cover, LanguageCode = language, MemoryFolderId = memoryFolderId,
             SubjectCode = zh ? "chinese" : language == "en" ? "english" : null, OutlineVersion = 1 };
         var questionCount = 0;
+        EducationCourseUnit? unit = null;
+        var unitPosition = 0;
+        var lessonPosition = 0;
         for (var index = 0; index < units.Length; index++)
         {
-            var number = index + 1;
             var unitTitle = units[index].Title;
-            var unit = new EducationCourseUnit { CourseId = course.Id, Title = unitTitle, Position = number - 1 };
-            db.EducationCourseUnits.Add(unit);
-            var objective = new EducationObjective { CourseId = course.Id, UnitId = unit.Id, UnitPosition = 0,
+            if (unit is null || !sourceUnits[index].ContinueUnit)
+            {
+                unit = new EducationCourseUnit { CourseId = course.Id, Title = unitTitle, Position = unitPosition++ };
+                db.EducationCourseUnits.Add(unit);
+                lessonPosition = 0;
+            }
+            var objective = new EducationObjective { CourseId = course.Id, UnitId = unit.Id, UnitPosition = lessonPosition++,
                 Title = unitTitle, LanguageCode = language,
                 SubjectCode = course.SubjectCode, MemoryContentType = memoryContentType,
                 ContentOrigin = EducationContentOrigin.Imported, ReviewStatus = EducationContentReviewStatus.Unreviewed };
             var assessment = new EducationAssessment { CourseId = course.Id, UserId = command.UserId, Title = objective.Title };
+            var linkedWords = new HashSet<string>(StringComparer.Ordinal);
             foreach (var entry in units[index].Entries)
             {
                 objective.StudyItems.Add(new EducationObjectiveStudyItem { ObjectiveId = objective.Id, StableKey = entry.StableKey!,
                     Position = entry.Position, Kind = memoryContentType, Primary = entry.Primary,
-                    Secondary = entry.Secondary, LanguageCode = language });
-                if (request.GenerationId is null)
+                    Secondary = entry.Secondary, MediaRef = entry.MediaRef, LanguageCode = language });
+                if (generationInput?.WordPracticeOnly == true || (request.GenerationId is null && request.EnsureWordPractice))
+                {
+                    // These are the answer keys used by spell/write, not a second quiz.
+                    var prompt = PersonalWordQuestionPrompt.Create(language, entry.Primary, entry.Secondary);
+                    assessment.Questions.Add(EducationQuestionSeedFactory.Create(new EducationQuestionRequest(null, prompt,
+                        "fill-blank", "text", 1, objective.Id, AllowedTextAnswers: [entry.Primary], TrimTextAnswers: true,
+                        IgnoreCase: true), assessment.Id, assessment.Questions.Count + 1));
+                    questionCount++;
+                }
+                else if (request.GenerationId is null)
                 {
                     if (memoryContentType == EducationMemoryContentType.VerbatimText &&
                         EducationCourseAiQuestionRules.TrySentenceTokens(language, entry.Primary, out var sentenceTokens))
@@ -182,7 +213,7 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
                     questionCount++;
                 }
             }
-            if (generatedOutput is not null && generationInput is not null)
+            if (generatedOutput is not null && generationInput is { WordPracticeOnly: false })
             {
                 var generationUnit = generationInput.Units.FirstOrDefault(x => x.Id == sourceUnits[index].StableId);
                 if (generationUnit is null) continue;
@@ -295,6 +326,22 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
                     }
                     if (question is null) continue;
                     assessment.Questions.Add(EducationQuestionSeedFactory.Create(question, assessment.Id, assessment.Questions.Count + 1));
+                    if (memoryContentType == EducationMemoryContentType.LanguageItem && suggestion.Type == "fill-blank" &&
+                        suggestion.Answer == adoptedEntry.Primary && suggestion.Prompt == (zh
+                            ? $"根据提示写词语：{adoptedEntry.Secondary}" : $"Write the word for this clue: {adoptedEntry.Secondary}"))
+                        linkedWords.Add(adoptedEntry.StableKey!);
+                    questionCount++;
+                }
+            }
+            if (request.EnsureWordPractice && generationInput?.WordPracticeOnly != true && generatedOutput is not null && memoryContentType == EducationMemoryContentType.LanguageItem)
+            {
+                foreach (var entry in units[index].Entries.Where(entry => entry.Secondary is not null &&
+                    !entry.Secondary.Contains(entry.Primary, StringComparison.OrdinalIgnoreCase) && !linkedWords.Contains(entry.StableKey!)))
+                {
+                    var prompt = zh ? $"根据提示写词语：{entry.Secondary}" : $"Write the word for this clue: {entry.Secondary}";
+                    assessment.Questions.Add(EducationQuestionSeedFactory.Create(new EducationQuestionRequest(null, prompt,
+                        "fill-blank", "text", 1, objective.Id, AllowedTextAnswers: [entry.Primary], TrimTextAnswers: true,
+                        IgnoreCase: true), assessment.Id, assessment.Questions.Count + 1));
                     questionCount++;
                 }
             }

@@ -1,0 +1,2134 @@
+{
+  "brand": {
+    "name": "MemoPal",
+    "welcomeTitle": "Learn it. Picture it.\nRemember it.",
+    "welcomeDescription": "Learn new words through little games with Momo.",
+    "privacy": "Guest profiles, personal word lists and room associations are stored on this device. Sharing is optional and includes only the lesson title and result.",
+    "help": "Explore a course or make a word list. Learn the words, give them a place in your room, then come back for a short review.",
+    "momoHello": "/assets/journey/momo/hello.webp",
+    "momoThink": "/assets/journey/momo/think.webp",
+    "momoEncourage": "/assets/journey/momo/encourage.webp",
+    "momoCelebrate": "/assets/journey/momo/celebrate.webp"
+  },
+  "rules": {
+    "wordsPerLesson": 10,
+    "reviewDays": [
+      1,
+      3,
+      7,
+      14,
+      30
+    ],
+    "recallQuestions": 5,
+    "lessonXp": 40,
+    "reviewXp": 8,
+    "xpPerLevel": 100,
+    "dailyMinutes": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "reminderTime": "18:00"
+  },
+  "learners": [
+    {
+      "id": "kid",
+      "label": "Kid",
+      "description": "Big pictures and short games"
+    },
+    {
+      "id": "teen",
+      "label": "Teen",
+      "description": "Quick games and steady progress"
+    },
+    {
+      "id": "adult",
+      "label": "Adult",
+      "description": "Playful, focused practice"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "english",
+      "label": "English",
+      "description": "Everyday English words"
+    },
+    {
+      "id": "chinese",
+      "label": "Chinese",
+      "description": "日常中文"
+    },
+    {
+      "id": "malay",
+      "label": "Malay",
+      "description": "Bahasa harian"
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "beginner",
+      "label": "Just starting",
+      "description": "Take it step by step"
+    },
+    {
+      "id": "some",
+      "label": "Know a little",
+      "description": "A gentle, playful challenge"
+    },
+    {
+      "id": "confident",
+      "label": "Pretty confident",
+      "description": "Pick up the pace"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living-room",
+      "name": "Cozy Living Room",
+      "image": "/assets/journey/memory-room.webp",
+      "aspectRatio": 1.3333333333333333,
+      "unlockXp": 0,
+      "spots": [
+        {
+          "id": "armchair",
+          "name": "Armchair",
+          "x": 0.15,
+          "y": 0.64,
+          "story": "Imagine {word} bouncing on the armchair."
+        },
+        {
+          "id": "shelf",
+          "name": "Bookshelf",
+          "x": 0.87,
+          "y": 0.37,
+          "story": "Imagine {word} sliding down the bookshelf."
+        },
+        {
+          "id": "window",
+          "name": "Window",
+          "x": 0.44,
+          "y": 0.27,
+          "story": "Imagine {word} tapping on the window."
+        },
+        {
+          "id": "plant",
+          "name": "Plant",
+          "x": 0.79,
+          "y": 0.79,
+          "story": "Imagine {word} peeking through the leaves."
+        },
+        {
+          "id": "table",
+          "name": "Table",
+          "x": 0.48,
+          "y": 0.77,
+          "story": "Imagine {word} doing a dance on the table."
+        },
+        {
+          "id": "clock",
+          "name": "Clock",
+          "x": 0.73,
+          "y": 0.12,
+          "story": "Imagine {word} turning the clock hands."
+        },
+        {
+          "id": "cushion",
+          "name": "Cushion",
+          "x": 0.14,
+          "y": 0.54,
+          "story": "Imagine {word} bouncing on the cushion."
+        },
+        {
+          "id": "rug",
+          "name": "Rug",
+          "x": 0.37,
+          "y": 0.93,
+          "story": "Imagine {word} rolling up the rug."
+        },
+        {
+          "id": "picture",
+          "name": "Picture",
+          "x": 0.1,
+          "y": 0.35,
+          "story": "Imagine {word} jumping out of the picture."
+        },
+        {
+          "id": "wall-shelf",
+          "name": "Wall shelf",
+          "x": 0.14,
+          "y": 0.21,
+          "story": "Imagine {word} balancing on the wall shelf."
+        }
+      ]
+    },
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "image": "/assets/journey/bedroom.webp",
+      "aspectRatio": 2.2670623145400595,
+      "unlockXp": 0,
+      "spots": [
+        {
+          "id": "spot-1",
+          "name": "Lamp",
+          "x": 0.09,
+          "y": 0.44,
+          "story": "Imagine {word} doing something surprising near the lamp."
+        },
+        {
+          "id": "spot-2",
+          "name": "Nightstand",
+          "x": 0.08,
+          "y": 0.75,
+          "story": "Imagine {word} doing something surprising near the nightstand."
+        },
+        {
+          "id": "spot-3",
+          "name": "Bed",
+          "x": 0.42,
+          "y": 0.79,
+          "story": "Imagine {word} doing something surprising near the bed."
+        },
+        {
+          "id": "spot-4",
+          "name": "Pillow",
+          "x": 0.31,
+          "y": 0.53,
+          "story": "Imagine {word} doing something surprising near the pillow."
+        },
+        {
+          "id": "spot-5",
+          "name": "Window",
+          "x": 0.39,
+          "y": 0.22,
+          "story": "Imagine {word} doing something surprising near the window."
+        },
+        {
+          "id": "spot-6",
+          "name": "Curtain",
+          "x": 0.51,
+          "y": 0.35,
+          "story": "Imagine {word} doing something surprising near the curtain."
+        },
+        {
+          "id": "spot-7",
+          "name": "Mirror",
+          "x": 0.61,
+          "y": 0.23,
+          "story": "Imagine {word} doing something surprising near the mirror."
+        },
+        {
+          "id": "spot-8",
+          "name": "Wardrobe",
+          "x": 0.87,
+          "y": 0.46,
+          "story": "Imagine {word} doing something surprising near the wardrobe."
+        },
+        {
+          "id": "spot-9",
+          "name": "Rug",
+          "x": 0.75,
+          "y": 0.9,
+          "story": "Imagine {word} doing something surprising near the rug."
+        },
+        {
+          "id": "spot-10",
+          "name": "Picture",
+          "x": 0.12,
+          "y": 0.18,
+          "story": "Imagine {word} doing something surprising near the picture."
+        }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "image": "/assets/journey/kitchen.webp",
+      "aspectRatio": 2.2670623145400595,
+      "unlockXp": 0,
+      "spots": [
+        {
+          "id": "spot-1",
+          "name": "Fridge",
+          "x": 0.12,
+          "y": 0.52,
+          "story": "Imagine {word} doing something surprising near the fridge."
+        },
+        {
+          "id": "spot-2",
+          "name": "Range hood",
+          "x": 0.31,
+          "y": 0.16,
+          "story": "Imagine {word} doing something surprising near the range hood."
+        },
+        {
+          "id": "spot-3",
+          "name": "Kettle",
+          "x": 0.3,
+          "y": 0.45,
+          "story": "Imagine {word} doing something surprising near the kettle."
+        },
+        {
+          "id": "spot-4",
+          "name": "Oven",
+          "x": 0.32,
+          "y": 0.77,
+          "story": "Imagine {word} doing something surprising near the oven."
+        },
+        {
+          "id": "spot-5",
+          "name": "Fruit bowl",
+          "x": 0.47,
+          "y": 0.5,
+          "story": "Imagine {word} doing something surprising near the fruit bowl."
+        },
+        {
+          "id": "spot-6",
+          "name": "Jars",
+          "x": 0.51,
+          "y": 0.16,
+          "story": "Imagine {word} doing something surprising near the jars."
+        },
+        {
+          "id": "spot-7",
+          "name": "Sink",
+          "x": 0.62,
+          "y": 0.63,
+          "story": "Imagine {word} doing something surprising near the sink."
+        },
+        {
+          "id": "spot-8",
+          "name": "Hanging plant",
+          "x": 0.69,
+          "y": 0.2,
+          "story": "Imagine {word} doing something surprising near the hanging plant."
+        },
+        {
+          "id": "spot-9",
+          "name": "Dish cabinet",
+          "x": 0.86,
+          "y": 0.32,
+          "story": "Imagine {word} doing something surprising near the dish cabinet."
+        },
+        {
+          "id": "spot-10",
+          "name": "Cupboard",
+          "x": 0.9,
+          "y": 0.78,
+          "story": "Imagine {word} doing something surprising near the cupboard."
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "Garden",
+      "image": "/assets/journey/garden.webp",
+      "aspectRatio": 2.2670623145400595,
+      "unlockXp": 80,
+      "spots": [
+        {
+          "id": "spot-1",
+          "name": "Tree",
+          "x": 0.12,
+          "y": 0.25,
+          "story": "Imagine {word} doing something surprising near the tree."
+        },
+        {
+          "id": "spot-2",
+          "name": "Bird bath",
+          "x": 0.3,
+          "y": 0.49,
+          "story": "Imagine {word} doing something surprising near the bird bath."
+        },
+        {
+          "id": "spot-3",
+          "name": "Bench",
+          "x": 0.53,
+          "y": 0.49,
+          "story": "Imagine {word} doing something surprising near the bench."
+        },
+        {
+          "id": "spot-4",
+          "name": "Gate",
+          "x": 0.82,
+          "y": 0.4,
+          "story": "Imagine {word} doing something surprising near the gate."
+        },
+        {
+          "id": "spot-5",
+          "name": "Watering can",
+          "x": 0.1,
+          "y": 0.75,
+          "story": "Imagine {word} doing something surprising near the watering can."
+        },
+        {
+          "id": "spot-6",
+          "name": "Pink flowers",
+          "x": 0.22,
+          "y": 0.61,
+          "story": "Imagine {word} doing something surprising near the pink flowers."
+        },
+        {
+          "id": "spot-7",
+          "name": "Purple flowerpot",
+          "x": 0.37,
+          "y": 0.79,
+          "story": "Imagine {word} doing something surprising near the purple flowerpot."
+        },
+        {
+          "id": "spot-8",
+          "name": "Stone path",
+          "x": 0.56,
+          "y": 0.89,
+          "story": "Imagine {word} doing something surprising near the stone path."
+        },
+        {
+          "id": "spot-9",
+          "name": "Flower bed",
+          "x": 0.88,
+          "y": 0.74,
+          "story": "Imagine {word} doing something surprising near the flower bed."
+        },
+        {
+          "id": "spot-10",
+          "name": "Arch",
+          "x": 0.76,
+          "y": 0.15,
+          "story": "Imagine {word} doing something surprising near the arch."
+        }
+      ]
+    },
+    {
+      "id": "classroom",
+      "name": "Classroom",
+      "image": "/assets/journey/classroom.webp",
+      "aspectRatio": 2.2670623145400595,
+      "unlockXp": 120,
+      "spots": [
+        {
+          "id": "spot-1",
+          "name": "Window",
+          "x": 0.12,
+          "y": 0.23,
+          "story": "Imagine {word} doing something surprising near the window."
+        },
+        {
+          "id": "spot-2",
+          "name": "Board",
+          "x": 0.47,
+          "y": 0.24,
+          "story": "Imagine {word} doing something surprising near the board."
+        },
+        {
+          "id": "spot-3",
+          "name": "Vase",
+          "x": 0.25,
+          "y": 0.4,
+          "story": "Imagine {word} doing something surprising near the vase."
+        },
+        {
+          "id": "spot-4",
+          "name": "Teacher’s desk",
+          "x": 0.36,
+          "y": 0.63,
+          "story": "Imagine {word} doing something surprising near the teacher’s desk."
+        },
+        {
+          "id": "spot-5",
+          "name": "Stack of books",
+          "x": 0.43,
+          "y": 0.48,
+          "story": "Imagine {word} doing something surprising near the stack of books."
+        },
+        {
+          "id": "spot-6",
+          "name": "Left desk",
+          "x": 0.15,
+          "y": 0.8,
+          "story": "Imagine {word} doing something surprising near the left desk."
+        },
+        {
+          "id": "spot-7",
+          "name": "Middle desk",
+          "x": 0.57,
+          "y": 0.81,
+          "story": "Imagine {word} doing something surprising near the middle desk."
+        },
+        {
+          "id": "spot-8",
+          "name": "Right desk",
+          "x": 0.86,
+          "y": 0.84,
+          "story": "Imagine {word} doing something surprising near the right desk."
+        },
+        {
+          "id": "spot-9",
+          "name": "Cubbies",
+          "x": 0.89,
+          "y": 0.53,
+          "story": "Imagine {word} doing something surprising near the cubbies."
+        },
+        {
+          "id": "spot-10",
+          "name": "Globe",
+          "x": 0.88,
+          "y": 0.16,
+          "story": "Imagine {word} doing something surprising near the globe."
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "image": "/assets/journey/office.webp",
+      "aspectRatio": 2.2670623145400595,
+      "unlockXp": 200,
+      "spots": [
+        {
+          "id": "spot-1",
+          "name": "Desk lamp",
+          "x": 0.08,
+          "y": 0.37,
+          "story": "Imagine {word} doing something surprising near the desk lamp."
+        },
+        {
+          "id": "spot-2",
+          "name": "Computer",
+          "x": 0.23,
+          "y": 0.47,
+          "story": "Imagine {word} doing something surprising near the computer."
+        },
+        {
+          "id": "spot-3",
+          "name": "Office chair",
+          "x": 0.3,
+          "y": 0.73,
+          "story": "Imagine {word} doing something surprising near the office chair."
+        },
+        {
+          "id": "spot-4",
+          "name": "Picture",
+          "x": 0.2,
+          "y": 0.18,
+          "story": "Imagine {word} doing something surprising near the picture."
+        },
+        {
+          "id": "spot-5",
+          "name": "Clock",
+          "x": 0.4,
+          "y": 0.14,
+          "story": "Imagine {word} doing something surprising near the clock."
+        },
+        {
+          "id": "spot-6",
+          "name": "Plant",
+          "x": 0.45,
+          "y": 0.6,
+          "story": "Imagine {word} doing something surprising near the plant."
+        },
+        {
+          "id": "spot-7",
+          "name": "Armchair",
+          "x": 0.64,
+          "y": 0.79,
+          "story": "Imagine {word} doing something surprising near the armchair."
+        },
+        {
+          "id": "spot-8",
+          "name": "Bookshelf",
+          "x": 0.71,
+          "y": 0.4,
+          "story": "Imagine {word} doing something surprising near the bookshelf."
+        },
+        {
+          "id": "spot-9",
+          "name": "Filing cabinet",
+          "x": 0.9,
+          "y": 0.62,
+          "story": "Imagine {word} doing something surprising near the filing cabinet."
+        },
+        {
+          "id": "spot-10",
+          "name": "Rug",
+          "x": 0.71,
+          "y": 0.93,
+          "story": "Imagine {word} doing something surprising near the rug."
+        }
+      ]
+    },
+    {
+      "id": "castle",
+      "name": "Castle",
+      "image": "/assets/journey/castle.webp",
+      "aspectRatio": 2.2670623145400595,
+      "unlockXp": 320,
+      "spots": [
+        {
+          "id": "spot-1",
+          "name": "Left pillar",
+          "x": 0.05,
+          "y": 0.41,
+          "story": "Imagine {word} doing something surprising near the left pillar."
+        },
+        {
+          "id": "spot-2",
+          "name": "Left candlestick",
+          "x": 0.12,
+          "y": 0.41,
+          "story": "Imagine {word} doing something surprising near the left candlestick."
+        },
+        {
+          "id": "spot-3",
+          "name": "Banner",
+          "x": 0.23,
+          "y": 0.26,
+          "story": "Imagine {word} doing something surprising near the banner."
+        },
+        {
+          "id": "spot-4",
+          "name": "Chest",
+          "x": 0.24,
+          "y": 0.72,
+          "story": "Imagine {word} doing something surprising near the chest."
+        },
+        {
+          "id": "spot-5",
+          "name": "Arched window",
+          "x": 0.47,
+          "y": 0.36,
+          "story": "Imagine {word} doing something surprising near the arched window."
+        },
+        {
+          "id": "spot-6",
+          "name": "Throne",
+          "x": 0.74,
+          "y": 0.58,
+          "story": "Imagine {word} doing something surprising near the throne."
+        },
+        {
+          "id": "spot-7",
+          "name": "Right candlestick",
+          "x": 0.89,
+          "y": 0.43,
+          "story": "Imagine {word} doing something surprising near the right candlestick."
+        },
+        {
+          "id": "spot-8",
+          "name": "Right pillar",
+          "x": 0.95,
+          "y": 0.3,
+          "story": "Imagine {word} doing something surprising near the right pillar."
+        },
+        {
+          "id": "spot-9",
+          "name": "Rug",
+          "x": 0.49,
+          "y": 0.9,
+          "story": "Imagine {word} doing something surprising near the rug."
+        },
+        {
+          "id": "spot-10",
+          "name": "Stone step",
+          "x": 0.54,
+          "y": 0.72,
+          "story": "Imagine {word} doing something surprising near the stone step."
+        }
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "id": "everyday-english",
+      "title": "Everyday English",
+      "description": "Useful words for home, school and daily life.",
+      "subjectId": "english",
+      "difficultyId": "beginner",
+      "language": "en-US",
+      "image": null,
+      "units": [
+        {
+          "id": "first-words",
+          "title": "Everyday Words",
+          "lessons": [
+            {
+              "id": "first-words",
+              "title": "Everyday Words",
+              "description": "Get to know 10 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Apple",
+                  "meaning": "苹果",
+                  "image": "/assets/journey/words/apple.webp",
+                  "audio": null
+                },
+                {
+                  "id": "cat",
+                  "name": "Cat",
+                  "meaning": "猫",
+                  "image": "/assets/journey/words/cat.webp",
+                  "audio": null
+                },
+                {
+                  "id": "book",
+                  "name": "Book",
+                  "meaning": "书",
+                  "image": "/assets/journey/words/book.webp",
+                  "audio": null
+                },
+                {
+                  "id": "flower",
+                  "name": "Flower",
+                  "meaning": "花",
+                  "image": "/assets/journey/words/flower.webp",
+                  "audio": null
+                },
+                {
+                  "id": "star",
+                  "name": "Star",
+                  "meaning": "星星",
+                  "image": "/assets/journey/words/star.webp",
+                  "audio": null
+                },
+                {
+                  "id": "dog",
+                  "name": "Dog",
+                  "meaning": "狗",
+                  "image": "/assets/journey/words/dog.webp",
+                  "audio": null
+                },
+                {
+                  "id": "chair",
+                  "name": "Chair",
+                  "meaning": "椅子",
+                  "image": "/assets/journey/words/chair.webp",
+                  "audio": null
+                },
+                {
+                  "id": "door",
+                  "name": "Door",
+                  "meaning": "门",
+                  "image": "/assets/journey/words/door.webp",
+                  "audio": null
+                },
+                {
+                  "id": "sun",
+                  "name": "Sun",
+                  "meaning": "太阳",
+                  "image": "/assets/journey/words/sun.webp",
+                  "audio": null
+                },
+                {
+                  "id": "water",
+                  "name": "Water",
+                  "meaning": "水",
+                  "image": "/assets/journey/words/water.webp",
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "apple",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "cat",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "book",
+                  "options": [
+                    "book",
+                    "apple",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "flower",
+                  "options": [
+                    "apple",
+                    "flower",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "star",
+                  "options": [
+                    "star",
+                    "apple",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "apple"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "cat"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "book"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "apple",
+                  "letters": [
+                    "E",
+                    "L",
+                    "P",
+                    "P",
+                    "A"
+                  ]
+                },
+                {
+                  "kind": "picture",
+                  "wordId": "cat",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "sun",
+                  "options": [
+                    "sun",
+                    "apple",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "water",
+                  "options": [
+                    "apple",
+                    "water",
+                    "cat"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "at-home",
+          "title": "At Home",
+          "lessons": [
+            {
+              "id": "at-home",
+              "title": "At Home",
+              "description": "Get to know 5 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "door",
+                  "name": "Door",
+                  "meaning": "门",
+                  "image": "/assets/journey/words/door.webp",
+                  "audio": null
+                },
+                {
+                  "id": "sofa",
+                  "name": "Sofa",
+                  "meaning": "沙发",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "window",
+                  "name": "Window",
+                  "meaning": "窗户",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "table",
+                  "name": "Table",
+                  "meaning": "桌子",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "clock",
+                  "name": "Clock",
+                  "meaning": "钟",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "door",
+                  "options": [
+                    "door",
+                    "sofa",
+                    "window"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "sofa",
+                  "options": [
+                    "door",
+                    "sofa",
+                    "window"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "window",
+                  "options": [
+                    "window",
+                    "door",
+                    "sofa"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "table",
+                  "options": [
+                    "door",
+                    "table",
+                    "sofa"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "clock",
+                  "options": [
+                    "clock",
+                    "door",
+                    "sofa"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "door"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "sofa"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "window"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "door",
+                  "letters": [
+                    "R",
+                    "O",
+                    "O",
+                    "D"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "table",
+                  "options": [
+                    "door",
+                    "table",
+                    "sofa"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "clock",
+                  "options": [
+                    "clock",
+                    "door",
+                    "sofa"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "food-drink",
+          "title": "Food & Drinks",
+          "lessons": [
+            {
+              "id": "food-drink",
+              "title": "Food & Drinks",
+              "description": "Get to know 4 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Apple",
+                  "meaning": "苹果",
+                  "image": "/assets/journey/words/apple.webp",
+                  "audio": null
+                },
+                {
+                  "id": "milk",
+                  "name": "Milk",
+                  "meaning": "牛奶",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "rice",
+                  "name": "Rice",
+                  "meaning": "米饭",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "water",
+                  "name": "Water",
+                  "meaning": "水",
+                  "image": "/assets/journey/words/water.webp",
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "apple",
+                  "options": [
+                    "apple",
+                    "milk",
+                    "rice"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "milk",
+                  "options": [
+                    "apple",
+                    "milk",
+                    "rice"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "rice",
+                  "options": [
+                    "rice",
+                    "apple",
+                    "milk"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "water",
+                  "options": [
+                    "apple",
+                    "water",
+                    "milk"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "apple"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "milk"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "rice"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "apple",
+                  "letters": [
+                    "E",
+                    "L",
+                    "P",
+                    "P",
+                    "A"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "rice",
+                  "options": [
+                    "rice",
+                    "apple",
+                    "milk"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "water",
+                  "options": [
+                    "apple",
+                    "water",
+                    "milk"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "town",
+          "title": "Around Town",
+          "lessons": [
+            {
+              "id": "town",
+              "title": "Around Town",
+              "description": "Get to know 3 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "street",
+                  "name": "Street",
+                  "meaning": "街道",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "park",
+                  "name": "Park",
+                  "meaning": "公园",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "school",
+                  "name": "School",
+                  "meaning": "学校",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "street",
+                  "options": [
+                    "street",
+                    "park",
+                    "school"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "park",
+                  "options": [
+                    "street",
+                    "park",
+                    "school"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "school",
+                  "options": [
+                    "school",
+                    "street",
+                    "park"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "street"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "park"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "school"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "street",
+                  "letters": [
+                    "T",
+                    "E",
+                    "E",
+                    "R",
+                    "T",
+                    "S"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "park",
+                  "options": [
+                    "street",
+                    "park",
+                    "school"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "school",
+                  "options": [
+                    "school",
+                    "street",
+                    "park"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "story",
+          "title": "Tell a Story",
+          "lessons": [
+            {
+              "id": "story",
+              "title": "Tell a Story",
+              "description": "Get to know 3 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "start",
+                  "name": "Start",
+                  "meaning": "开始",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "next",
+                  "name": "Next",
+                  "meaning": "接着",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "end",
+                  "name": "End",
+                  "meaning": "结束",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "start",
+                  "options": [
+                    "start",
+                    "next",
+                    "end"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "next",
+                  "options": [
+                    "start",
+                    "next",
+                    "end"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "end",
+                  "options": [
+                    "end",
+                    "start",
+                    "next"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "start"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "next"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "end"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "start",
+                  "letters": [
+                    "T",
+                    "R",
+                    "A",
+                    "T",
+                    "S"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "next",
+                  "options": [
+                    "start",
+                    "next",
+                    "end"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "end",
+                  "options": [
+                    "end",
+                    "start",
+                    "next"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english-around-town",
+      "title": "English Around Town",
+      "description": "Play through familiar trips to the market and around the neighbourhood.",
+      "subjectId": "english",
+      "difficultyId": "some",
+      "language": "en-US",
+      "image": "/assets/journey/kitchen.webp",
+      "units": [
+        {
+          "id": "around-the-neighbourhood",
+          "title": "Around the Neighbourhood",
+          "lessons": [
+            {
+              "id": "english-market",
+              "title": "At the Market",
+              "description": "Pick out food, check the price and remember what to ask for at the market.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Apple",
+                  "meaning": "苹果",
+                  "image": "/assets/journey/words/apple.webp",
+                  "audio": null
+                },
+                {
+                  "id": "basket",
+                  "name": "Basket",
+                  "meaning": "篮子",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "price",
+                  "name": "Price",
+                  "meaning": "价格",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "vendor",
+                  "name": "Vendor",
+                  "meaning": "摊贩",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "change",
+                  "name": "Change",
+                  "meaning": "找回的零钱",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "receipt",
+                  "name": "Receipt",
+                  "meaning": "收据",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "basket",
+                  "options": [
+                    "apple",
+                    "basket",
+                    "receipt"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "vendor",
+                  "options": [
+                    "change",
+                    "price",
+                    "vendor"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "receipt"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "vendor",
+                  "letters": [
+                    "N",
+                    "R",
+                    "O",
+                    "D",
+                    "E",
+                    "V"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "change",
+                  "options": [
+                    "price",
+                    "change",
+                    "receipt"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "english-directions",
+              "title": "Ask for Directions",
+              "description": "Remember words for crossing the street and finding the right entrance.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "corner",
+                  "name": "Corner",
+                  "meaning": "街角",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "opposite",
+                  "name": "Opposite",
+                  "meaning": "在对面",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "crossing",
+                  "name": "Crossing",
+                  "meaning": "人行横道",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "entrance",
+                  "name": "Entrance",
+                  "meaning": "入口",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "straight",
+                  "name": "Straight",
+                  "meaning": "直走",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "nearby",
+                  "name": "Nearby",
+                  "meaning": "在附近",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "opposite",
+                  "options": [
+                    "nearby",
+                    "opposite",
+                    "corner"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "crossing",
+                  "options": [
+                    "crossing",
+                    "entrance",
+                    "straight"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "straight"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "corner",
+                  "letters": [
+                    "R",
+                    "C",
+                    "R",
+                    "E",
+                    "N",
+                    "O"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "entrance",
+                  "options": [
+                    "corner",
+                    "nearby",
+                    "entrance"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english-in-context",
+      "title": "English in Context",
+      "description": "Choose more precise English when you tell stories and make plans.",
+      "subjectId": "english",
+      "difficultyId": "confident",
+      "language": "en-US",
+      "image": "/assets/journey/office.webp",
+      "units": [
+        {
+          "id": "express-yourself",
+          "title": "Express Yourself",
+          "lessons": [
+            {
+              "id": "english-storytelling",
+              "title": "Tell a Better Story",
+              "description": "Build a story with a narrator, a surprise and words that keep events in order.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "narrator",
+                  "name": "Narrator",
+                  "meaning": "叙述者",
+                  "image": "/assets/journey/words/book.webp",
+                  "audio": null
+                },
+                {
+                  "id": "setting",
+                  "name": "Setting",
+                  "meaning": "故事发生的背景",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "motive",
+                  "name": "Motive",
+                  "meaning": "动机",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "suspense",
+                  "name": "Suspense",
+                  "meaning": "悬念",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "unexpected",
+                  "name": "Unexpected",
+                  "meaning": "意料之外的",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "afterward",
+                  "name": "Afterward",
+                  "meaning": "后来",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "narrator",
+                  "options": [
+                    "motive",
+                    "narrator",
+                    "setting"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "suspense",
+                  "options": [
+                    "unexpected",
+                    "afterward",
+                    "suspense"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "unexpected"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "narrator",
+                  "letters": [
+                    "R",
+                    "A",
+                    "T",
+                    "O",
+                    "N",
+                    "R",
+                    "A",
+                    "R"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "afterward",
+                  "options": [
+                    "motive",
+                    "afterward",
+                    "unexpected"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "english-solutions",
+              "title": "Make a Plan",
+              "description": "Use precise words to weigh options and handle a small problem together.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "prioritize",
+                  "name": "Prioritize",
+                  "meaning": "确定优先顺序",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "constraint",
+                  "name": "Constraint",
+                  "meaning": "限制条件",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "alternative",
+                  "name": "Alternative",
+                  "meaning": "替代方案",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "compromise",
+                  "name": "Compromise",
+                  "meaning": "折中办法",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "anticipate",
+                  "name": "Anticipate",
+                  "meaning": "预料",
+                  "image": null,
+                  "audio": null
+                },
+                {
+                  "id": "outcome",
+                  "name": "Outcome",
+                  "meaning": "结果",
+                  "image": null,
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "alternative",
+                  "options": [
+                    "anticipate",
+                    "alternative",
+                    "outcome"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "constraint",
+                  "options": [
+                    "compromise",
+                    "prioritize",
+                    "constraint"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "compromise"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "outcome",
+                  "letters": [
+                    "M",
+                    "T",
+                    "E",
+                    "O",
+                    "U",
+                    "O",
+                    "C"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "anticipate",
+                  "options": [
+                    "anticipate",
+                    "outcome",
+                    "constraint"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chinese-essentials",
+      "title": "Chinese Essentials",
+      "description": "Recognize and say everyday Chinese words.",
+      "subjectId": "chinese",
+      "difficultyId": "beginner",
+      "language": "zh-CN",
+      "image": null,
+      "units": [
+        {
+          "id": "chinese-intro",
+          "title": "日常词语",
+          "lessons": [
+            {
+              "id": "chinese-intro",
+              "title": "日常词语",
+              "description": "Get to know 4 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "苹果",
+                  "meaning": "Apple",
+                  "image": "/assets/journey/words/apple.webp",
+                  "audio": null
+                },
+                {
+                  "id": "cat",
+                  "name": "猫",
+                  "meaning": "Cat",
+                  "image": "/assets/journey/words/cat.webp",
+                  "audio": null
+                },
+                {
+                  "id": "book",
+                  "name": "书",
+                  "meaning": "Book",
+                  "image": "/assets/journey/words/book.webp",
+                  "audio": null
+                },
+                {
+                  "id": "star",
+                  "name": "星星",
+                  "meaning": "Star",
+                  "image": "/assets/journey/words/star.webp",
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "apple",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "cat",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "book",
+                  "options": [
+                    "book",
+                    "apple",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "star",
+                  "options": [
+                    "apple",
+                    "star",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "apple"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "cat"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "book"
+                },
+                {
+                  "kind": "picture",
+                  "wordId": "cat",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "book",
+                  "options": [
+                    "book",
+                    "apple",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "star",
+                  "options": [
+                    "apple",
+                    "star",
+                    "cat"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bahasa-basics",
+      "title": "Bahasa Basics",
+      "description": "Learn practical Malay vocabulary.",
+      "subjectId": "malay",
+      "difficultyId": "beginner",
+      "language": "ms-MY",
+      "image": null,
+      "units": [
+        {
+          "id": "malay-intro",
+          "title": "Perkataan Harian",
+          "lessons": [
+            {
+              "id": "malay-intro",
+              "title": "Perkataan Harian",
+              "description": "Get to know 4 words, then practice remembering them with Momo.",
+              "roomId": "living-room",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Epal",
+                  "meaning": "Apple",
+                  "image": "/assets/journey/words/apple.webp",
+                  "audio": null
+                },
+                {
+                  "id": "cat",
+                  "name": "Kucing",
+                  "meaning": "Cat",
+                  "image": "/assets/journey/words/cat.webp",
+                  "audio": null
+                },
+                {
+                  "id": "book",
+                  "name": "Buku",
+                  "meaning": "Book",
+                  "image": "/assets/journey/words/book.webp",
+                  "audio": null
+                },
+                {
+                  "id": "star",
+                  "name": "Bintang",
+                  "meaning": "Star",
+                  "image": "/assets/journey/words/star.webp",
+                  "audio": null
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "listen",
+                  "wordId": "apple",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "cat",
+                  "options": [
+                    "apple",
+                    "cat",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "book",
+                  "options": [
+                    "book",
+                    "apple",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "listen",
+                  "wordId": "star",
+                  "options": [
+                    "apple",
+                    "star",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "apple"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "cat"
+                },
+                {
+                  "kind": "speak",
+                  "wordId": "book"
+                },
+                {
+                  "kind": "spell",
+                  "wordId": "apple",
+                  "letters": [
+                    "L",
+                    "A",
+                    "P",
+                    "E"
+                  ]
+                },
+                {
+                  "kind": "picture",
+                  "wordId": "cat",
+                  "options": [
+                    "cat",
+                    "apple",
+                    "book"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "book",
+                  "options": [
+                    "apple",
+                    "book",
+                    "cat"
+                  ]
+                },
+                {
+                  "kind": "meaning",
+                  "wordId": "star",
+                  "options": [
+                    "star",
+                    "apple",
+                    "cat"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "techniques": [
+    {
+      "id": "palace",
+      "title": "Memory Palace",
+      "description": "Attach ideas to familiar places",
+      "steps": [
+        "Choose a room you can picture clearly.",
+        "Pick a route past distinct landmarks.",
+        "Make a surprising link at each landmark."
+      ],
+      "image": "/assets/journey/memory-room.webp"
+    },
+    {
+      "id": "visual",
+      "title": "Visual Association",
+      "description": "Make a picture vivid and surprising",
+      "steps": [
+        "Picture the thing you want to remember.",
+        "Make it bigger, stranger or more colorful.",
+        "Recall the details without looking."
+      ],
+      "image": null
+    },
+    {
+      "id": "story",
+      "title": "Story Linking",
+      "description": "Connect ideas into a tiny story",
+      "steps": [
+        "Choose the first two words.",
+        "Make the first word do something to the second.",
+        "Continue the story with the next word."
+      ],
+      "image": null
+    },
+    {
+      "id": "shapes",
+      "title": "Number Shapes",
+      "description": "Turn numbers into memorable objects",
+      "steps": [
+        "Imagine the number as a shape.",
+        "Turn the shape into an object, like a swan for two.",
+        "Make the object interact with the thing you want to remember."
+      ],
+      "image": null
+    },
+    {
+      "id": "chunking",
+      "title": "Chunking",
+      "description": "Group details into useful sets",
+      "steps": [
+        "Look for the patterns in a list.",
+        "Group related items into small chunks.",
+        "Recall the groups before recalling each item."
+      ],
+      "image": null
+    },
+    {
+      "id": "recall",
+      "title": "Active Recall",
+      "description": "Practice finding an answer",
+      "steps": [
+        "Look away from the answer.",
+        "Say what you remember.",
+        "Check it and try again later."
+      ],
+      "image": null
+    },
+    {
+      "id": "spacing",
+      "title": "Spaced Repetition",
+      "description": "Return before a memory fades",
+      "steps": [
+        "Learn a few words today.",
+        "Try to recall them tomorrow.",
+        "Leave more time between reviews as they get easier."
+      ],
+      "image": null
+    }
+  ],
+  "badges": [
+    {
+      "id": "first-words",
+      "title": "First 10 Words",
+      "description": "Explore ten different words.",
+      "metric": "words",
+      "target": 10,
+      "image": null
+    },
+    {
+      "id": "first-room",
+      "title": "First Room",
+      "description": "Save your first memory room.",
+      "metric": "rooms",
+      "target": 1,
+      "image": null
+    },
+    {
+      "id": "explorer",
+      "title": "Memory Explorer",
+      "description": "Complete three lessons.",
+      "metric": "lessons",
+      "target": 3,
+      "image": null
+    },
+    {
+      "id": "hundred",
+      "title": "100 Words",
+      "description": "Explore one hundred different words.",
+      "metric": "words",
+      "target": 100,
+      "image": null
+    },
+    {
+      "id": "reviewer",
+      "title": "Review Champion",
+      "description": "Complete twenty reviews.",
+      "metric": "reviews",
+      "target": 20,
+      "image": null
+    },
+    {
+      "id": "collector",
+      "title": "Word Collector",
+      "description": "Create your first word list.",
+      "metric": "wordLists",
+      "target": 1,
+      "image": null
+    },
+    {
+      "id": "designer",
+      "title": "Room Designer",
+      "description": "Save three rooms.",
+      "metric": "rooms",
+      "target": 3,
+      "image": null
+    },
+    {
+      "id": "rhythm",
+      "title": "Seven-Day Rhythm",
+      "description": "Learn on seven consecutive days.",
+      "metric": "streak",
+      "target": 7,
+      "image": null
+    }
+  ]
+}

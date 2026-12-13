@@ -23,6 +23,8 @@ services:
       - .env
     environment:
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      AdminBootstrap__SeedStarterContent: ${AdminBootstrap__SeedStarterContent:-false}
+      EducationStarterCatalog__Enabled: ${EducationStarterCatalog__Enabled:-true}
     ports:
       - "${API_BIND_HOST}:${API_HOST_PORT}:8080"
     volumes:

@@ -57,6 +57,7 @@ export default function App() {
           <Route path="family-practice" element={<EducationFamilyAssignmentsPage />} />
           <Route path="guardians" element={<GuardianRelationshipsPage />} />
           <Route path="courses" element={<EducationCoursesPage />} />
+          <Route path="courses/app-setup" element={<Navigate to={adminPaths.educationCourses} replace />} />
           <Route path="courses/:courseId/objectives/:objectiveId" element={<EducationObjectivePage />} />
           <Route path="courses/:courseId" element={<EducationCoursePage />} />
           <Route path="assessments/:assessmentId" element={<EducationAssessmentPage />} />
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="content">
               <Route index element={<Navigate to="memory-collections" replace />} />
               <Route path="palace-scenes" element={<PalaceScenesPage />} />
+              <Route path="journey" element={<Navigate to={adminPaths.educationCourses} replace />} />
               <Route path="palace-scenes/:sceneId" element={<PalaceScenesPage />} />
               <Route path="predefined-memory-lessons" element={<MemoryCollectionsPage />} />
               <Route path="predefined-memory-lessons/:lessonId" element={<MemoryCollectionsPage />} />

@@ -6,6 +6,9 @@ import type { ApiResponse } from '../types/api';
 import type { EducationAssessmentDto, EducationCourseDto, EducationLearnerStudyItemDto, EducationObjectiveDto, EducationQuestionRequest, EducationStudyItemAuthorDto, EducationStudyItemImportResult, EducationStudyItemRequest } from '../types/educationAuthoring';
 
 export const educationAuthoringApi = {
+  async publishWordLesson(courseId: string, objectiveId: string) {
+    return (await apiClient.post<ApiResponse<string>>(`/v1/education/courses/${courseId}/objectives/${objectiveId}/word-lesson`)).data.data;
+  },
   async createStudyCourseDraft(input: StudyCourseDraftRequest) {
     return (await apiClient.post<ApiResponse<StudyCourseDraftResult>>('/v1/education/course-drafts/from-study-list', input)).data.data;
   },
@@ -29,12 +32,18 @@ export const educationAuthoringApi = {
   async updateCourseTitle(courseId: string, title: string) {
     return (await apiClient.put<ApiResponse<EducationCourseDto>>(`/v1/education/courses/${courseId}/title`, { title })).data.data;
   },
-  async setCourseVisibility(courseId: string, isPublic: boolean) {
-    return (await apiClient.put<ApiResponse<EducationCourseDto>>(`/v1/education/courses/${courseId}/visibility`, { isPublic })).data.data;
+  async updateCourseCover(courseId: string, coverImagePath: string | null) {
+    return (await apiClient.put<ApiResponse<boolean>>(`/v1/education/courses/${encodeURIComponent(courseId)}/cover`, { coverImagePath })).data.data;
+  },
+  async updateCourseDescription(courseId: string, description: string | null) {
+    return (await apiClient.put<ApiResponse<EducationCourseDto>>(`/v1/education/courses/${courseId}/description`, { description })).data.data;
+  },
+  async setCourseVisibility(courseId: string, isPublic: boolean, notConfidentialExamContent: boolean) {
+    return (await apiClient.put<ApiResponse<EducationCourseDto>>(`/v1/education/courses/${courseId}/visibility`, { isPublic, notConfidentialExamContent })).data.data;
   },
   async listObjectives(courseId: string) { return (await apiClient.get<ApiResponse<EducationObjectiveDto[]>>(`/v1/education/courses/${courseId}/objectives`)).data.data; },
   async updateObjectiveTitle(courseId: string, objectiveId: string, title: string) { return (await apiClient.put<ApiResponse<EducationObjectiveDto>>(`/v1/education/courses/${courseId}/objectives/${objectiveId}`, { title })).data.data; },
-  async createObjective(courseId: string, title: string, recommendedMemorySetId?: string) { return (await apiClient.post<ApiResponse<EducationObjectiveDto>>(`/v1/education/courses/${courseId}/objectives`, { title, recommendedMemorySetId: recommendedMemorySetId || null })).data.data; },
+  async createObjective(courseId: string, title: string, recommendedMemorySetId?: string, wordLesson = false) { return (await apiClient.post<ApiResponse<EducationObjectiveDto>>(`/v1/education/courses/${courseId}/objectives`, { title, wordLesson, recommendedMemorySetId: recommendedMemorySetId || null })).data.data; },
   async setObjectiveMemoryRecommendation(courseId: string, objectiveId: string, recommendedMemorySetId: string | null) {
     return (await apiClient.put<ApiResponse<EducationObjectiveDto>>(
       `/v1/education/courses/${courseId}/objectives/${objectiveId}/memory-recommendation`,

@@ -24,16 +24,46 @@ public sealed class EducationAuthoringController(ISender sender) : ApiController
     public async Task<IActionResult> GetPersonalCourse(string courseId, CancellationToken ct) =>
         Ok(await Sender.Send(new GetPersonalStudyCourseQuery(GetUserIdOrThrow(), courseId), ct));
 
+    [HttpPost("my-courses/{courseId}/prepare-word-practice")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> PreparePersonalWordPractice(string courseId, CancellationToken ct) =>
+        Ok(await Sender.Send(new PreparePersonalWordPracticeCommand(GetUserIdOrThrow(), courseId), ct));
+
+    [HttpPut("my-courses/{courseId}/language")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> SetPersonalCourseLanguage(string courseId, [FromBody] SetPersonalCourseLanguageRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new SetPersonalCourseLanguageCommand(GetUserIdOrThrow(), courseId, request.LanguageCode), ct));
+
     [HttpDelete("my-courses/{courseId}")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> DeletePersonalCourse(string courseId, CancellationToken ct) =>
         Ok(await Sender.Send(new DeletePersonalStudyCourseCommand(GetUserIdOrThrow(), courseId), ct));
+
+    [HttpGet("my-courses/{courseId}/word-cursor")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> GetPersonalWordCursor(string courseId, CancellationToken ct) =>
+        Ok(await Sender.Send(new GetPersonalWordCursorQuery(GetUserIdOrThrow(), courseId), ct));
+
+    [HttpPut("my-courses/{courseId}/word-cursor")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> SavePersonalWordCursor(string courseId, [FromBody] SavePersonalWordCursorRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new SavePersonalWordCursorCommand(GetUserIdOrThrow(), courseId, request), ct));
 
     [HttpPost("course-drafts/from-study-list")]
     [RequestSizeLimit(131072)]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> CreateStudyCourseDraft([FromBody] CreateStudyCourseDraftRequest request, CancellationToken ct) =>
         Ok(await Sender.Send(new CreateStudyCourseDraftCommand(GetUserIdOrThrow(), request), ct));
+
+    [HttpPost("my-courses/from-memory/{memorySetId}")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> ImportMemoryCourse(string memorySetId, [FromBody] ImportMemoryCourseRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new ImportMemoryCourseCommand(GetUserIdOrThrow(), memorySetId, request.LanguageCode), ct));
+
+    [HttpPost("my-courses/{courseId}/memory-rooms")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> LinkCourseMemory(string courseId, [FromBody] LinkCourseMemoryRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new LinkCourseMemoryCommand(GetUserIdOrThrow(), courseId, request), ct));
 
     [HttpPost("course-drafts/generation-estimate")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
@@ -65,11 +95,28 @@ public sealed class EducationAuthoringController(ISender sender) : ApiController
         CancellationToken ct) => Ok(await Sender.Send(new UpdateEducationCourseTitleCommand(
             GetUserIdOrThrow(), courseId, request.Title, IsAdmin()), ct));
 
+    [HttpPut("courses/{courseId}/cover")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> UpdateCover(string courseId, [FromBody] CourseCoverRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new UpdateCourseCoverCommand(GetUserIdOrThrow(), courseId, request, IsAdmin()), ct));
+
+    [HttpPut("courses/{courseId}/description")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> UpdateCourseDescription(string courseId, [FromBody] UpdateEducationCourseDescriptionRequest request,
+        CancellationToken ct) => Ok(await Sender.Send(new UpdateEducationCourseDescriptionCommand(
+            GetUserIdOrThrow(), courseId, request.Description, IsAdmin()), ct));
+
     [HttpPut("courses/{courseId}/audience")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> UpdateCourseAudience(string courseId, [FromBody] UpdateEducationCourseAudienceRequest request,
         CancellationToken ct) => Ok(await Sender.Send(new UpdateEducationCourseAudienceCommand(
             GetUserIdOrThrow(), courseId, request, IsAdmin()), ct));
+
+    [HttpPost("courses/{courseId}/objectives/{objectiveId}/word-lesson")]
+    [Authorize(Roles = MemoPal.Domain.Common.UserRoles.Admin)]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> PublishWordLesson(string courseId, string objectiveId, CancellationToken ct) =>
+        Ok(await Sender.Send(new PublishCourseWordLessonCommand(GetUserIdOrThrow(), courseId, objectiveId, IsAdmin()), ct));
 
     [HttpGet("courses/{courseId}/outline")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]

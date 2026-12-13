@@ -1,3 +1,4 @@
+import { mobileImages } from '@/core/appImages';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -6,7 +7,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 export function CompanionReefBackdrop() {
   return <View pointerEvents="none" style={StyleSheet.absoluteFillObject}
     accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Image source={require('../../../../assets/images/momo-reef-background.webp')}
+    <Image source={mobileImages.reef}
       resizeMode="cover" style={styles.backdropImage} />
   </View>;
 }

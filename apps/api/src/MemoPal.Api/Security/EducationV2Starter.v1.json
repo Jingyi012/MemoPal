@@ -1,0 +1,542 @@
+{
+  "courses": [
+    {
+      "id": "cafe-english",
+      "title": "At the Café",
+      "subjectId": "english",
+      "language": "en",
+      "description": "Learn the words for a hot drink and the cup it comes in.",
+      "units": [
+        {
+          "id": "counter",
+          "title": "At the counter",
+          "lessons": [
+            {
+              "id": "tea-break",
+              "title": "Tea break",
+              "words": [
+                {
+                  "id": "tea",
+                  "name": "tea",
+                  "meaning": "A hot drink made from leaves"
+                },
+                {
+                  "id": "cup",
+                  "name": "cup",
+                  "meaning": "A small container with a handle for drinking"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-english",
+      "title": "Everyday English",
+      "description": "Useful words for home, school and daily life.",
+      "subjectId": "english",
+      "language": "en-US",
+      "units": [
+        {
+          "id": "first-words",
+          "title": "Everyday Words",
+          "lessons": [
+            {
+              "id": "first-words",
+              "title": "Everyday Words",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Apple",
+                  "meaning": "苹果",
+                  "audio": null
+                },
+                {
+                  "id": "cat",
+                  "name": "Cat",
+                  "meaning": "猫",
+                  "audio": null
+                },
+                {
+                  "id": "book",
+                  "name": "Book",
+                  "meaning": "书",
+                  "audio": null
+                },
+                {
+                  "id": "flower",
+                  "name": "Flower",
+                  "meaning": "花",
+                  "audio": null
+                },
+                {
+                  "id": "star",
+                  "name": "Star",
+                  "meaning": "星星",
+                  "audio": null
+                },
+                {
+                  "id": "dog",
+                  "name": "Dog",
+                  "meaning": "狗",
+                  "audio": null
+                },
+                {
+                  "id": "chair",
+                  "name": "Chair",
+                  "meaning": "椅子",
+                  "audio": null
+                },
+                {
+                  "id": "door",
+                  "name": "Door",
+                  "meaning": "门",
+                  "audio": null
+                },
+                {
+                  "id": "sun",
+                  "name": "Sun",
+                  "meaning": "太阳",
+                  "audio": null
+                },
+                {
+                  "id": "water",
+                  "name": "Water",
+                  "meaning": "水",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "at-home",
+          "title": "At Home",
+          "lessons": [
+            {
+              "id": "at-home",
+              "title": "At Home",
+              "words": [
+                {
+                  "id": "door",
+                  "name": "Door",
+                  "meaning": "门",
+                  "audio": null
+                },
+                {
+                  "id": "sofa",
+                  "name": "Sofa",
+                  "meaning": "沙发",
+                  "audio": null
+                },
+                {
+                  "id": "window",
+                  "name": "Window",
+                  "meaning": "窗户",
+                  "audio": null
+                },
+                {
+                  "id": "table",
+                  "name": "Table",
+                  "meaning": "桌子",
+                  "audio": null
+                },
+                {
+                  "id": "clock",
+                  "name": "Clock",
+                  "meaning": "钟",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "food-drink",
+          "title": "Food & Drinks",
+          "lessons": [
+            {
+              "id": "food-drink",
+              "title": "Food & Drinks",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Apple",
+                  "meaning": "苹果",
+                  "audio": null
+                },
+                {
+                  "id": "milk",
+                  "name": "Milk",
+                  "meaning": "牛奶",
+                  "audio": null
+                },
+                {
+                  "id": "rice",
+                  "name": "Rice",
+                  "meaning": "米饭",
+                  "audio": null
+                },
+                {
+                  "id": "water",
+                  "name": "Water",
+                  "meaning": "水",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "town",
+          "title": "Around Town",
+          "lessons": [
+            {
+              "id": "town",
+              "title": "Around Town",
+              "words": [
+                {
+                  "id": "street",
+                  "name": "Street",
+                  "meaning": "街道",
+                  "audio": null
+                },
+                {
+                  "id": "park",
+                  "name": "Park",
+                  "meaning": "公园",
+                  "audio": null
+                },
+                {
+                  "id": "school",
+                  "name": "School",
+                  "meaning": "学校",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "story",
+          "title": "Tell a Story",
+          "lessons": [
+            {
+              "id": "story",
+              "title": "Tell a Story",
+              "words": [
+                {
+                  "id": "start",
+                  "name": "Start",
+                  "meaning": "开始",
+                  "audio": null
+                },
+                {
+                  "id": "next",
+                  "name": "Next",
+                  "meaning": "接着",
+                  "audio": null
+                },
+                {
+                  "id": "end",
+                  "name": "End",
+                  "meaning": "结束",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english-around-town",
+      "title": "English Around Town",
+      "description": "Play through familiar trips to the market and around the neighbourhood.",
+      "subjectId": "english",
+      "language": "en-US",
+      "units": [
+        {
+          "id": "around-the-neighbourhood",
+          "title": "Around the Neighbourhood",
+          "lessons": [
+            {
+              "id": "english-market",
+              "title": "At the Market",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Apple",
+                  "meaning": "苹果",
+                  "audio": null
+                },
+                {
+                  "id": "basket",
+                  "name": "Basket",
+                  "meaning": "篮子",
+                  "audio": null
+                },
+                {
+                  "id": "price",
+                  "name": "Price",
+                  "meaning": "价格",
+                  "audio": null
+                },
+                {
+                  "id": "vendor",
+                  "name": "Vendor",
+                  "meaning": "摊贩",
+                  "audio": null
+                },
+                {
+                  "id": "change",
+                  "name": "Change",
+                  "meaning": "找回的零钱",
+                  "audio": null
+                },
+                {
+                  "id": "receipt",
+                  "name": "Receipt",
+                  "meaning": "收据",
+                  "audio": null
+                }
+              ]
+            },
+            {
+              "id": "english-directions",
+              "title": "Ask for Directions",
+              "words": [
+                {
+                  "id": "corner",
+                  "name": "Corner",
+                  "meaning": "街角",
+                  "audio": null
+                },
+                {
+                  "id": "opposite",
+                  "name": "Opposite",
+                  "meaning": "在对面",
+                  "audio": null
+                },
+                {
+                  "id": "crossing",
+                  "name": "Crossing",
+                  "meaning": "人行横道",
+                  "audio": null
+                },
+                {
+                  "id": "entrance",
+                  "name": "Entrance",
+                  "meaning": "入口",
+                  "audio": null
+                },
+                {
+                  "id": "straight",
+                  "name": "Straight",
+                  "meaning": "直走",
+                  "audio": null
+                },
+                {
+                  "id": "nearby",
+                  "name": "Nearby",
+                  "meaning": "在附近",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english-in-context",
+      "title": "English in Context",
+      "description": "Choose more precise English when you tell stories and make plans.",
+      "subjectId": "english",
+      "language": "en-US",
+      "units": [
+        {
+          "id": "express-yourself",
+          "title": "Express Yourself",
+          "lessons": [
+            {
+              "id": "english-storytelling",
+              "title": "Tell a Better Story",
+              "words": [
+                {
+                  "id": "narrator",
+                  "name": "Narrator",
+                  "meaning": "叙述者",
+                  "audio": null
+                },
+                {
+                  "id": "setting",
+                  "name": "Setting",
+                  "meaning": "故事发生的背景",
+                  "audio": null
+                },
+                {
+                  "id": "motive",
+                  "name": "Motive",
+                  "meaning": "动机",
+                  "audio": null
+                },
+                {
+                  "id": "suspense",
+                  "name": "Suspense",
+                  "meaning": "悬念",
+                  "audio": null
+                },
+                {
+                  "id": "unexpected",
+                  "name": "Unexpected",
+                  "meaning": "意料之外的",
+                  "audio": null
+                },
+                {
+                  "id": "afterward",
+                  "name": "Afterward",
+                  "meaning": "后来",
+                  "audio": null
+                }
+              ]
+            },
+            {
+              "id": "english-solutions",
+              "title": "Make a Plan",
+              "words": [
+                {
+                  "id": "prioritize",
+                  "name": "Prioritize",
+                  "meaning": "确定优先顺序",
+                  "audio": null
+                },
+                {
+                  "id": "constraint",
+                  "name": "Constraint",
+                  "meaning": "限制条件",
+                  "audio": null
+                },
+                {
+                  "id": "alternative",
+                  "name": "Alternative",
+                  "meaning": "替代方案",
+                  "audio": null
+                },
+                {
+                  "id": "compromise",
+                  "name": "Compromise",
+                  "meaning": "折中办法",
+                  "audio": null
+                },
+                {
+                  "id": "anticipate",
+                  "name": "Anticipate",
+                  "meaning": "预料",
+                  "audio": null
+                },
+                {
+                  "id": "outcome",
+                  "name": "Outcome",
+                  "meaning": "结果",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chinese-essentials",
+      "title": "Chinese Essentials",
+      "description": "Recognize and say everyday Chinese words.",
+      "subjectId": "chinese",
+      "language": "zh-CN",
+      "units": [
+        {
+          "id": "chinese-intro",
+          "title": "日常词语",
+          "lessons": [
+            {
+              "id": "chinese-intro",
+              "title": "日常词语",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "苹果",
+                  "meaning": "Apple",
+                  "audio": null
+                },
+                {
+                  "id": "cat",
+                  "name": "猫",
+                  "meaning": "Cat",
+                  "audio": null
+                },
+                {
+                  "id": "book",
+                  "name": "书",
+                  "meaning": "Book",
+                  "audio": null
+                },
+                {
+                  "id": "star",
+                  "name": "星星",
+                  "meaning": "Star",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bahasa-basics",
+      "title": "Bahasa Basics",
+      "description": "Learn practical Malay vocabulary.",
+      "subjectId": "malay",
+      "language": "ms-MY",
+      "units": [
+        {
+          "id": "malay-intro",
+          "title": "Perkataan Harian",
+          "lessons": [
+            {
+              "id": "malay-intro",
+              "title": "Perkataan Harian",
+              "words": [
+                {
+                  "id": "apple",
+                  "name": "Epal",
+                  "meaning": "Apple",
+                  "audio": null
+                },
+                {
+                  "id": "cat",
+                  "name": "Kucing",
+                  "meaning": "Cat",
+                  "audio": null
+                },
+                {
+                  "id": "book",
+                  "name": "Buku",
+                  "meaning": "Book",
+                  "audio": null
+                },
+                {
+                  "id": "star",
+                  "name": "Bintang",
+                  "meaning": "Star",
+                  "audio": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

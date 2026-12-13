@@ -27,7 +27,8 @@ internal static class EducationGuidedLearningMapper
             ?? questions.FirstOrDefault(item => item.Progress.LatestCorrect == false)?.Question.Id;
         return new(session.Id, session.CourseId, content.Course.Title, session.AssessmentId,
             content.Assessment.Title, session.AssessmentVersion, session.Version, session.StartedAtUtc,
-            session.CompletedAtUtc, session.CompletedAtUtc is not null, questions, nextQuestionId);
+            session.CompletedAtUtc, session.CompletedAtUtc is not null, questions, nextQuestionId,
+            !content.Course.IsPublic && content.Course.UserId == session.UserId && content.Course.Id.StartsWith("import-", StringComparison.Ordinal));
     }
 
     public static EducationGuidedLearningQuestionProgressDto ToProgressDto(EducationGuidedLearningQuestionProgress progress) =>

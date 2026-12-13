@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "apps/mobile/**"
+      - "shared/assets/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/build-mobile-android.yml"
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "apps/mobile/**"
+      - "shared/assets/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/build-mobile-android.yml"

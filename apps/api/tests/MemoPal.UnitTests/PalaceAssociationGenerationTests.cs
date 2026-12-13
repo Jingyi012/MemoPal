@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using MemoPal.Application.Common.Exceptions;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Application.Features.PalaceAssociations.Commands;
@@ -7,6 +8,26 @@ namespace MemoPal.UnitTests;
 
 public sealed class PalaceAssociationGenerationTests
 {
+    [Theory]
+    [InlineData(true, "book 在窗户上跳起了欢快的舞", true)]
+    [InlineData(false, "book 在窗户上跳起了欢快的舞", false)]
+    [InlineData(true, "book 在桌上跳舞", false)]
+    [InlineData(true, "在窗户旁，「book」放下", false)]
+    public async Task Placement_reuses_only_matching_ai_stories(bool ai, string story, bool accepted)
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var generator = new StubGenerator([new(1, story, "", "", ai)], ai ? "ai" : "template");
+        var handler = new GetRoomCueHandler(generator, cache);
+        var request = new GetRoomCue("learner", new("book", "窗户", "zh-CN"));
+        for (var i = 0; i < 2; i++)
+        {
+            var result = await handler.Handle(request, default);
+            Assert.Equal(accepted ? story : null, result.Data!.Story);
+        }
+        Assert.Equal("zh", generator.Locale);
+        Assert.Equal(accepted ? 1 : 2, generator.Calls);
+    }
+
     [Fact]
     public async Task Handler_NormalizesInputAndReturnsSuggestionsInPositionOrder()
     {
@@ -99,6 +120,7 @@ public sealed class PalaceAssociationGenerationTests
         string source) : IPalaceAssociationGenerator
     {
         public IReadOnlyList<PalaceAssociationGenerationItem> Items { get; private set; } = [];
+        public int Calls { get; private set; }
         public string Locale { get; private set; } = string.Empty;
         public string Style { get; private set; } = string.Empty;
 
@@ -109,6 +131,7 @@ public sealed class PalaceAssociationGenerationTests
             bool chainMode,
             CancellationToken cancellationToken = default)
         {
+            Calls++;
             Items = items;
             Locale = locale;
             Style = style;

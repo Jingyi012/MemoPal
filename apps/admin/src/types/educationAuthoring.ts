@@ -20,6 +20,8 @@ export interface EducationCourseDto {
   isPublic: boolean;
   publiclyPublishedAt: string | null;
   isPlatformCourse?: boolean;
+  coverImagePath?: string | null;
+  description?: string | null;
 }
 
 export type EducationCourseAudienceRequest = {
@@ -66,6 +68,8 @@ export interface EducationStudyItemImportResult {
   canImport: boolean; errors: EducationStudyItemImportError[];
 }
 export interface StudyCourseDraftRequest {
+  coverImagePath?: string;
+  ensureWordPractice?: boolean;
   startLearning?: boolean;
   sourceDraftId?: string;
   groupSize?: number | null;

@@ -11,6 +11,11 @@ namespace MemoPal.Api.Controllers;
 [Route("v1/palace-associations")]
 public sealed class PalaceAssociationsController(ISender sender) : ApiControllerBase(sender)
 {
+    [HttpPost("cue")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> Cue([FromBody] RoomCueRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new GetRoomCue(GetUserIdOrThrow(), request), ct));
+
     [HttpPost("generate")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Generate(

@@ -38,6 +38,12 @@ public sealed class PracticeAttemptsController : ApiControllerBase
         return Ok(result);
     }
 
+    [HttpGet("activity")]
+    [RestrictedLearner(RestrictedLearnerAccess.Conditional)]
+    public async Task<IActionResult> GetActivity([FromQuery] DateTimeOffset from, [FromQuery] DateTimeOffset until,
+        [FromQuery] bool includeLessons, CancellationToken ct) =>
+        Ok(await Sender.Send(new GetPracticeActivityQuery(GetUserIdOrThrow(), from, until, includeLessons), ct));
+
     [HttpGet("memory-set/{memorySetId}")]
     [RestrictedLearner(RestrictedLearnerAccess.Conditional)]
     public async Task<IActionResult> GetHistory(

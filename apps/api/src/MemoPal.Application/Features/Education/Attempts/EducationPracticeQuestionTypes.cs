@@ -14,5 +14,7 @@ public static class EducationPracticeQuestionTypes
         ObjectiveQuestionTypeCodes.FillBlank
     ];
 
+    public static IEnumerable<string> SupportedCodes => Supported;
+
     public static bool IsSupported(string questionType) => Supported.Contains(questionType);
 }

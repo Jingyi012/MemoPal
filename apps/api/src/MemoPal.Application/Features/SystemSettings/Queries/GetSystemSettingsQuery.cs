@@ -1,6 +1,7 @@
 using MediatR;
 using MemoPal.Application.Common;
 using MemoPal.Application.Common.Interfaces;
+using MemoPal.Application.Common.Settings;
 using MemoPal.Application.Features.SystemSettings.DTOs;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +25,7 @@ public sealed class GetSystemSettingsQueryHandler
         var pageNumber = Math.Max(1, request.PageNumber);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
-        var query = _db.SystemSettings.AsNoTracking().Where(x => !x.IsDeleted);
+        var query = _db.SystemSettings.AsNoTracking().Where(x => !x.IsDeleted && x.Key != ProtectedSystemSettingKeys.LegacyJourneyPublication && !x.Key.StartsWith(ProtectedSystemSettingKeys.PrivateLearningSettingsPrefix));
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {

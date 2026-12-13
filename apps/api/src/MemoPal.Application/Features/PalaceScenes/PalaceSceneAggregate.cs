@@ -55,7 +55,7 @@ internal static class PalaceSceneAggregate
         return scene;
     }
 
-    public static PalaceScene CreateCustom(string userId, PalaceSceneUpsertRequest request)
+    public static PalaceScene CreateCustom(string userId, PalaceSceneUpsertRequest request, string? stableId = null)
     {
         Validate(request);
         var scene = new PalaceScene
@@ -64,6 +64,7 @@ internal static class PalaceSceneAggregate
             UserId = userId,
             Version = 1,
         };
+        if (stableId is not null) scene.Id = stableId;
         Apply(scene, request, isTemplate: false);
         foreach (var input in request.Loci) scene.Loci.Add(CreateLocus(scene.Id, input));
         return scene;

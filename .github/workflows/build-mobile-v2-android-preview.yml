@@ -1,0 +1,96 @@
+name: Build MemoPal V2 Android UAT APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-v2-android-uat
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    environment: uat
+    timeout-minutes: 60
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_BUILD_ENV: uat
+      EXPO_PUBLIC_LOCAL_DEV_MODE: 'false'
+      EXPO_PUBLIC_STRICT_BASE_URL: 'true'
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_API_BASE_URL || vars.MEMOPAL_MOBILE_API_BASE_URL || secrets.MEMOPAL_MOBILE_API_BASE_URL }}
+      EXPO_PUBLIC_MEDIA_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_MEDIA_BASE_URL || vars.MEMOPAL_MOBILE_MEDIA_BASE_URL || secrets.MEMOPAL_MOBILE_MEDIA_BASE_URL }}
+      EXPO_PUBLIC_ADMIN_PORTAL_URL: https://memopal-admin-uat.cheehong.cloud
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID }}
+      MEMOPAL_COMPACT_APK: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Validate the UAT API URL
+        run: |
+          node --input-type=module <<'JS'
+          const value = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+          const url = value && URL.canParse(value) ? new URL(value) : null;
+          if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+            throw new Error('Configure an HTTPS API base URL in the uat environment.');
+          }
+          JS
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the V2 workspace
+        run: npm run check:mobile-v2
+
+      - name: Generate the V2 Android project
+        working-directory: apps/mobile-v2
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Assemble an installable APK
+        working-directory: apps/mobile-v2/android
+        run: >-
+          bash gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m"
+          --max-workers=4 --console=plain
+
+      - name: Verify APK identity, signature, and bundle
+        working-directory: apps/mobile-v2/android
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          package_name=$("$tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          test "$package_name" = com.memopal.v2
+          "$tools/apksigner" verify "$apk"
+          unzip -p "$apk" assets/index.android.bundle > /dev/null
+          unzip -p "$apk" lib/arm64-v8a/libhermes.so > /dev/null
+          unzip -p "$apk" lib/x86_64/libhermes.so > /dev/null
+          cp "$apk" "$RUNNER_TEMP/memopal-v2-android-uat.apk"
+
+      - name: Upload UAT APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: memopal-v2-android-uat
+          path: ${{ runner.temp }}/memopal-v2-android-uat.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

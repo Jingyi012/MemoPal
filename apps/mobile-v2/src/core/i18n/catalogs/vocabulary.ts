@@ -1,0 +1,26 @@
+export const en = { vocabulary: {
+      title: 'My Vocabulary', wordsExplored: '{count} WORDS EXPLORED', yourVocabulary: 'YOUR VOCABULARY',
+      searchLabel: 'Search your words', searchPlaceholder: 'Search your words',
+      all: 'All', learning: 'Learning', strong: 'Strong', favorites: 'Favorites',
+      loading: 'Loading your vocabulary…', loadError: 'Some words or review statuses could not load.',
+      favoritesError: 'Favorites are unavailable on this device.', favoritesLocal: 'Favorites are saved on this device.', favoritesLoading: 'Loading favorites…',
+      noSearchMatches: 'No matching words in the loaded sources.', noFavorites: 'Tap a star to save a favorite.',
+      noStrong: 'Strong words appear when their review stages are complete.', noLearning: 'There are no words in Learning.',
+      noWords: 'Words from your practice and saved lists will appear here.', audioUnavailable: 'Audio is unavailable.',
+      stopReading: 'Stop reading {word}', listenTo: 'Listen to {word}',
+      removeFavorite: 'Remove {word} from favorites', addFavorite: 'Favorite {word}',
+      showMore: 'Show More Words', loadMore: 'Load More Sources', loadingMore: 'Loading more sources…', openOwnWords: 'Open My Own Words',
+    } } as const;
+export const zh = { vocabulary: {
+      title: '我的词汇', wordsExplored: '已探索 {count} 个词汇', yourVocabulary: '你的词汇',
+      searchLabel: '搜索你的词汇', searchPlaceholder: '搜索你的词汇',
+      all: '全部', learning: '学习中', strong: '已掌握', favorites: '收藏',
+      loading: '正在加载你的词汇…', loadError: '部分词汇或复习状态无法加载。',
+      favoritesError: '此设备上的收藏暂时不可用。', favoritesLocal: '收藏仅保存在此设备上。', favoritesLoading: '正在加载收藏…',
+      noSearchMatches: '已加载的内容中没有匹配的词汇。', noFavorites: '轻点星标即可收藏词汇。',
+      noStrong: '完成复习阶段后，词汇会显示为已掌握。', noLearning: '目前没有学习中的词汇。',
+      noWords: '练习过的词汇和已保存词表中的内容会显示在这里。', audioUnavailable: '音频暂不可用。',
+      stopReading: '停止朗读{word}', listenTo: '朗读{word}',
+      removeFavorite: '取消收藏{word}', addFavorite: '收藏{word}',
+      showMore: '显示更多词汇', loadMore: '加载更多内容', loadingMore: '正在加载更多内容…', openOwnWords: '打开我的词表',
+    } } as const;

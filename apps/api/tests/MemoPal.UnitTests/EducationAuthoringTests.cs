@@ -6,6 +6,16 @@ namespace MemoPal.UnitTests;
 
 public sealed class EducationAuthoringTests
 {
+    [Theory]
+    [InlineData(null, "cat")]
+    [InlineData("", "cat")]
+    [InlineData("   ", "cat")]
+    [InlineData("  猫  ", "猫")]
+    public void Public_word_room_uses_the_same_prompt_for_storage_and_linking(string? meaning, string expected)
+    {
+        Assert.Equal(expected, MemoryItem.ResolvePrompt(meaning, " cat "));
+    }
+
     [Fact]
     public void Course_and_objective_keep_creator_and_course_scope()
     {

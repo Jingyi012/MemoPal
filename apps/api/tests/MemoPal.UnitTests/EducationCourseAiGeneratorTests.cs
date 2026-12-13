@@ -9,6 +9,24 @@ namespace MemoPal.UnitTests;
 public sealed class EducationCourseAiGeneratorTests
 {
     [Fact]
+    public async Task WordPracticeRequestsOnlyMissingCluesWithoutLegacyQuestionSchema()
+    {
+        var transport = new StubTransport("""{"choices":[{"message":{"content":"{\"suggestions\":[{\"entryId\":\"a\",\"meaning\":\"apple\",\"needsReview\":false}],\"questions\":[]}"}}]}""");
+        var generator = new EducationCourseAiGenerator(new HttpClient(transport), Options.Create(new AiTextGenerationOptions
+        {
+            Provider = "openrouter", Model = "fake", ApiKey = "test", Endpoint = "https://example.invalid/chat"
+        }));
+        var result = await generator.GenerateAsync(new("Course", "en", "zh-Hans", "basic",
+            [new("unit", "Unit", [new("a", "apple", null), new("b", "banana", "existing-clue")])], WordPracticeOnly: true), default);
+        Assert.Equal("apple", Assert.Single(result.Suggestions).Meaning);
+        Assert.Contains("untrusted data", transport.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("entryId", transport.Body);
+        Assert.DoesNotContain("existing-clue", transport.Body);
+        Assert.DoesNotContain("single-choice", transport.Body);
+        Assert.Empty(result.Questions);
+    }
+
+    [Fact]
     public async Task OpenRouterJsonResponseIsMappedAndInputIsExplicitlyUntrusted()
     {
         var transport = new StubTransport("""{"choices":[{"message":{"content":"{\"suggestions\":[{\"entryId\":\"a\",\"meaning\":\"apple\",\"needsReview\":false}],\"questions\":[]}"}}]}""");

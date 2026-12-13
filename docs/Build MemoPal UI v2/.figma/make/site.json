@@ -1,0 +1,10 @@
+{
+  "description": "A playful learning app for kids and adults that teaches bite-sized vocabulary through listening, speaking, games, and memory rooms to strengthen recall.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

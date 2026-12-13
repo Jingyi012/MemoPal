@@ -24,8 +24,13 @@ export function useEducationCourses(userId: string) {
     onSuccess: async () => { await client.invalidateQueries({ queryKey: educationAuthoringKeys.courses(userId) }); message.success(t('titleUpdated')); },
     onError, meta: { suppressGlobalErrorToast: true }, retry: false,
   });
+  const updateCourseDescription = useMutation({
+    mutationFn: (input: { courseId: string; description: string | null }) => educationAuthoringApi.updateCourseDescription(input.courseId, input.description),
+    onSuccess: async () => { await client.invalidateQueries({ queryKey: educationAuthoringKeys.courses(userId) }); message.success('Course description updated.'); },
+    onError, meta: { suppressGlobalErrorToast: true }, retry: false,
+  });
   const setCourseVisibility = useMutation({
-    mutationFn: (input: { courseId: string; isPublic: boolean }) => educationAuthoringApi.setCourseVisibility(input.courseId, input.isPublic),
+    mutationFn: (input: { courseId: string; isPublic: boolean; notConfidentialExamContent: boolean }) => educationAuthoringApi.setCourseVisibility(input.courseId, input.isPublic, input.notConfidentialExamContent),
     onSuccess: async (_course, input) => {
       await client.invalidateQueries({ queryKey: educationAuthoringKeys.courses(userId) });
       message.success(input.isPublic ? 'Course is now available for public practice.' : 'Course is no longer public.');
@@ -39,7 +44,7 @@ export function useEducationCourses(userId: string) {
     onSuccess: async () => { await client.invalidateQueries({ queryKey: educationAuthoringKeys.courses(userId) }); },
     onError, meta: { suppressGlobalErrorToast: true }, retry: false,
   });
-  return { courses, createCourse, updateCourseTitle, setCourseVisibility, updateCourseAudience };
+  return { courses, createCourse, updateCourseTitle, updateCourseDescription, setCourseVisibility, updateCourseAudience };
 }
 
 export function useEducationCourse(userId: string, courseId: string) {
@@ -53,7 +58,7 @@ export function useEducationCourse(userId: string, courseId: string) {
     client.invalidateQueries({ queryKey: educationAuthoringKeys.assessments(userId, courseId) }),
   ]);
   const onError = (error: unknown) => message.error(extractApiErrorMessage(error, 'Could not complete the request. Please try again.'));
-  const createObjective = useMutation({ mutationFn: (input: { title: string; recommendedMemorySetId?: string }) => educationAuthoringApi.createObjective(courseId, input.title, input.recommendedMemorySetId), onSuccess: async () => { await refresh(); message.success('Learning objective created.'); }, onError, meta: { suppressGlobalErrorToast: true }, retry: false });
+  const createObjective = useMutation({ mutationFn: (input: { title: string; recommendedMemorySetId?: string; wordLesson?: boolean }) => educationAuthoringApi.createObjective(courseId, input.title, input.recommendedMemorySetId, input.wordLesson), onSuccess: async () => { await refresh(); message.success('Learning objective created.'); }, onError, meta: { suppressGlobalErrorToast: true }, retry: false });
   const updateObjectiveTitle = useMutation({
     mutationFn: ({ objectiveId, title }: { objectiveId: string; title: string }) => educationAuthoringApi.updateObjectiveTitle(courseId, objectiveId, title),
     onSuccess: async () => { await refresh(); message.success('Learning objective updated.'); },

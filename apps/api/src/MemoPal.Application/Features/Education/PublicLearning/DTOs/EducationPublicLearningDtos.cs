@@ -1,12 +1,13 @@
 using MemoPal.Application.Features.Education.Attempts.DTOs;
 using MemoPal.Application.Features.Education.Authoring.DTOs;
+using MemoPal.Application.Features.Education.Authoring;
 
 namespace MemoPal.Application.Features.Education.PublicLearning.DTOs;
 
 public sealed record EducationPublicCourseSummaryDto(
     string Id, string Title, string AuthorDisplayName, DateTime PublishedAt, int AssessmentCount, int QuestionCount,
     bool IsSaved = false, bool IsMemoPalStarter = false,
-    string? SubjectCode = null, string? LearningStage = null, string? LanguageCode = null);
+    string? SubjectCode = null, string? LearningStage = null, string? LanguageCode = null, string? Description = null, string? CoverImagePath = null);
 
 public sealed record EducationPublicAssessmentSummaryDto(
     string Id, string Title, DateTime PublishedAt, int QuestionCount, IReadOnlyList<string> QuestionTypes);
@@ -17,7 +18,8 @@ public sealed record EducationPublicCourseDetailDto(
     IReadOnlyList<EducationPublicObjectiveDto> Objectives,
     bool IsSaved = false, bool IsMemoPalStarter = false,
     string? SubjectCode = null, string? LearningStage = null, string? LanguageCode = null,
-    IReadOnlyList<EducationCourseUnitDto>? Units = null);
+    IReadOnlyList<EducationCourseUnitDto>? Units = null, string? Description = null,
+    IReadOnlyList<PersonalMemorySource>? MemorySources = null, string? CoverImagePath = null);
 
 public sealed record EducationPublicCourseSaveDto(string CourseId, bool IsSaved);
 

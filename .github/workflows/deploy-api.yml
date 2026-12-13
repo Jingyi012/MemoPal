@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/api/**"
+      - "shared/assets/**"
       - "deploy/**"
       - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
@@ -54,6 +55,7 @@ jobs:
     env:
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || secrets.DEPLOY_PATH }}
       IMAGE_OWNER: ${{ vars.IMAGE_OWNER || secrets.IMAGE_OWNER }}
+      DEPLOY_ENV: ${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
       VPS_USER: ${{ secrets.VPS_USER }}
@@ -88,7 +90,7 @@ jobs:
       - name: Build and push backend image
         uses: docker/build-push-action@v6
         with:
-          context: ./apps/api
+          context: .
           file: ./apps/api/Dockerfile
           push: true
           tags: |
@@ -129,16 +131,18 @@ jobs:
 
       - name: Deploy backend API
         run: |
-          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" <<'EOF'
+          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" "${DEPLOY_ENV}" <<'EOF'
           set -euo pipefail
           DEPLOY_PATH="$1"
           IMAGE_OWNER="$2"
+          DEPLOY_ENV="$3"
+          case "${DEPLOY_ENV}" in uat|prod) ;; *) echo "Unsupported deployment environment."; exit 1 ;; esac
           cd "${DEPLOY_PATH}"
 
           test -f ./.env || { echo "Missing ${DEPLOY_PATH}/.env. Copy from .env.example and fill values."; exit 1; }
           sed -i 's/\r$//' ./.env
           set -a; . ./.env; set +a
-          for required_name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DATA_PATH MEMOPAL_UPLOADS_PATH Database__ApplyMigrationsOnStartup ASPNETCORE_ENVIRONMENT ASPNETCORE_URLS FileStorage__RootPath API_BIND_HOST API_HOST_PORT DB_BIND_HOST DB_HOST_PORT ADMIN_BIND_HOST ADMIN_HOST_PORT; do
+          for required_name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DATA_PATH MEMOPAL_UPLOADS_PATH MEMOPAL_PRIVATE_UPLOADS_PATH Database__ApplyMigrationsOnStartup ASPNETCORE_ENVIRONMENT ASPNETCORE_URLS FileStorage__RootPath API_BIND_HOST API_HOST_PORT DB_BIND_HOST DB_HOST_PORT ADMIN_BIND_HOST ADMIN_HOST_PORT; do
             if [ -z "${!required_name:-}" ]; then
               echo "${required_name} is required in ${DEPLOY_PATH}/.env"
               exit 1
@@ -146,10 +150,17 @@ jobs:
           done
           case "${POSTGRES_DATA_PATH}" in /*) ;; *) echo "POSTGRES_DATA_PATH must be absolute"; exit 1 ;; esac
           case "${MEMOPAL_UPLOADS_PATH}" in /*) ;; *) echo "MEMOPAL_UPLOADS_PATH must be absolute"; exit 1 ;; esac
-          mkdir -p "${POSTGRES_DATA_PATH}" "${MEMOPAL_UPLOADS_PATH}"
+          case "${MEMOPAL_PRIVATE_UPLOADS_PATH}" in /*) ;; *) echo "MEMOPAL_PRIVATE_UPLOADS_PATH must be absolute"; exit 1 ;; esac
+          mkdir -p "${POSTGRES_DATA_PATH}" "${MEMOPAL_UPLOADS_PATH}" "${MEMOPAL_PRIVATE_UPLOADS_PATH}"
 
           IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose pull db api
-          IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose up -d db api
+          if [ "${DEPLOY_ENV}" = "uat" ]; then
+            AdminBootstrap__SeedStarterContent=true \
+              EducationStarterCatalog__Enabled=true \
+              IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose up -d db api
+          else
+            IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose up -d db api
+          fi
 
           api_container_id="$(docker compose ps -q api)"
           if [ -z "${api_container_id}" ]; then
@@ -164,6 +175,42 @@ jobs:
             docker compose ps -a || true
             docker compose logs api --tail 200 || true
             exit 1
+          fi
+
+          api_base="http://127.0.0.1:${API_HOST_PORT}"
+          if ! curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --retry-max-time 60 \
+              "${api_base}/health" -o /dev/null; then
+            echo "API health check failed after deployment."
+            docker compose logs api --tail 200 || true
+            exit 1
+          fi
+          if ! curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --retry-max-time 60 \
+              "${api_base}/assets/palace-scenes/cozy-living-room.webp" -o /dev/null; then
+            echo "The canonical V2 Palace image is missing after deployment."
+            docker compose logs api --tail 200 || true
+            exit 1
+          fi
+
+          if [ "${DEPLOY_ENV}" = "uat" ]; then
+            starter_check_sql="SELECT
+              (SELECT COUNT(*) FROM \"EducationCourses\" WHERE \"Id\" LIKE 'system-v2-%' AND NOT \"IsDeleted\") >= 7
+              AND EXISTS (
+                SELECT 1 FROM \"PalaceScenes\"
+                WHERE \"Id\" = 'palace-guest-living-room'
+                  AND \"ImageUrl\" = '/assets/palace-scenes/cozy-living-room.webp'
+                  AND \"Status\" = 'published'
+                  AND \"IsTemplate\"
+                  AND NOT \"IsDeleted\"
+              )
+              AND (SELECT COUNT(*) FROM \"PalaceLoci\"
+                WHERE \"PalaceSceneId\" = 'palace-guest-living-room' AND NOT \"IsDeleted\") = 10;"
+            starter_content_ready="$(docker compose exec -T db psql -X -A -t -v ON_ERROR_STOP=1 \
+              -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c "${starter_check_sql}")"
+            if [ "${starter_content_ready}" != "t" ]; then
+              echo "UAT starter content check failed: expected seven V2 courses and the ten-locus guest Palace scene."
+              docker compose logs api --tail 200 || true
+              exit 1
+            fi
           fi
 
           docker compose ps

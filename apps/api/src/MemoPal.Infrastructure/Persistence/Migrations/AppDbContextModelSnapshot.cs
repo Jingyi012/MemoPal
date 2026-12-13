@@ -1509,6 +1509,10 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("CoverImagePath")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1520,6 +1524,10 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("DeletedBy")
                         .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
@@ -1541,6 +1549,10 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                     b.Property<string>("LearningStage")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<string>("MemoryFolderId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTime?>("ModerationHiddenAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -1584,6 +1596,8 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MemoryFolderId");
 
                     b.HasIndex("IsPublic", "IsDeleted", "PubliclyPublishedAt");
 
@@ -2769,6 +2783,139 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MemoPal.Domain.Entities.MemoryCourseItemLink", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MemoryItemId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("MigrationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("StudyItemId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemoryItemId");
+
+                    b.HasIndex("StudyItemId");
+
+                    b.HasIndex("MigrationId", "MemoryItemId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = FALSE");
+
+                    b.HasIndex("MigrationId", "StudyItemId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = FALSE");
+
+                    b.ToTable("MemoryCourseItemLinks");
+                });
+
+            modelBuilder.Entity("MemoPal.Domain.Entities.MemoryCourseMigration", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AssessmentId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CourseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MappingKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("imported");
+
+                    b.Property<string>("MemorySetId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ObjectiveId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssessmentId");
+
+                    b.HasIndex("MemorySetId");
+
+                    b.HasIndex("ObjectiveId");
+
+                    b.HasIndex("CourseId", "ObjectiveId")
+                        .HasFilter("\"IsDeleted\" = FALSE");
+
+                    b.HasIndex("UserId", "MemorySetId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = FALSE");
+
+                    b.ToTable("MemoryCourseMigrations");
+                });
+
             modelBuilder.Entity("MemoPal.Domain.Entities.MemoryFolder", b =>
                 {
                     b.Property<string>("Id")
@@ -3560,6 +3707,81 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                     b.ToTable("PegBindings");
                 });
 
+            modelBuilder.Entity("MemoPal.Domain.Entities.PersonalWordLearningCursor", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentRevision")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CourseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("GameStep")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GameVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ObjectiveId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("ReadingFinished")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ReadingPosition")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("ObjectiveId");
+
+                    b.HasIndex("UserId", "CourseId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = FALSE");
+
+                    b.ToTable("PersonalWordLearningCursors");
+                });
+
             modelBuilder.Entity("MemoPal.Domain.Entities.PracticeAttempt", b =>
                 {
                     b.Property<string>("Id")
@@ -4322,6 +4544,7 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("Value")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -5050,6 +5273,14 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MemoPal.Domain.Entities.EducationCourse", b =>
+                {
+                    b.HasOne("MemoPal.Domain.Entities.MemoryFolder", null)
+                        .WithMany()
+                        .HasForeignKey("MemoryFolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MemoPal.Domain.Entities.EducationCourseReport", b =>
                 {
                     b.HasOne("MemoPal.Domain.Entities.EducationCourse", null)
@@ -5267,6 +5498,59 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MemoPal.Domain.Entities.MemoryCourseItemLink", b =>
+                {
+                    b.HasOne("MemoPal.Domain.Entities.MemoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("MemoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.MemoryCourseMigration", null)
+                        .WithMany("Items")
+                        .HasForeignKey("MigrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.EducationObjectiveStudyItem", null)
+                        .WithMany()
+                        .HasForeignKey("StudyItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MemoPal.Domain.Entities.MemoryCourseMigration", b =>
+                {
+                    b.HasOne("MemoPal.Domain.Entities.EducationAssessment", null)
+                        .WithMany()
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MemoPal.Domain.Entities.EducationCourse", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.MemorySet", null)
+                        .WithMany()
+                        .HasForeignKey("MemorySetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.EducationObjective", null)
+                        .WithMany()
+                        .HasForeignKey("ObjectiveId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MemoPal.Domain.Entities.MemoryFolder", b =>
                 {
                     b.HasOne("MemoPal.Domain.Entities.User", null)
@@ -5416,6 +5700,27 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                     b.Navigation("MemoryItem");
 
                     b.Navigation("TechniquePlan");
+                });
+
+            modelBuilder.Entity("MemoPal.Domain.Entities.PersonalWordLearningCursor", b =>
+                {
+                    b.HasOne("MemoPal.Domain.Entities.EducationCourse", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.EducationObjective", null)
+                        .WithMany()
+                        .HasForeignKey("ObjectiveId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MemoPal.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MemoPal.Domain.Entities.PracticeAttempt", b =>
@@ -5595,6 +5900,11 @@ namespace MemoPal.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("MemoPal.Domain.Entities.EducationObjectiveDerivedMemorySet", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("MemoPal.Domain.Entities.MemoryCourseMigration", b =>
                 {
                     b.Navigation("Items");
                 });

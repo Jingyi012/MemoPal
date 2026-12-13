@@ -4,7 +4,7 @@
     "slug": "MemoPal",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/momo-ray-icon.png",
+    "icon": "../../shared/assets/images/momo-ray-icon.png",
     "scheme": "memopal",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -22,7 +22,7 @@
       ],
       "adaptiveIcon": {
         "backgroundColor": "#29264F",
-        "foregroundImage": "./assets/images/momo-ray-icon.png"
+        "foregroundImage": "../../shared/assets/images/momo-ray-icon.png"
       },
       "edgeToEdgeEnabled": true,
       "softwareKeyboardLayoutMode": "resize",
@@ -31,7 +31,7 @@
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/momo-ray-icon.png"
+      "favicon": "../../shared/assets/images/momo-ray-icon.png"
     },
     "plugins": [
       "expo-router",
@@ -68,12 +68,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/momo-splash.png",
+          "image": "../../shared/assets/images/momo-splash.png",
           "imageWidth": 220,
           "resizeMode": "contain",
           "backgroundColor": "#FCFAFF",
           "dark": {
-            "image": "./assets/images/momo-splash.png",
+            "image": "../../shared/assets/images/momo-splash.png",
             "backgroundColor": "#1E1A30"
           }
         }
@@ -81,7 +81,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/icon.png",
+          "icon": "../../shared/assets/images/icon.png",
           "color": "#ffffff",
           "defaultChannel": "default",
           "sounds": [],

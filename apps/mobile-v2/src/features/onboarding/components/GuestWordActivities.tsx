@@ -1,0 +1,288 @@
+import { AnswerChoice } from './AnswerChoice';
+import { clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
+import { AppText as Text } from '@/components/ui/AppText';
+import { MemoWordAnswerInput } from '@/components/ui/MemoWordAnswerInput';
+import { MemoButton } from '@/components/ui/MemoPage';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { Momo } from '@/components/ui/Momo';
+import { LearningReadAloud } from '@/features/education/components/LearningReadAloud';
+import { vocabularyArtwork } from '@/features/education/components/MemoVocabularyArt';
+import { educationReadAloud } from '@/features/education/services/educationReadAloud.service';
+import type { ReadingVoiceState } from '@/features/education/utils/educationReadAloud';
+import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
+import { useTranslation } from '@/core/i18n/useTranslation';
+import { createThemedStyles } from '@/theme/createThemedStyles';
+import { ArrowLeft, Volume2 } from '@/core/icons/lucide';
+import { AppButton } from '@/components/ui/AppButton';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import type { Activity, Word } from '../types/guestStarter.types';
+import { guestActivityOptions } from '../utils/guestStarter';
+import type { AppTextInputRef } from '@/components/ui/AppTextInput';
+import { normalizeWrittenWord, writingClue } from '../utils/writtenWord';
+import { shuffleLetterTiles } from '../utils/shuffleLetterTiles';
+import { GuestWordArt } from './GuestStarterArt';
+import { GuestActivityHeading, GuestAnswerFeedback, GuestStarterFrame } from './GuestStarterFrame';
+import { GuestSpeakingPractice } from './GuestSpeakingPractice';
+import { guestStarterWordImages } from '../assets/starterImages';
+
+type ActivityProps = {
+  word: Word;
+  language: string;
+  trial?: boolean;
+  index: number;
+  total: number;
+  onBack: () => void;
+  onNext: () => void;
+};
+
+export function StarterPracticeGame({ trial, words, activities, language, step, onBack, onNext, finishLabel, checkAnswer, canCheckAnswer, onSkipWriting, onContentChanged, onDiscardPending }: {
+  trial?: boolean; words: Word[]; activities: Activity[]; language: string; step: number;
+  onBack: () => void; onNext: () => void; finishLabel: string;
+  checkAnswer?: (step: number, response: string) => Promise<boolean>;
+  canCheckAnswer?: (step: number) => boolean;
+  onSkipWriting?: () => void;
+  onContentChanged?: () => void;
+  onDiscardPending?: () => Promise<void>;
+}) {
+  const activity = activities[step];
+  const { t } = useTranslation('onboarding');
+  const word = words.find(item => item.id === activity.wordId)!;
+  return <GuestWordGame trial={trial} key={step} activity={activity} word={word} words={words} language={word.languageCode ?? language} index={step} total={activities.length}
+    nextLabel={step === activities.length - 1 ? finishLabel : activity.kind === 'listen' && activities[step + 1]?.kind === 'speak'
+      ? t('guestSpeakingGame') : t('guestNext')} onBack={onBack} onNext={onNext}
+    onSkipWriting={onSkipWriting} onContentChanged={onContentChanged} onDiscardPending={onDiscardPending} checkAnswer={checkAnswer && (canCheckAnswer ? canCheckAnswer(step) : activity.kind === 'spell' || activity.kind === 'meaning')
+      ? response => checkAnswer(step, response) : undefined} />;
+}
+
+export function GuestDiscovery({ word, language, index, total, onBack, onNext }: ActivityProps) {
+  const { styles } = useStyles();
+  const { t } = useTranslation('onboarding');
+  return <GuestStarterFrame trialStage={0} onBack={onBack} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
+    footer={<View style={styles.actions}>
+      {index > 0 ? <AppButton variant="secondary" accessibilityLabel={t('guestPreviousWord')} icon={ArrowLeft} onPress={onBack} /> : null}
+      <View style={styles.grow}><MemoButton label={index === total - 1 ? t('guestStartGame') : t('guestNextWord')} onPress={onNext} /></View>
+    </View>}>
+    <Text style={styles.kicker}>{t('guestDiscoverWord')}</Text>
+    <View style={styles.card}>
+      <View style={styles.art}>
+        <View pointerEvents="none" style={styles.orbit} />
+        <View pointerEvents="none" style={[styles.orbit, styles.innerOrbit]} />
+        <GuestWordArt key={word.id} word={word} language={language} size={220} showFallback={false} />
+      </View>
+      <View style={styles.word}>
+        <View style={styles.grow}>
+          <Text accessibilityRole="header" style={styles.title}>{word.name}</Text>
+          <Text style={styles.body}>{word.meaning}</Text>
+        </View>
+        <LearningReadAloud text={word.name} language={language} memo />
+      </View>
+    </View>
+    <Text style={styles.exploreHint}>
+      {t('guestExploreWords')}
+    </Text>
+  </GuestStarterFrame>;
+}
+
+function ListenOrb({ word, language }: { word: Word; language: string }) {
+  const { theme, styles } = useStyles();
+  const { t } = useTranslation('onboarding');
+  const cancel = useRef<(() => void) | undefined>(undefined);
+  const [state, setState] = useState<ReadingVoiceState>('idle');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', value => {
+      if (value === 'active') return;
+      cancel.current?.();
+      setState('idle');
+    });
+    return () => { subscription.remove(); cancel.current?.(); };
+  }, []);
+  const active = state === 'loading' || state === 'speaking';
+  return <View style={styles.orbGroup}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('guestPlayWord')} accessibilityState={{ busy: state === 'loading' }} onPress={() => {
+      cancel.current?.();
+      if (active) { setState('idle'); return; }
+      cancel.current = educationReadAloud.play(word.name, language, setState);
+    }} style={[styles.orb, active && { backgroundColor: theme.sunTint }]}>
+      {[12, 24, 36, 18].map(height => <View key={height} style={[styles.wave, { height, opacity: active ? 1 : 0.4 }]} />)}
+      <Momo size={88} />
+      {[18, 36, 24, 12].map(height => <View key={height} style={[styles.wave, { height, opacity: active ? 1 : 0.4 }]} />)}
+      <View style={styles.volume}><Volume2 size={23} color={theme.onAccent} /></View>
+    </Pressable>
+    {state === 'error' ? <Text accessibilityRole="alert" style={styles.body}>{t('guestAudioUnavailable')}</Text> : null}
+  </View>;
+}
+
+export function GuestWordGame({ trial, activity, words, word, language, onBack, onNext, index, total, nextLabel, checkAnswer, onSkipWriting, onContentChanged, onDiscardPending }: ActivityProps & {
+  activity: Activity;
+  words: Word[];
+  nextLabel: string;
+  checkAnswer?: (response: string) => Promise<boolean>;
+  onSkipWriting?: () => void;
+  onContentChanged?: () => void;
+  onDiscardPending?: () => Promise<void>;
+}) {
+  const { styles } = useStyles();
+  const { t, language: interfaceLanguage } = useTranslation('onboarding');
+  const [selected, setSelected] = useState<string>();
+  const [retries, setRetries] = useState(0);
+  const [feedback, setFeedback] = useState<boolean>();
+  const [built, setBuilt] = useState(() => (activity.letters ?? []).map(() => -1));
+  const [shuffledLetters] = useState(() => shuffleLetterTiles(activity.letters ?? [], word.name));
+  const [typed, setTyped] = useState('');
+  const writingInput = useRef<AppTextInputRef>(null);
+  useEffect(() => { if (retries) writingInput.current?.focus(); }, [retries]);
+  const [checking, setChecking] = useState(false);
+  const [failedResponse, setFailedResponse] = useState<string | null>(null);
+  const [answerRejected, setAnswerRejected] = useState(false);
+  const [contentChanged, setContentChanged] = useState(false);
+  const [pendingUnreadable, setPendingUnreadable] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const [discardError, setDiscardError] = useState(false);
+  const checkingRef = useRef(false);
+  const { kind } = activity;
+  const listen = kind === 'listen';
+  const speak = kind === 'speak';
+  const letters = shuffledLetters;
+  const spell = kind === 'spell' && letters.length > 0;
+  const write = kind === 'write';
+  const hasSpellingClue = (!!word.meaning.trim() && word.meaning.trim() !== word.name.trim())
+    || !!vocabularyArtwork(word.id, language) || !!vocabularyArtwork(word.name, language)
+    || !!(word.image && (word.image.startsWith('/content/course-cover/') || guestStarterWordImages[word.image]));
+  const [options] = useState(() => shuffledChoices(guestActivityOptions(words, activity)));
+  const illustratedOptions = listen && options.every(option =>
+    !!vocabularyArtwork(option.id, option.languageCode ?? language) || !!vocabularyArtwork(option.name, option.languageCode ?? language)
+    || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image])));
+  const title = listen ? t('guestListenFind') : speak ? t('guestSayWord', { word: word.name }) : spell ? t('guestBuildWord') : write ? t('guestWriteWord') : kind === 'picture' ? t('guestMatchPicture') : t('guestChooseMeaning');
+  const label = listen ? t('guestListen') : speak ? t('guestSpeak') : t('guestWordPlay');
+  const skipWriting = write ? <MemoButton secondary label={t('guestSkipWriting')} disabled={checking}
+    onPress={() => { if (!checkingRef.current) { Keyboard.dismiss(); onSkipWriting?.(); onNext(); } }} /> : null;
+  const checkWritten = () => {
+    if (!typed.trim() || checkingRef.current || feedback !== undefined || failedResponse !== null) return;
+    Keyboard.dismiss();
+    void submit(typed, normalizeWrittenWord(typed) === normalizeWrittenWord(word.name));
+  };
+  const submit = async (response: string, localCorrect: boolean) => {
+    if (checkingRef.current) return;
+    if (!spell && !write) setSelected(response);
+    if (!checkAnswer) { setFeedback(localCorrect); return; }
+    checkingRef.current = true;
+    setChecking(true);
+    setFailedResponse(null);
+    setAnswerRejected(false);
+    setContentChanged(false);
+    setPendingUnreadable(false);
+    try { setFeedback(await checkAnswer(response)); }
+    catch (error) { setFailedResponse(response); setAnswerRejected((error as { code?: string })?.code === 'answer-rejected'); setContentChanged((error as { code?: string })?.code === 'learning-content-changed'); setPendingUnreadable((error as { code?: string })?.code === 'pending-answer-unreadable'); }
+    finally { checkingRef.current = false; setChecking(false); }
+  };
+  const retrySlots = spell && feedback === false ? spellingRetrySlots(built, letters, word.name) : undefined;
+  const successTitle = retries ? t('guestGotItNow') : t(listen ? 'guestGreatEar' : spell || write ? 'guestSpelledIt' : 'guestCorrect');
+  const wordPair = [word.name, word.meaning !== word.name && word.meaning].filter(Boolean).join(' · ');
+  const clue = write && feedback === false ? writingClue(typed, word.name) : undefined;
+  const hint = feedback ? wordPair
+    : retries > 0 ? t('guestModelAnswer', { word: kind === 'meaning' ? word.meaning : word.name })
+    : spell ? t('guestFixTiles') : clue ? (clue.letter
+      ? t('guestWritingClue', { letter: clue.letter, position: clue.position })
+      : t('guestExtraLetters', { position: clue.position }))
+    : listen ? t('guestListenAgain') : kind === 'picture' ? t('guestPictureClue') : t('guestMeaningClue');
+  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
+    footer={failedResponse !== null ? <>
+      <Text accessibilityRole="alert" style={styles.body}>{pendingUnreadable
+        ? interfaceLanguage === 'zh' ? '无法读取此设备保存的待处理答案。你可以保留它，或放弃后继续。' : 'The pending answer on this device cannot be read. You can keep it or discard it to continue.'
+        : contentChanged
+        ? interfaceLanguage === 'zh' ? '学习内容已更改。请返回词表并重新打开；未确认的答案仍保存在此设备。' : 'The lesson has changed. Return to the word list and reopen it; any unconfirmed answer stays on this device.'
+        : answerRejected
+        ? interfaceLanguage === 'zh' ? '答案无法提交，请修改后再试。' : 'This answer could not be submitted. Edit it and try again.'
+        : interfaceLanguage === 'zh' ? '无法检查答案，请重试。' : 'Could not check your answer. Please try again.'}</Text>
+      <MemoButton label={contentChanged || pendingUnreadable ? (interfaceLanguage === 'zh' ? '返回' : 'Back') : answerRejected ? (interfaceLanguage === 'zh' ? '修改答案' : 'Edit answer') : (interfaceLanguage === 'zh' ? '重试' : 'Retry')}
+        onPress={() => { if (contentChanged || pendingUnreadable) (onContentChanged ?? onBack)(); else if (answerRejected) { setFailedResponse(null); setAnswerRejected(false); } else void submit(failedResponse, false); }} />
+      {(contentChanged || pendingUnreadable) && onDiscardPending ? <>
+        <MemoButton secondary label={interfaceLanguage === 'zh' ? '放弃待处理答案' : 'Discard pending answer'} onPress={() => { setDiscardError(false); setDiscardOpen(true); }} />
+        {discardError ? <Text accessibilityRole="alert" style={styles.body}>{interfaceLanguage === 'zh' ? '无法移除待处理答案，请重试。' : 'Could not remove the pending answer. Try again.'}</Text> : null}
+        <ConfirmModal visible={discardOpen} destructive isLoading={discarding}
+          title={interfaceLanguage === 'zh' ? '放弃待处理答案？' : 'Discard pending answer?'}
+          description={interfaceLanguage === 'zh' ? '服务器可能已经记录了这次作答。放弃后，这台设备不会再尝试发送它。' : 'The server may already have recorded this answer. This device will stop trying to send it.'}
+          confirmText={interfaceLanguage === 'zh' ? '放弃答案' : 'Discard answer'} cancelText={interfaceLanguage === 'zh' ? '保留' : 'Keep'}
+          onCancel={() => setDiscardOpen(false)} onConfirm={() => {
+            if (discarding) return;
+            setDiscarding(true);
+            void onDiscardPending().then(() => { setDiscardOpen(false); (onContentChanged ?? onBack)(); })
+              .catch(() => { setDiscardOpen(false); setDiscardError(true); }).finally(() => setDiscarding(false));
+          }} />
+      </> : null}
+    </> : feedback !== undefined ? <><GuestAnswerFeedback correct={feedback} title={feedback ? successTitle : t('guestAlmost')} hint={hint} label={feedback ? nextLabel : t('guestTryAgain')} onPress={() => {
+      if (feedback) onNext();
+      else {
+        if (retrySlots) setBuilt(retrySlots);
+        setRetries(value => value + 1);
+        setSelected(undefined);
+        setFeedback(undefined);
+      }
+    }} />{!feedback && skipWriting}</> : speak ? <>
+      <MemoButton label={t('guestISaidIt')} onPress={onNext} />
+      <MemoButton secondary label={t('guestSkipSpeaking')} onPress={onNext} />
+    </> : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
+      onPress={() => { const answer = built.map(id => letters[id]).join(''); void submit(answer, answer.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase()); }} />
+      {!checkAnswer && !hasSpellingClue ? <MemoButton secondary label={t('guestSkipSpelling')} onPress={onNext} /> : null}</>
+      : write ? <><MemoButton label={t('guestCheckWord')} disabled={checking || !typed.trim()} onPress={checkWritten} />
+        {skipWriting}</>
+      : listen ? <MemoButton secondary label={t('guestSkipListening')} onPress={onNext} /> : null}>
+    <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
+    {listen ? <ListenOrb word={word} language={language} /> : <View style={styles.gameArt}>
+      <GuestWordArt word={word} language={language} size={134} showFallback={false} />
+      {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
+      {(spell || write) && word.meaning && word.meaning !== word.name ? <Text style={styles.body}>{word.meaning}</Text> : null}
+      {speak || spell || write ? <LearningReadAloud text={word.name} language={language} prominent /> : null}
+    </View>}
+    {speak ? <GuestSpeakingPractice word={word.name} language={language} /> : null}
+    {spell ? <>
+      <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} accessibilityRole="button"
+        accessibilityLabel={tile < 0 ? String(slot + 1) : t('guestRemoveTile', { letter: letters[tile], slot: slot + 1 })}
+        disabled={tile < 0 || checking || failedResponse !== null || feedback !== undefined}
+        style={[styles.letter, tile < 0 ? styles.slot : styles.placed, retrySlots?.[slot] === -1 && styles.misplaced]}
+        onPress={() => setBuilt(previous => clearSlot(previous, slot))}>
+        <Text style={styles.heading}>{letters[tile] ?? ''}</Text>
+      </Pressable>)}</View>
+      <View style={styles.letters}>{letters.map((letter, letterId) => <Pressable key={letterId} accessibilityRole="button" disabled={checking || failedResponse !== null || feedback !== undefined || built.includes(letterId)} style={[styles.letter, built.includes(letterId) && styles.used]}
+        onPress={() => setBuilt(previous => placeTile(previous, letterId))}><Text style={styles.heading}>{letter}</Text></Pressable>)}</View>
+    </> : write ? <MemoWordAnswerInput inputRef={writingInput} label={t('guestWriteWord')} value={typed} onChange={setTyped} disabled={feedback !== undefined || checking || failedResponse !== null}
+      maxLength={120} onSubmit={checkWritten} /> : speak ? null : <View style={illustratedOptions ? styles.answerGrid : styles.answerList}>
+      {options.map(option => <AnswerChoice key={option.id} word={option} language={language}
+        grid={illustratedOptions} size={illustratedOptions ? 96 : undefined}
+        label={kind === 'meaning' ? option.meaning : option.name}
+        result={selected === option.id ? feedback : undefined}
+        disabled={checking || failedResponse !== null || feedback !== undefined}
+        onPress={() => void submit(option.id, option.id === word.id)} />)}
+    </View>}
+  </GuestStarterFrame>;
+}
+
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  grow: { flex: 1 },
+  actions: { flexDirection: 'row', gap: appSpacing.mdTight, alignItems: 'stretch' },
+  exploreHint: { ...appTextStyles.figmaCaption, color: theme.inkMuted, textAlign: 'center' },
+  kicker: { ...appTextStyles.eyebrow, color: theme.violetDeep, textAlign: 'center' },
+  card: { backgroundColor: theme.paper, borderRadius: appRadii.r27, padding: appSpacing.lg, gap: appSpacing.lg },
+  art: { minHeight: 330, borderRadius: appRadii.r21, backgroundColor: theme.mintTint, alignItems: 'center', justifyContent: 'center' },
+  orbit: { width: '90%', maxWidth: 280, aspectRatio: 1, borderWidth: 1, borderRadius: appRadii.pill, borderColor: theme.mintLine, position: 'absolute' },
+  innerOrbit: { width: '65%', maxWidth: 200 },
+  word: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.compact },
+  orbGroup: { alignItems: 'center', gap: appSpacing.smTight },
+  wave: { width: 4, borderRadius: appRadii.r4, backgroundColor: theme.violetDeep },
+  orb: { flexDirection: 'row', gap: appSpacing.xs, width: 224, height: 124, borderRadius: appRadii.pill, backgroundColor: theme.mintTint, alignItems: 'center', justifyContent: 'center' },
+  volume: { position: 'absolute', right: 5, bottom: 0, borderRadius: appRadii.r30, width: 43, height: 43, backgroundColor: theme.violetDeep, alignItems: 'center', justifyContent: 'center' },
+  gameArt: { minHeight: 140, backgroundColor: theme.peachTint, borderRadius: appRadii.r25, alignItems: 'center', justifyContent: 'center', padding: appSpacing.md, gap: appSpacing.sm },
+  letters: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: appSpacing.tight },
+  letter: { minWidth: 44, minHeight: 46, padding: appSpacing.fine, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderRadius: appRadii.filterChip, borderWidth: 1, borderColor: theme.line },
+  slot: { backgroundColor: theme.paper, borderStyle: 'dashed', borderColor: theme.inkMuted },
+  placed: { borderStyle: 'solid', backgroundColor: theme.mintTint, borderColor: theme.violetDeep },
+  used: { opacity: 0.35 },
+  answerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
+  answerList: { gap: appSpacing.sm },
+  misplaced: { backgroundColor: theme.berryTint, borderColor: theme.berryDeep, borderBottomWidth: 3 },
+  heading: { ...appTextStyles.figmaHeading, color: theme.ink },
+  title: { ...appTextStyles.title, color: theme.ink },
+  body: { ...appTextStyles.figmaBody, color: theme.inkSoft },
+}));

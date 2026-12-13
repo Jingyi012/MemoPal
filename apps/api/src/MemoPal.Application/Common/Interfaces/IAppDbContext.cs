@@ -35,6 +35,8 @@ public interface IAppDbContext
     DbSet<ReferralRecord> ReferralRecords { get; }
     DbSet<ReferralMilestoneReward> ReferralMilestoneRewards { get; }
     DbSet<MemorySet> MemorySets { get; }
+    DbSet<MemoryCourseMigration> MemoryCourseMigrations { get; }
+    DbSet<MemoryCourseItemLink> MemoryCourseItemLinks { get; }
     DbSet<MemoryFolder> MemoryFolders { get; }
     DbSet<PredefinedMemoryCollection> PredefinedMemoryCollections { get; }
     DbSet<MemorySetReport> MemorySetReports { get; }
@@ -77,6 +79,7 @@ public interface IAppDbContext
     DbSet<EducationGuidedLearningSession> EducationGuidedLearningSessions { get; }
     DbSet<EducationGuidedLearningQuestionProgress> EducationGuidedLearningQuestionProgress { get; }
     DbSet<EducationGuidedLearningCheckReceipt> EducationGuidedLearningCheckReceipts { get; }
+    DbSet<PersonalWordLearningCursor> PersonalWordLearningCursors { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

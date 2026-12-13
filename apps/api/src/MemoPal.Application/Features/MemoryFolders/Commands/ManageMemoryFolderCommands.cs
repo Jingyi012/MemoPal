@@ -145,6 +145,11 @@ public sealed class DeleteMemoryFolderCommandHandler(IAppDbContext db)
             db.MemorySets.Remove(memorySet);
         }
 
+        var courses = await db.EducationCourses
+            .Where(x => x.UserId == request.UserId && x.MemoryFolderId == folder.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var course in courses) course.MemoryFolderId = null;
+
         db.MemoryFolders.Remove(folder);
         await db.SaveChangesAsync(cancellationToken);
         return ApiResponse<bool>.Ok(true);

@@ -9,8 +9,8 @@ import { dirname, join, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outputs = [
-  resolve(here, '../../../../../../api/src/MemoPal.Api/Assets/Companions/avatars'),
-  resolve(here, '../../../../../assets/images/momo-portraits'),
+  resolve(here, '../../../../../../../shared/assets/companions/avatars'),
+  resolve(here, '../../../../../../../shared/assets/images/momo-portraits'),
 ];
 const canvasPackage = dirname(createRequire(import.meta.url).resolve('@rive-app/canvas/rive.js'));
 const chrome = [

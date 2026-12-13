@@ -15,6 +15,44 @@ public sealed class EducationStarterCatalogEndpointsTests(StarterCatalogWebAppli
     : IClassFixture<StarterCatalogWebApplicationFactory>
 {
     [Fact]
+    public async Task Starter_game_answers_record_first_attempt_and_complete_the_existing_guided_session()
+    {
+        using var client = factory.CreateClient();
+        await RegisterAsync(client);
+        const string courseId = "system-v2-everyday-english";
+        using var outline = await DataAsync(await client.GetAsync($"/v1/education/guided/courses/{courseId}/progress"));
+        var assessmentId = outline.RootElement.GetProperty("nextRecommendedAssessmentId").GetString()!;
+        using var started = await DataAsync(await client.PostAsync($"/v1/education/guided/courses/{courseId}/assessments/{assessmentId}/sessions", null));
+        var sessionId = started.RootElement.GetProperty("sessionId").GetString()!;
+        var version = started.RootElement.GetProperty("version").GetInt32();
+        var path = $"/v1/education/guided/sessions/{sessionId}/questions";
+        var spellingId = $"{assessmentId}-q01";
+        var wrong = new { requestId = "game-spell-first", expectedVersion = version, answer = new { type = "text", textValue = "APPEL" } };
+        using var first = await DataAsync(await client.PostAsJsonAsync($"{path}/{spellingId}/check", wrong));
+        Assert.False(first.RootElement.GetProperty("isCorrect").GetBoolean());
+        using var replay = await DataAsync(await client.PostAsJsonAsync($"{path}/{spellingId}/check", wrong));
+        Assert.True(replay.RootElement.GetProperty("replayed").GetBoolean());
+        Assert.Equal(1, replay.RootElement.GetProperty("progress").GetProperty("attemptCount").GetInt32());
+        version = replay.RootElement.GetProperty("sessionVersion").GetInt32();
+        using var corrected = await DataAsync(await client.PostAsJsonAsync($"{path}/{spellingId}/check",
+            new { requestId = "game-spell-retry", expectedVersion = version, answer = new { type = "text", textValue = "APPLE" } }));
+        Assert.True(corrected.RootElement.GetProperty("isCorrect").GetBoolean());
+        Assert.False(corrected.RootElement.GetProperty("progress").GetProperty("firstTryCorrect").GetBoolean());
+        version = corrected.RootElement.GetProperty("sessionVersion").GetInt32();
+        foreach (var (number, option) in new[] { (2, "Cat"), (3, "Book"), (4, "Flower"), (5, "Star"), (6, "Dog"), (7, "Chair"), (8, "Door"), (9, "Sun"), (10, "Water") })
+        {
+            using var answer = await DataAsync(await client.PostAsJsonAsync($"{path}/{assessmentId}-q{number:D2}/check",
+                new { requestId = $"game-meaning-{number}", expectedVersion = version, answer = new { type = "text", textValue = option } }));
+            Assert.True(answer.RootElement.GetProperty("isCorrect").GetBoolean());
+            version = answer.RootElement.GetProperty("sessionVersion").GetInt32();
+        }
+        using var resumed = await DataAsync(await client.GetAsync($"/v1/education/guided/sessions/{sessionId}"));
+        Assert.True(resumed.RootElement.GetProperty("isComplete").GetBoolean());
+        Assert.Equal(2, resumed.RootElement.GetProperty("questions").EnumerateArray().Single(item =>
+            item.GetProperty("question").GetProperty("id").GetString() == spellingId).GetProperty("progress").GetProperty("attemptCount").GetInt32());
+    }
+
+    [Fact]
     public async Task Campus_starter_can_be_learned_in_order_without_uploading_material()
     {
         using var client = factory.CreateClient();
@@ -60,8 +98,6 @@ public sealed class EducationStarterCatalogEndpointsTests(StarterCatalogWebAppli
     [InlineData("daily", "chinese", "zh-Hans", "杯子", "洗手", "对不起", "text,text,text")]
     [InlineData("school-things", "english", "en", "eraser", "ruler", "an", "text,text,text")]
     [InlineData("actions", "english", "en", "walk", "draw", "can", "text,text,text")]
-    [InlineData("fractions", "math", "zh-Hans", "6", "3/4", "8", "number,text,number")]
-    [InlineData("patterns", "math", "zh-Hans", "三角形", "红", "11", "text,text,number")]
     public async Task New_starter_units_expose_teaching_and_grade_their_unaided_challenges(
         string suffix, string subject, string language, string answer1, string answer2, string answer3, string answerTypes)
     {
@@ -77,8 +113,6 @@ public sealed class EducationStarterCatalogEndpointsTests(StarterCatalogWebAppli
         var illustrations = studyItems.Where(item => item.GetProperty("illustrationCode").ValueKind == JsonValueKind.String)
             .Select(item => item.GetProperty("illustrationCode").GetString()).Order().ToArray();
         string[] expectedIllustrations = suffix switch {
-            "fractions" => ["fraction-half", "fraction-quarter", "fraction-three-quarters"],
-            "patterns" => ["shape-circle", "shape-square", "shape-triangle", "pattern-red-blue", "pattern-red-red-blue", "pattern-circle-triangle"],
             _ => []
         };
         Assert.Equal(expectedIllustrations.Order(), illustrations);

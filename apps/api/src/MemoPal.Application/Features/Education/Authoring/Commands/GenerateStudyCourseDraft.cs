@@ -26,9 +26,8 @@ public sealed class EstimateStudyCourseGenerationHandler(IAiCredits credits, IEd
     {
         var input = GenerateStudyCourseDraftCommandHandler.NormalizeInput(query.Input);
         var balance = await credits.BalanceAsync(query.UserId, ct);
-        var missing = input.Units.SelectMany(x => x.Entries).Count(x => string.IsNullOrWhiteSpace(x.Meaning));
-        var count = Math.Clamp(missing + input.Units.Sum(x => Math.Max(1, Math.Min(8, x.Entries.Count))), 1, 100);
-        return ApiResponse<StudyCourseGenerationEstimate>.Ok(new(generator.IsConfigured,
+        var count = GenerateStudyCourseDraftCommandHandler.EstimateItems(input);
+        return ApiResponse<StudyCourseGenerationEstimate>.Ok(new(generator.IsConfigured && count > 0,
             generator.IsConfigured ? null : "AI text generation is not configured. You can still save the content and prepare questions from meanings you provide.",
             generator.IsConfigured ? balance.TextCost : 0, generator.IsConfigured ? count * balance.TextCost : 0, balance.Available));
     }
@@ -41,8 +40,8 @@ public sealed class GenerateStudyCourseDraftCommandHandler(IEducationCourseAiGen
     {
         var input = NormalizeInput(command.Request.Input);
         if (!generator.IsConfigured) throw new AppException("AI text generation is not configured. Save the content or add meanings manually.", 503);
-        var missing = input.Units.SelectMany(x => x.Entries).Count(x => string.IsNullOrWhiteSpace(x.Meaning));
-        var count = Math.Clamp(missing + input.Units.Sum(x => Math.Max(1, Math.Min(8, x.Entries.Count))), 1, 100);
+        var count = GenerateStudyCourseDraftCommandHandler.EstimateItems(input);
+        if (count == 0) throw new ValidationAppException("All entries already have meanings. Preview your practice directly.");
         var json = JsonSerializer.Serialize(input, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
         var wrapped = await CreditGeneration.RunAsync(credits, command.UserId, command.Request.RequestId, "education-course-text",
@@ -58,6 +57,12 @@ public sealed class GenerateStudyCourseDraftCommandHandler(IEducationCourseAiGen
         // The credit service owns generation ID; result lookup fills the ID from its reservation below.
         var job = await credits.GenerationForRequestAsync(command.UserId, command.Request.RequestId, ct);
         return ApiResponse<StudyCourseGenerationResult>.Ok(wrapped with { GenerationId = job?.Id ?? "", Charged = job?.Charged ?? 0 });
+    }
+
+    internal static int EstimateItems(EducationCourseAiInput input)
+    {
+        var missing = input.Units.SelectMany(x => x.Entries).Count(x => string.IsNullOrWhiteSpace(x.Meaning));
+        return input.WordPracticeOnly ? missing : Math.Clamp(missing + input.Units.Sum(x => Math.Max(1, Math.Min(8, x.Entries.Count))), 1, 100);
     }
 
     internal static EducationCourseAiInput NormalizeInput(EducationCourseAiInput input)
@@ -90,6 +95,7 @@ public sealed class GenerateStudyCourseDraftCommandHandler(IEducationCourseAiGen
                 string.IsNullOrWhiteSpace(entry.Meaning) && !string.IsNullOrWhiteSpace(x.Meaning) && x.Meaning!.Length <= 500)
             .Select(x => x with { NeedsReview = x.NeedsReview || MeaningNeedsReview(input.MeaningLanguageCode, entries[x.EntryId], x.Meaning!) })
             .GroupBy(x => x.EntryId, StringComparer.Ordinal).Select(x => x.First()).ToArray();
+        if (input.WordPracticeOnly) return new(suggestions, [], output.FailedBatchCount);
         var suggestedMeanings = suggestions.ToDictionary(x => x.EntryId, x => x.Meaning, StringComparer.Ordinal);
         var questions = new List<EducationCourseAiQuestion>();
         foreach (var question in output.Questions ?? [])

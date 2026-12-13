@@ -28,8 +28,10 @@ function messageForImportError(code: string, fallback: string, t: ReturnType<typ
   return importReasonTranslations[code] ? t(importReasonTranslations[code]) : fallback;
 }
 
-export function StudyItemEditor({ courseId, objective, isPublic }: { courseId: string; objective: EducationObjectiveDto; isPublic: boolean }) {
-  const { t } = useEducationText();
+export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = false }: { courseId: string; objective: EducationObjectiveDto; isPublic: boolean; wordCourse?: boolean }) {
+  const { t, language } = useEducationText();
+  const zh = language === 'zh-Hans';
+  const addLabel = wordCourse ? (zh ? '添加词条' : 'Add word') : t('addItem');
   const { message, modal } = App.useApp();
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -139,18 +141,18 @@ export function StudyItemEditor({ courseId, objective, isPublic }: { courseId: s
   const headerActions = <Space wrap className="education-study-actions">
     <Button aria-label={t('import')} icon={<ImportOutlined />} onClick={() => { setImportOpen(true); setPreflight(null); }}>{t('import')}</Button>
     <Button aria-label={t('previewLearner')} icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>{t('previewLearner')}</Button>
-    <Button aria-label={t('addItem')} icon={<PlusOutlined />} type="primary" onClick={beginCreate}>{t('addItem')}</Button>
+    <Button aria-label={addLabel} icon={<PlusOutlined />} type="primary" onClick={beginCreate}>{addLabel}</Button>
   </Space>;
 
-  return <Card className="education-study-editor" title={`${t('studyContent')} · ${t(typeHint.label)}`} extra={<div className="education-study-card-actions">{headerActions}</div>}>
-    <Typography.Paragraph type="secondary">{t(typeHint.description)}{' · '}{t(typeHint.fit === 'ordinaryPractice' ? typeHint.fit : (selectedType === 'NumberDate' || selectedType === 'FormulaSymbols' ? 'suitablePeg' : selectedType === 'VerbatimText' || selectedType === 'LabelDiagram' ? 'suitablePalace' : typeHint.fit))}</Typography.Paragraph>
+  return <Card className="education-study-editor" title={wordCourse ? (zh ? '词表' : 'Word list') : `${t('studyContent')} · ${t(typeHint.label)}`} extra={<div className="education-study-card-actions">{headerActions}</div>}>
+    {!wordCourse && <Typography.Paragraph type="secondary">{t(typeHint.description)}{' · '}{t(typeHint.fit === 'ordinaryPractice' ? typeHint.fit : (selectedType === 'NumberDate' || selectedType === 'FormulaSymbols' ? 'suitablePeg' : selectedType === 'VerbatimText' || selectedType === 'LabelDiagram' ? 'suitablePalace' : typeHint.fit))}</Typography.Paragraph>}
     <Form layout="vertical" className="education-study-metadata">
       <Space wrap align="start" className="education-study-metadata-fields">
-        <Form.Item label={t('memoryType')}><Select aria-label={t('memoryType')} value={selectedType} onChange={changeType} options={contentTypes.map(value => ({ value, label: t(typeText[value].label) }))} /></Form.Item>
+        <Form.Item hidden={wordCourse && selectedType === 'LanguageItem'} label={t('memoryType')}><Select aria-label={t('memoryType')} value={selectedType} onChange={changeType} options={contentTypes.filter(value => !wordCourse || value === 'LanguageItem' || value === selectedType).map(value => ({ value, label: t(typeText[value].label) }))} /></Form.Item>
         <Form.Item label={t('languageCode')}><Select aria-label={t('languageCode')} value={objective.languageCode ?? undefined} allowClear onChange={value => updateMetadata('languageCode', value ?? null)} options={[{ value: 'zh-Hans', label: t('langZhHans') }, { value: 'en', label: t('langEn') }, { value: 'zh-Hant', label: t('langZhHant') }, { value: 'ms', label: t('langMs') }]} /></Form.Item>
-        <Form.Item label={t('grade')}><Select aria-label={t('grade')} value={objective.gradeCode ?? undefined} allowClear showSearch onChange={value => updateMetadata('gradeCode', value ?? null)} options={[...Array.from({ length: 6 }, (_, i) => `MY-P${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `MY-F${i + 1}`), 'MY-UEC-J1', 'MY-UEC-S1'].map(value => ({ value, label: value }))} /></Form.Item>
-        <Form.Item label={t('curriculum')}><Select aria-label={t('curriculum')} value={objective.curriculumCode ?? undefined} allowClear showSearch onChange={value => updateMetadata('curriculumCode', value ?? null)} options={['KSSR', 'KSSM', 'IGCSE', 'UEC'].map(value => ({ value, label: value }))} /></Form.Item>
-        <Form.Item label={t('subject')}><Select aria-label={t('subject')} value={objective.subjectCode ?? undefined} allowClear showSearch onChange={value => updateMetadata('subjectCode', value ?? null)} options={[
+        <Form.Item hidden={wordCourse} label={t('grade')}><Select aria-label={t('grade')} value={objective.gradeCode ?? undefined} allowClear showSearch onChange={value => updateMetadata('gradeCode', value ?? null)} options={[...Array.from({ length: 6 }, (_, i) => `MY-P${i + 1}`), ...Array.from({ length: 5 }, (_, i) => `MY-F${i + 1}`), 'MY-UEC-J1', 'MY-UEC-S1'].map(value => ({ value, label: value }))} /></Form.Item>
+        <Form.Item hidden={wordCourse} label={t('curriculum')}><Select aria-label={t('curriculum')} value={objective.curriculumCode ?? undefined} allowClear showSearch onChange={value => updateMetadata('curriculumCode', value ?? null)} options={['KSSR', 'KSSM', 'IGCSE', 'UEC'].map(value => ({ value, label: value }))} /></Form.Item>
+        <Form.Item hidden={wordCourse} label={t('subject')}><Select aria-label={t('subject')} value={objective.subjectCode ?? undefined} allowClear showSearch onChange={value => updateMetadata('subjectCode', value ?? null)} options={[
           ['Chinese', 'subjectChinese'], ['English', 'subjectEnglish'], ['Science', 'subjectScience'], ['Mathematics', 'subjectMathematics'], ['Bahasa Melayu', 'subjectMalay'], ['History', 'subjectHistory'],
         ].map(([value, key]) => ({ value, label: t(key as Parameters<typeof t>[0]) }))} /></Form.Item>
         <Form.Item label={t('contentOrigin')}><Select aria-label={t('contentOrigin')} value={objective.contentOrigin ?? 'Original'} onChange={value => updateMetadata('contentOrigin', value)} options={[
@@ -160,7 +162,7 @@ export function StudyItemEditor({ courseId, objective, isPublic }: { courseId: s
       </Space>
     </Form>
     <Space wrap style={{ marginBottom: 12 }}>
-      <Tag>{t('contentOrigin')}: {t(objective.contentOrigin === 'Imported' ? 'imported' : objective.contentOrigin === 'PublicDomainConfirmed' ? 'publicDomain' : 'original')}</Tag>
+      {!wordCourse && <Tag>{t('contentOrigin')}: {t(objective.contentOrigin === 'Imported' ? 'imported' : objective.contentOrigin === 'PublicDomainConfirmed' ? 'publicDomain' : 'original')}</Tag>}
       <Tag color={objective.reviewStatus === 'TeacherReviewed' ? 'green' : 'gold'}>{t('review')}: {t(objective.reviewStatus === 'TeacherReviewed' ? 'teacherReviewed' : 'unreviewed')}</Tag>
       <Typography.Text type="secondary">{t('publishedHelp')}</Typography.Text>
     </Space>
@@ -225,8 +227,8 @@ export function StudyItemEditor({ courseId, objective, isPublic }: { courseId: s
     const itemBeingEdited = editing === 'new' ? null : ordered.find(item => item.id === editing);
     return <Form className="education-study-item-form" form={form} layout="vertical" onFinish={handleSave} onSubmitCapture={event => { if (composingRef.current) { event.preventDefault(); event.stopPropagation(); } }} validateTrigger={isComposing ? [] : 'onBlur'}>
       <Space wrap align="start" className="education-study-item-fields">
-        <Form.Item name="primary" label={t('primary')} rules={[{ required: true, message: t('requiredPrimary') }, codePointRule(500)]}>
-          <Input aria-label={t('primary')} placeholder={maxPrimary} showCount={{ formatter: ({ value }) => t('chars', { count: unicodeCodePointLength(value), max: 500 }) }} {...compositionProps} />
+        <Form.Item name="primary" label={t('primary')} rules={[{ required: true, message: t('requiredPrimary') }, wordCourse ? { max: 120, message: t('overLimit') } : codePointRule(500)]}>
+          <Input aria-label={t('primary')} placeholder={maxPrimary} showCount={{ formatter: ({ value }) => t('chars', { count: wordCourse ? value.length : unicodeCodePointLength(value), max: wordCourse ? 120 : 500 }) }} {...compositionProps} />
         </Form.Item>
         <Form.Item name="secondary" label={t('secondary')} rules={[codePointRule(500)]}>
           <Input aria-label={t('secondary')} placeholder={selectedType === 'VocabularyPair' || selectedType === 'LanguageItem' ? t('meaningPlaceholder') : t('secondary')} showCount={{ formatter: ({ value }) => t('chars', { count: unicodeCodePointLength(value), max: 500 }) }} {...compositionProps} />
@@ -237,13 +239,13 @@ export function StudyItemEditor({ courseId, objective, isPublic }: { courseId: s
         <Form.Item name="extra" label={t('extra')} rules={[codePointRule(300)]}><Input aria-label={t('extra')} placeholder={t('extraPlaceholder')} showCount={{ formatter: ({ value }) => t('chars', { count: unicodeCodePointLength(value), max: 300 }) }} {...compositionProps} /></Form.Item>
       </Space>
       <Form.Item name="hint" label={t('hint')} rules={[codePointRule(200)]}><Input aria-label={t('hint')} placeholder={t('hintPlaceholder')} showCount={{ formatter: ({ value }) => t('chars', { count: unicodeCodePointLength(value), max: 200 }) }} {...compositionProps} /></Form.Item>
-      <EducationStudyIllustrationFields />
+      {wordCourse ? <Form.Item name="mediaRef" hidden><Input /></Form.Item> : <EducationStudyIllustrationFields />}
       <Space><Button type="primary" htmlType="submit" loading={data.create.isPending || data.update.isPending} disabled={isComposing}>{t('save')}</Button><Button onClick={resetForm}>{t('cancel')}</Button>{itemBeingEdited && <Tag>{t(itemBeingEdited.status === 'Draft' ? 'draft' : 'published')}</Tag>}</Space>
     </Form>;
   }
 }
 
-export function EducationObjectiveStudyEditor({ courseId, objective, isPublic }: { courseId: string; objective: EducationObjectiveDto; isPublic: boolean }) {
-  return <StudyItemEditor key={objective.id} courseId={courseId} objective={objective} isPublic={isPublic} />;
+export function EducationObjectiveStudyEditor({ courseId, objective, isPublic, wordCourse = false }: { courseId: string; objective: EducationObjectiveDto; isPublic: boolean; wordCourse?: boolean }) {
+  return <StudyItemEditor key={objective.id} courseId={courseId} objective={objective} isPublic={isPublic} wordCourse={wordCourse} />;
 }
 

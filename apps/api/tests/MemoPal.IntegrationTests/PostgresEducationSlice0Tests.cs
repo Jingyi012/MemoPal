@@ -1,6 +1,7 @@
 using MemoPal.Infrastructure.Persistence;
 using MemoPal.Application.Features.Education.MemoryBridge;
 using MemoPal.Application.Features.Education.StudyItems;
+using MemoPal.Application.Features.MemorySets.Queries;
 using MemoPal.Domain.Education;
 using MemoPal.Domain.Entities;
 using MemoPal.Infrastructure.Education;
@@ -15,6 +16,52 @@ namespace MemoPal.IntegrationTests;
 public sealed class PostgresEducationSlice0Tests
 {
     private const string BeforeSlice0Migration = "20261018173404_AddLeaderboardCreditRewards";
+
+    [PostgresEducationFact]
+    public async Task Room_summaries_count_all_owned_items_on_Postgres()
+    {
+        var adminConnectionString = Environment.GetEnvironmentVariable("MEMOPAL_CREDIT_TEST_CONNECTION")!;
+        var databaseName = "memopal_room_summary_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(adminConnectionString);
+        await admin.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", admin))
+            await create.ExecuteNonQueryAsync();
+        try
+        {
+            var connectionString = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = databaseName }.ConnectionString;
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options;
+            await using var db = new AppDbContext(options);
+            await db.Database.MigrateAsync();
+            db.Users.AddRange(new User { Id = "owner", Email = "owner@example.test", DisplayName = "Owner", PasswordHash = "test" },
+                new User { Id = "other", Email = "other@example.test", DisplayName = "Other", PasswordHash = "test" });
+            db.PalaceScenes.Add(new PalaceScene { Id = "room", Name = "Room", ImageUrl = "/test.webp", IsTemplate = true });
+            for (var i = 0; i < 55; i++)
+                db.MemorySets.Add(new MemorySet { UserId = "owner", Title = $"Memory {i}", TechniqueKey = MemoryTechniqueKeys.Palace,
+                    Status = i == 0 ? MemorySetStatuses.Ready : MemorySetStatuses.Draft,
+                    TechniquePlan = new TechniquePlan { TechniqueKey = MemoryTechniqueKeys.Palace, PalaceSceneId = "room" },
+                    Items = [new MemoryItem { Position = 1, Answer = "word" }, new MemoryItem { Position = 2, Answer = "deleted", IsDeleted = true }] });
+            db.MemorySets.Add(new MemorySet { UserId = "other", Title = "Private", TechniqueKey = MemoryTechniqueKeys.Palace,
+                TechniquePlan = new TechniquePlan { TechniqueKey = MemoryTechniqueKeys.Palace, PalaceSceneId = "room" } });
+            db.MemorySets.Add(new MemorySet { UserId = "owner", Title = "Archived", TechniqueKey = MemoryTechniqueKeys.Palace, Status = MemorySetStatuses.Archived,
+                TechniquePlan = new TechniquePlan { TechniqueKey = MemoryTechniqueKeys.Palace, PalaceSceneId = "room" } });
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var result = await new GetPalaceRoomSummariesQueryHandler(db).Handle(new GetPalaceRoomSummariesQuery("owner"), default);
+            var summary = Assert.Single(result.Data!);
+            Assert.Equal("room", summary.SceneId);
+            Assert.Equal(55, summary.MemoryCount);
+            Assert.Equal(55, summary.WordCount);
+            Assert.StartsWith("Memory ", summary.LatestTitle);
+            var readyOnly = await new GetPalaceRoomSummariesQueryHandler(db).Handle(new GetPalaceRoomSummariesQuery("owner", IncludeDrafts: false), default);
+            Assert.Equal("Memory 0", Assert.Single(readyOnly.Data!).LatestTitle);
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP DATABASE \"{databaseName}\" WITH (FORCE)", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
 
     [PostgresEducationFact]
     public async Task Study_item_writes_work_with_Npgsql_retry_strategy()

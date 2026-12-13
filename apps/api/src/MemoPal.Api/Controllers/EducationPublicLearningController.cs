@@ -83,6 +83,11 @@ public sealed class EducationPublicLearningController(ISender sender) : ApiContr
     public async Task<IActionResult> GetPracticeHistory(CancellationToken ct) =>
         Ok(await Sender.Send(new GetEducationPublicPracticeHistoryQuery(GetUserIdOrThrow()), ct));
 
+    [HttpGet("vocabulary")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> GetVocabulary(CancellationToken ct, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 30) =>
+        Ok(await Sender.Send(new GetEducationPublicVocabularyQuery(GetUserIdOrThrow(), pageNumber, pageSize), ct));
+
     [HttpDelete("practice-history")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> ClearPracticeHistory(CancellationToken ct) =>

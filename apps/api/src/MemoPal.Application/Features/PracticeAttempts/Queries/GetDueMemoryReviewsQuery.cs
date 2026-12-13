@@ -47,9 +47,11 @@ public sealed class GetDueMemoryReviewsQueryHandler
                 schedule.CreatedAt,
                 schedule.UpdatedAt,
                 schedule.CreatedBy,
-                schedule.UpdatedBy))
+                schedule.UpdatedBy,
+                memorySet.TechniquePlan != null && !memorySet.TechniquePlan.IsDeleted ? memorySet.TechniquePlan.PalaceSceneId : null,
+                memorySet.Status))
             .ToListAsync(cancellationToken);
 
-        return ApiResponse<IReadOnlyList<DueMemoryReviewDto>>.Ok(items);
+        return ApiResponse<IReadOnlyList<DueMemoryReviewDto>>.Ok(await ReviewCourseLinks.AttachAsync(_db, request.UserId, items, cancellationToken));
     }
 }

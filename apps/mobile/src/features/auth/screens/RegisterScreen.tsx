@@ -1,3 +1,4 @@
+import { mobileImages } from '@/core/appImages';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appTextStyles, fontFamilies } from '@/theme/designSystem';
 import { AuthLayout } from '../components/AuthLayout';
@@ -233,7 +234,7 @@ export default function Register() {
             disabled={isSubmitting}
             className="mb-2 w-full flex-row items-center justify-center gap-3 rounded-2xl border-2 border-line bg-surface px-6 py-4">
             <Image
-              source={require('../../../../assets/images/google-icon.png')}
+              source={mobileImages.google}
               style={{ width: 18, height: 18 }}
               contentFit="contain"
             />

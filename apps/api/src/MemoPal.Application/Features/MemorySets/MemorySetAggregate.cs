@@ -185,7 +185,7 @@ internal static class MemorySetAggregate
         }
     }
 
-    public static MemorySet Create(string userId, MemorySetUpsertRequest request)
+    public static MemorySet Create(string userId, MemorySetUpsertRequest request, string? stableId = null)
     {
         Validate(request);
 
@@ -195,6 +195,7 @@ internal static class MemorySetAggregate
             MemoryFolderId = request.MemoryFolderId,
             Version = 1
         };
+        if (stableId is not null) entity.Id = stableId;
 
         ApplyScalarValues(entity, request);
         ApplyItemsAndPlan(entity, request);
@@ -508,7 +509,7 @@ internal static class MemorySetAggregate
     private static void ApplyItemValues(MemoryItem item, MemoryItemInput input)
     {
         item.Position = input.Position;
-        item.Prompt = string.IsNullOrWhiteSpace(input.Prompt) ? input.Answer.Trim() : input.Prompt.Trim();
+        item.Prompt = MemoryItem.ResolvePrompt(input.Prompt, input.Answer);
         item.Answer = input.Answer.Trim();
         item.Hint = string.IsNullOrWhiteSpace(input.Hint) ? null : input.Hint.Trim();
         item.PronunciationAudioUrl = string.IsNullOrWhiteSpace(input.PronunciationAudioUrl)

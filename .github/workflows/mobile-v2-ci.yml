@@ -1,0 +1,59 @@
+name: MemoPal V2 CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile-v2/**"
+      - "shared/assets/**"
+      - "shared/auth/**"
+      - "deploy/compare-journey-publication*"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-v2-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile-v2/**"
+      - "shared/assets/**"
+      - "shared/auth/**"
+      - "deploy/compare-journey-publication*"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-v2-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-v2-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check and bundle MemoPal V2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the V2 workspace
+        run: npm run check:mobile-v2
+
+      - name: Check packaged Journey content mapping
+        run: npm run test:deploy
+
+      - name: Bundle Web, Android and iOS
+        working-directory: apps/mobile-v2
+        run: npx expo export --platform all --output-dir "$RUNNER_TEMP/memopal-v2-export"
