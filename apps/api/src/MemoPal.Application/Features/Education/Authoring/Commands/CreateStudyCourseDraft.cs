@@ -1,3 +1,4 @@
+using MemoPal.Application.Common.Settings;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -126,6 +127,16 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
         }
         if (existing is not null && request.StartLearning && await db.EducationCourses.AnyAsync(x => x.Id == courseId && x.IsPublic, ct))
             throw new ConflictAppException("This content is already public. Change the name to create a private copy.");
+        // Reopening an existing course must not require buying its features again.
+        var uploadedCover = cover?.StartsWith("/content/course-cover/", StringComparison.Ordinal) == true;
+        var multiple = existing is null && sourceUnits.Count > 1;
+        var photos = existing is null && sourceEntries.Any(x => !string.IsNullOrWhiteSpace(x.ImagePath));
+        if (multiple || photos || uploadedCover)
+        {
+            var changedCover = uploadedCover && (existing is null || !await db.EducationCourses.AnyAsync(
+                x => x.Id == courseId && x.UserId == command.UserId && x.CoverImagePath == cover, ct));
+            (await CourseAccess.ForUserAsync(db, command.UserId, ct)).Check(multiple, photos, changedCover);
+        }
         if (existing is not null)
         {
             if (cover is not null)

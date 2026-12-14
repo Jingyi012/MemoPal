@@ -348,6 +348,7 @@ public static class SystemSettingExtensions
                     MemoryLearnedXp: ClampReward(parsed.MemoryLearnedXp ?? defaults.MemoryLearnedXp),
                     DueReviewXp: ClampReward(parsed.DueReviewXp ?? defaults.DueReviewXp),
                     ExtraPracticeXp: ClampReward(parsed.ExtraPracticeXp ?? defaults.ExtraPracticeXp),
+                    PerfectRecallBonus: ClampReward(parsed.PerfectRecallBonus ?? 0),
                     ExtraPracticeDailyLimit: Math.Clamp(
                         parsed.ExtraPracticeDailyLimit ?? defaults.ExtraPracticeDailyLimit,
                         0,
@@ -501,7 +502,8 @@ public sealed record XpAwardConfig(
     int MemoryLearnedXp,
     int DueReviewXp,
     int ExtraPracticeXp,
-    int ExtraPracticeDailyLimit)
+    int ExtraPracticeDailyLimit,
+    int PerfectRecallBonus = 0)
 {
     public static XpAwardConfig Default { get; } = new(20, 10, 5, 1);
 }
@@ -516,6 +518,7 @@ internal sealed class XpAwardConfigPayload
     public int? MemoryLearnedXp { get; init; }
     public int? DueReviewXp { get; init; }
     public int? ExtraPracticeXp { get; init; }
+    public int? PerfectRecallBonus { get; init; }
     public int? ExtraPracticeDailyLimit { get; init; }
 }
 

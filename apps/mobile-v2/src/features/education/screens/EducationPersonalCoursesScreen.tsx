@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import {appIconSizes, appRadii, appSpacing} from '@/theme/designSystem';
@@ -12,7 +13,7 @@ import { CompanionActor } from '@/features/profile/companion/CompanionActor';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { CommonHeader } from '@/components/CommonHeader';
 import { LearningIconButton } from '../components/LearningIconButton';
-import { LearningButton, LearningSkeleton, useLearningStyles } from '../components/LearningUi';
+import { LearningButton, useLearningStyles } from '../components/LearningUi';
 import { useEducationCopy } from '../i18n';
 import { LearningChoiceMenu } from '../components/LearningChoiceMenu';
 import { LearningWorkspaceActions } from '../components/LearningWorkspaceActions';
@@ -40,7 +41,7 @@ export default function EducationPersonalCoursesScreen({ initialFilter = 'all', 
   const items = studyLibraryItems(personal.data ?? [], saved.data ?? []);
   const filtered = filterStudyLibrary(items, filter, search);
   const drafts = (personal.data ?? []).filter(item => !item.readyToLearn).length;
-  const loading = filter === 'saved' ? saved.isLoading : filter === 'all' ? personal.isLoading || saved.isLoading : personal.isLoading;
+  const sources = filter === 'saved' ? [saved] : filter === 'all' ? [personal, saved] : [personal];
   const filteredView = !!search.trim() || filter !== 'all';
   const create = () => { Keyboard.dismiss(); router.push('/education/create-course' as Href); };
   const askRemove = (item: StudyLibraryItem) => { Keyboard.dismiss(); remove.reset(); setPendingRemoval(item); };
@@ -86,8 +87,7 @@ export default function EducationPersonalCoursesScreen({ initialFilter = 'all', 
           <LearningIconButton icon={grid ? 'list-outline' : 'grid-outline'} label={grid ? copy.myCoursesListView : copy.myCoursesGridView} variant="plain"
             onPress={() => { Keyboard.dismiss(); setViewMode(grid ? 'list' : 'grid'); }} />
         </View>
-        {([{ query: personal, label: copy.myCoursesCreatedErrorSource }, { query: saved, label: copy.myCoursesSavedErrorSource }]).map(({ query, label }) => query.isError ?
-          <View key={label} style={s.card}><Text accessibilityRole="alert" style={s.small}>{copy.myCoursesRefreshError(label)}</Text><LearningButton secondary label={copy.myCoursesRetry} onPress={() => void query.refetch()} /></View> : null)}
+        <QueryNotice sources={sources} />
       </View>}
       ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
       renderItem={({ item }) => <View style={{ width: grid ? Math.max(1, (listWidth - 44) / 2) : '100%' }}>
@@ -99,8 +99,7 @@ export default function EducationPersonalCoursesScreen({ initialFilter = 'all', 
           router.push((item.source === 'saved' ? `/community/education/${item.course.id}` : item.course.readyToLearn ? `/education/my-courses/${item.course.id}` : `/education/create-course?draftId=${item.course.id}`) as Href);
         }} />
       </View>}
-      ListFooterComponent={loading && filtered.length ? <LearningSkeleton /> : null}
-      ListEmptyComponent={loading ? <LearningSkeleton /> : personal.isError || saved.isError ? null : <View style={s.state}>
+      ListEmptyComponent={sources.some(item => !item.data || item.isError) ? null : <View style={s.state}>
         <View style={s.stateIcon}><Ionicons name={filteredView ? 'search-outline' : 'library-outline'} size={30} color={theme.violetDeep} /></View>
         <Text style={s.sectionTitle}>{search.trim() ? copy.myCoursesNoMatch : filter === 'saved' ? copy.myCoursesSavedEmpty : filter === 'draft' ? copy.myCoursesDraftsEmpty : copy.myCoursesFirstEmpty}</Text>
         <Text style={[s.small, { textAlign: 'center' }]}>{filter === 'saved' && !search.trim() ? copy.myCoursesSavedHint : copy.myCoursesShelfHint}</Text>

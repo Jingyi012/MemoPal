@@ -1,6 +1,7 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -27,7 +28,8 @@ export default function MemoAccountScreen() {
   const back = () => router.canGoBack() ? router.back() : router.replace('/profile-settings');
 
   return <MemoPage title={t('accountTitle')} eyebrow={t('accountEyebrow')} onBack={back}>
-    {account.isLoading && !account.user ? <MemoStatus loading message={t('accountLoading')} /> : <>
+    <QueryNotice sources={[account.query]} loading={t('accountLoading')} />
+    <>
       <View style={styles.identity}>
         <MemoProfileAvatar name={user.displayName} photo={profilePhoto(user)} />
         <View style={styles.copy}>
@@ -49,7 +51,7 @@ export default function MemoAccountScreen() {
         tone={theme.berryTint}
         onPress={() => setConfirmSignOut(true)}
       />
-    </>}
+    </>
     <ConfirmModal
       visible={confirmSignOut}
       destructive
@@ -64,7 +66,7 @@ export default function MemoAccountScreen() {
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  identity: { minHeight: 96, flexDirection: 'row', alignItems: 'center', gap: appSpacing.comfortable, backgroundColor: theme.paper, borderRadius: appRadii.r21, padding: appSpacing.lg },
+  identity: { borderColor: theme.line, borderWidth: 1, minHeight: 110, flexDirection: 'row', alignItems: 'center', gap: appSpacing.comfortable, backgroundColor: theme.mintTint, borderRadius: appRadii.r21, padding: appSpacing.lg },
   copy: { flex: 1, gap: appSpacing.xs },
   name: { ...appTextStyles.sectionTitle, color: theme.ink },
   email: { ...appTextStyles.figmaBody, color: theme.inkSoft },

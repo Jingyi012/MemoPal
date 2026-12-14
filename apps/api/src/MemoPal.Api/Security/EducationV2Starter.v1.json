@@ -537,6 +537,555 @@
           ]
         }
       ]
+    },
+    {
+      "id": "nature-trip",
+      "title": "An Outdoor Adventure",
+      "subjectId": "english",
+      "language": "en",
+      "description": "Pack for a hike, spot wildlife and camp under the stars.",
+      "units": [
+        {
+          "id": "part-1",
+          "title": "Pack your bag",
+          "lessons": [
+            {
+              "id": "u1-l1",
+              "title": "Trail essentials",
+              "words": [
+                {
+                  "id": "w1-1-1",
+                  "name": "water",
+                  "meaning": "Drinking liquid for the hike"
+                },
+                {
+                  "id": "w1-1-2",
+                  "name": "map",
+                  "meaning": "A drawing that shows the route"
+                },
+                {
+                  "id": "w1-1-3",
+                  "name": "bag",
+                  "meaning": "A container you carry on your back"
+                },
+                {
+                  "id": "w1-1-4",
+                  "name": "hat",
+                  "meaning": "A covering for your head"
+                }
+              ]
+            },
+            {
+              "id": "u1-l2",
+              "title": "Ready to walk",
+              "words": [
+                {
+                  "id": "w1-2-1",
+                  "name": "boots",
+                  "meaning": "Strong shoes for rough ground"
+                },
+                {
+                  "id": "w1-2-2",
+                  "name": "jacket",
+                  "meaning": "A short coat"
+                },
+                {
+                  "id": "w1-2-3",
+                  "name": "bottle",
+                  "meaning": "A container for a drink"
+                },
+                {
+                  "id": "w1-2-4",
+                  "name": "rope",
+                  "meaning": "A strong thick cord"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "part-2",
+          "title": "The forest trail",
+          "lessons": [
+            {
+              "id": "u2-l1",
+              "title": "Follow the path",
+              "words": [
+                {
+                  "id": "w2-1-1",
+                  "name": "tree",
+                  "meaning": "A tall plant with a trunk"
+                },
+                {
+                  "id": "w2-1-2",
+                  "name": "leaf",
+                  "meaning": "A flat green part of a plant"
+                },
+                {
+                  "id": "w2-1-3",
+                  "name": "flower",
+                  "meaning": "The colourful bloom of a plant"
+                },
+                {
+                  "id": "w2-1-4",
+                  "name": "bridge",
+                  "meaning": "A crossing over water"
+                }
+              ]
+            },
+            {
+              "id": "u2-l2",
+              "title": "By the river",
+              "words": [
+                {
+                  "id": "w2-2-1",
+                  "name": "fish",
+                  "meaning": "An animal that swims with fins"
+                },
+                {
+                  "id": "w2-2-2",
+                  "name": "frog",
+                  "meaning": "A small animal that jumps and croaks"
+                },
+                {
+                  "id": "w2-2-3",
+                  "name": "bird",
+                  "meaning": "An animal with feathers"
+                },
+                {
+                  "id": "w2-2-4",
+                  "name": "duck",
+                  "meaning": "A swimming bird with a wide beak"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "part-3",
+          "title": "A night outside",
+          "lessons": [
+            {
+              "id": "u3-l1",
+              "title": "Make camp",
+              "words": [
+                {
+                  "id": "w3-1-1",
+                  "name": "moon",
+                  "meaning": "The natural satellite of Earth"
+                },
+                {
+                  "id": "w3-1-2",
+                  "name": "tent",
+                  "meaning": "A shelter made of fabric"
+                },
+                {
+                  "id": "w3-1-3",
+                  "name": "torch",
+                  "meaning": "A portable electric light"
+                },
+                {
+                  "id": "w3-1-4",
+                  "name": "blanket",
+                  "meaning": "A warm cover for sleeping"
+                }
+              ]
+            },
+            {
+              "id": "u3-l2",
+              "title": "Watch the sky",
+              "words": [
+                {
+                  "id": "w3-2-1",
+                  "name": "star",
+                  "meaning": "A point of light in the night sky"
+                },
+                {
+                  "id": "w3-2-2",
+                  "name": "cloud",
+                  "meaning": "A floating mass of tiny water drops"
+                },
+                {
+                  "id": "w3-2-3",
+                  "name": "rain",
+                  "meaning": "Water falling from clouds"
+                },
+                {
+                  "id": "w3-2-4",
+                  "name": "sun",
+                  "meaning": "The star that lights our day"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home-zh",
+      "title": "我的一天",
+      "subjectId": "chinese",
+      "language": "zh-Hans",
+      "description": "从起床到放学回家，学习一天里看见和用到的东西。",
+      "units": [
+        {
+          "id": "part-1",
+          "title": "早安，家里",
+          "lessons": [
+            {
+              "id": "u1-l1",
+              "title": "我的卧室",
+              "words": [
+                {
+                  "id": "w1-1-1",
+                  "name": "床",
+                  "meaning": "bed"
+                },
+                {
+                  "id": "w1-1-2",
+                  "name": "窗户",
+                  "meaning": "window"
+                },
+                {
+                  "id": "w1-1-3",
+                  "name": "门",
+                  "meaning": "door"
+                },
+                {
+                  "id": "w1-1-4",
+                  "name": "灯",
+                  "meaning": "lamp"
+                }
+              ]
+            },
+            {
+              "id": "u1-l2",
+              "title": "早餐时间",
+              "words": [
+                {
+                  "id": "w1-2-1",
+                  "name": "鸡蛋",
+                  "meaning": "egg"
+                },
+                {
+                  "id": "w1-2-2",
+                  "name": "牛奶",
+                  "meaning": "milk"
+                },
+                {
+                  "id": "w1-2-3",
+                  "name": "面包",
+                  "meaning": "bread"
+                },
+                {
+                  "id": "w1-2-4",
+                  "name": "苹果",
+                  "meaning": "apple"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "part-2",
+          "title": "一起上学",
+          "lessons": [
+            {
+              "id": "u2-l1",
+              "title": "整理书包",
+              "words": [
+                {
+                  "id": "w2-1-1",
+                  "name": "书",
+                  "meaning": "book"
+                },
+                {
+                  "id": "w2-1-2",
+                  "name": "铅笔",
+                  "meaning": "pencil"
+                },
+                {
+                  "id": "w2-1-3",
+                  "name": "尺子",
+                  "meaning": "ruler"
+                },
+                {
+                  "id": "w2-1-4",
+                  "name": "橡皮",
+                  "meaning": "eraser"
+                }
+              ]
+            },
+            {
+              "id": "u2-l2",
+              "title": "走进教室",
+              "words": [
+                {
+                  "id": "w2-2-1",
+                  "name": "椅子",
+                  "meaning": "chair"
+                },
+                {
+                  "id": "w2-2-2",
+                  "name": "桌子",
+                  "meaning": "table"
+                },
+                {
+                  "id": "w2-2-3",
+                  "name": "黑板",
+                  "meaning": "blackboard"
+                },
+                {
+                  "id": "w2-2-4",
+                  "name": "老师",
+                  "meaning": "teacher"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "part-3",
+          "title": "放学以后",
+          "lessons": [
+            {
+              "id": "u3-l1",
+              "title": "公园散步",
+              "words": [
+                {
+                  "id": "w3-1-1",
+                  "name": "花",
+                  "meaning": "flower"
+                },
+                {
+                  "id": "w3-1-2",
+                  "name": "树",
+                  "meaning": "tree"
+                },
+                {
+                  "id": "w3-1-3",
+                  "name": "小鸟",
+                  "meaning": "bird"
+                },
+                {
+                  "id": "w3-1-4",
+                  "name": "太阳",
+                  "meaning": "sun"
+                }
+              ]
+            },
+            {
+              "id": "u3-l2",
+              "title": "回到家里",
+              "words": [
+                {
+                  "id": "w3-2-1",
+                  "name": "猫",
+                  "meaning": "cat"
+                },
+                {
+                  "id": "w3-2-2",
+                  "name": "狗",
+                  "meaning": "dog"
+                },
+                {
+                  "id": "w3-2-3",
+                  "name": "鱼",
+                  "meaning": "fish"
+                },
+                {
+                  "id": "w3-2-4",
+                  "name": "兔子",
+                  "meaning": "rabbit"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "market-ms",
+      "title": "Jom ke Pasar",
+      "subjectId": "malay",
+      "language": "ms",
+      "description": "Plan a market trip, pick fresh food and order a meal in Malay.",
+      "units": [
+        {
+          "id": "part-1",
+          "title": "Di pasar",
+          "lessons": [
+            {
+              "id": "u1-l1",
+              "title": "Buah-buahan",
+              "words": [
+                {
+                  "id": "w1-1-1",
+                  "name": "epal",
+                  "meaning": "apple"
+                },
+                {
+                  "id": "w1-1-2",
+                  "name": "pisang",
+                  "meaning": "banana"
+                },
+                {
+                  "id": "w1-1-3",
+                  "name": "oren",
+                  "meaning": "orange"
+                },
+                {
+                  "id": "w1-1-4",
+                  "name": "mangga",
+                  "meaning": "mango"
+                }
+              ]
+            },
+            {
+              "id": "u1-l2",
+              "title": "Sayur-sayuran",
+              "words": [
+                {
+                  "id": "w1-2-1",
+                  "name": "lobak merah",
+                  "meaning": "carrot"
+                },
+                {
+                  "id": "w1-2-2",
+                  "name": "tomato",
+                  "meaning": "tomato"
+                },
+                {
+                  "id": "w1-2-3",
+                  "name": "kubis",
+                  "meaning": "cabbage"
+                },
+                {
+                  "id": "w1-2-4",
+                  "name": "timun",
+                  "meaning": "cucumber"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "part-2",
+          "title": "Di gerai",
+          "lessons": [
+            {
+              "id": "u2-l1",
+              "title": "Pilih makanan",
+              "words": [
+                {
+                  "id": "w2-1-1",
+                  "name": "ikan",
+                  "meaning": "fish"
+                },
+                {
+                  "id": "w2-1-2",
+                  "name": "ayam",
+                  "meaning": "chicken"
+                },
+                {
+                  "id": "w2-1-3",
+                  "name": "telur",
+                  "meaning": "egg"
+                },
+                {
+                  "id": "w2-1-4",
+                  "name": "nasi",
+                  "meaning": "cooked rice"
+                }
+              ]
+            },
+            {
+              "id": "u2-l2",
+              "title": "Pilih minuman",
+              "words": [
+                {
+                  "id": "w2-2-1",
+                  "name": "air",
+                  "meaning": "water"
+                },
+                {
+                  "id": "w2-2-2",
+                  "name": "teh",
+                  "meaning": "tea"
+                },
+                {
+                  "id": "w2-2-3",
+                  "name": "kopi",
+                  "meaning": "coffee"
+                },
+                {
+                  "id": "w2-2-4",
+                  "name": "susu",
+                  "meaning": "milk"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "part-3",
+          "title": "Di rumah",
+          "lessons": [
+            {
+              "id": "u3-l1",
+              "title": "Sediakan meja",
+              "words": [
+                {
+                  "id": "w3-1-1",
+                  "name": "cawan",
+                  "meaning": "cup"
+                },
+                {
+                  "id": "w3-1-2",
+                  "name": "pinggan",
+                  "meaning": "plate"
+                },
+                {
+                  "id": "w3-1-3",
+                  "name": "sudu",
+                  "meaning": "spoon"
+                },
+                {
+                  "id": "w3-1-4",
+                  "name": "garpu",
+                  "meaning": "fork"
+                }
+              ]
+            },
+            {
+              "id": "u3-l2",
+              "title": "Waktu makan",
+              "words": [
+                {
+                  "id": "w3-2-1",
+                  "name": "roti",
+                  "meaning": "bread"
+                },
+                {
+                  "id": "w3-2-2",
+                  "name": "sup",
+                  "meaning": "soup"
+                },
+                {
+                  "id": "w3-2-3",
+                  "name": "mi",
+                  "meaning": "noodles"
+                },
+                {
+                  "id": "w3-2-4",
+                  "name": "kek",
+                  "meaning": "cake"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,10 +1,11 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoSectionHeading } from '@/components/ui/MemoSectionHeading';
 import { AppButton } from '@/components/ui/AppButton';
 import { ChevronRight } from '@/core/icons/lucide';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { roomWordPlacements } from '../utils/roomWordPlacements';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoPage } from '@/components/ui/MemoPage';
 import { Momo } from '@/components/ui/Momo';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -52,7 +53,7 @@ function MemoryAcademy() {
     rooms: roomIds.size, words: wordCount, wordLabel: t(wordCount === 1 ? 'singularWord' : 'pluralWords'),
   }) : undefined;
   const isDue = due.data?.some(item => item.memorySetId === recent.data?.id);
-  const status = due.isError ? t('reviewStatusUnavailable') : !due.data ? t('reviewStatusLoading') : isDue ? t('reviewDue') : t('recallReady');
+  const status = due.data ? (isDue ? t('reviewDue') : t('recallReady')) : null;
   return <MemoPage title={t('title')} eyebrow={t('eyebrow')}>
     <MemoHero colors={[theme.mintTint, theme.skyTint]} style={[styles.hero, stacked && styles.stacked]}><View style={styles.copy}>
       <Text style={styles.heroEyebrow}>{t('world')}</Text><Text style={styles.heroHeading}>{t('heroTitle')}</Text><Text style={styles.body}>{t('heroBody')}</Text>
@@ -61,8 +62,7 @@ function MemoryAcademy() {
       <SceneChoice scene="bedroom" stacked={stacked} title={t('myRooms')} detail={roomDetail} onPress={() => router.push('/education/memory-collection')} />
       <SceneChoice scene="castle" gold stacked={stacked} title={t('createRoom')} detail={t('createRoomDetail')} onPress={() => router.push('/palaces/create-room')} />
     </View>
-    {rooms.isError || summaries.isError ? <MemoStatus message={t('roomsError')} retry={() => { void rooms.refetch(); void summaries.refetch(); }} /> : null}
-    {due.isError ? <MemoStatus message={t('reviewStatusError')} retry={() => void due.refetch()} /> : null}
+    <QueryNotice sources={[rooms, summaries, due, ...(recentSummary ? [recent] : [])]} loading={t('loadingRooms')} />
     {recent.data ? <View style={styles.recent}>
       <MemoSectionHeading eyebrow={t('recent')} title={scene ? getPalaceSceneName(scene, language) : recent.data.title}
         subtitle={scene ? recent.data.title : undefined}
@@ -70,10 +70,9 @@ function MemoryAcademy() {
           accessibilityLabel={t('openMemory', { name: recent.data.title })} onPress={() => openRecent()} />} />
       {scene ? <View style={styles.showcase}><MemoRoomBoard scene={scene} compact onSelect={openRecent} markers={placements.map(({ locus }, index) => ({
         ...locus, name: getPalaceLocusName(locus, language), filled: true, wordNumber: index + 1,
-      }))} /><View pointerEvents="none" style={styles.caption}><Text style={styles.captionText}>{status}</Text></View></View>
+      }))} />{status && <View pointerEvents="none" style={styles.caption}><Text style={styles.captionText}>{status}</Text></View>}</View>
         : <Pressable accessibilityRole="button" onPress={() => openRecent()} style={styles.fallback}><Text style={styles.body}>{t(recent.data.items.length === 1 ? 'recentCountOne' : 'recentCountMany', { count: recent.data.items.length, title: recent.data.title })}</Text></Pressable>}
-    </View> : summaries.isLoading || recent.isLoading && !!recentSummary ? <MemoStatus loading message={t('loadingRooms')} /> : recent.isError ?
-      <MemoStatus message={t('roomsError')} retry={() => void recent.refetch()} /> : summaries.isSuccess ? <SceneChoice scene="classroom" gold stacked title={language === 'zh' ? '开始第一课' : 'Start a lesson'} detail={t('recentEmpty')} onPress={() => router.push('/discover')} /> : null}
+    </View> : !recentSummary && summaries.isSuccess ? <SceneChoice scene="classroom" gold stacked title={language === 'zh' ? '开始第一课' : 'Start a lesson'} detail={t('recentEmpty')} onPress={() => router.push('/discover')} /> : null}
   </MemoPage>;
 }
 

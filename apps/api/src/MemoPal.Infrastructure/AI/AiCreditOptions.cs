@@ -5,6 +5,10 @@ public sealed class AiCreditOptions
     public const string SectionName = "AiCredits";
     // Initial configurable metering units, not a published price or package promise.
     public int TextCost { get; set; } = 1;
+    public int? CourseWordCost { get; set; }
+    public bool CoursePremiumOnly { get; set; }
+    public bool AssociationPremiumOnly { get; set; }
+    public bool ImagePremiumOnly { get; set; }
     public int ImageCost { get; set; } = 10;
     public bool ImagesEnabled { get; set; }
     public bool PurchasesEnabled { get; set; }

@@ -82,6 +82,7 @@ export function usePrivacyPolicyConfig() {
   });
 
   return {
+    query,
     config: query.data ?? DEFAULT_PRIVACY_POLICY_CONFIG,
     isLoading: query.isLoading,
     isError: query.isError,

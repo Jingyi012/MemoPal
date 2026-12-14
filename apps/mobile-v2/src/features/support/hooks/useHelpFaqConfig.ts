@@ -31,6 +31,7 @@ export function useHelpFaqConfig() {
   );
 
   return {
+    query,
     config,
     isLoading: query.isLoading,
     isError: query.isError,

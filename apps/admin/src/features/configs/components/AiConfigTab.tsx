@@ -48,7 +48,12 @@ const sections = [
     endpoint: field("Image API endpoint"), apiKey: field("Image API key"),
   }},
   { key: "ai.credits", title: "Credits", defaults: creditDefaults, properties: {
-    textCost: integer("Credits per AI sentence", 10000),
+    coursePremiumOnly: { type: "boolean", title: "Course AI · Require Premium", default: false },
+    courseWordCost: { type: ["integer", "null"], minimum: 0, maximum: 10000, title: "Course AI · Credits per generated item",
+      description: "0 makes course enrichment free. Leave blank to inherit the text rate. An existing meaning needs no generation in word practice." },
+    associationPremiumOnly: { type: "boolean", title: "Manual AI associations · Require Premium", default: false },
+    textCost: integer("Credits per generated association", 10000),
+    imagePremiumOnly: { type: "boolean", title: "Metered image jobs · Require Premium", default: false },
     imageCost: integer("Credits per image", 10000),
     imagesEnabled: { type: "boolean", title: "Enable image generation" },
     purchasesEnabled: { type: "boolean", title: "Enable credit purchase UI" },
@@ -86,15 +91,23 @@ function SettingsForm({ section }: { section: typeof sections[number] }) {
   const { config, isLoading, error, saveConfig } = useConfigEditor({
     configKey: section.key, defaultValue: section.defaults,
   });
+  const submit = (values: Record<string, unknown>) => {
+    const next = { ...values };
+    // Ant's cleared number field is null. The API inherits the text rate by omission.
+    if (section.key === "ai.credits" && next.courseWordCost == null) delete next.courseWordCost;
+    return saveConfig(next);
+  };
   return <Space direction="vertical" style={{ width: "100%" }}>
     {error && <Alert type="error" message={error} />}
     {section.key === "ai.text" && <Alert type="info" showIcon
       message="Choose the provider, then set its model, endpoint and key."
       description="Gemini uses a base URL ending in /v1beta. Ollama uses its full /api/chat URL. OpenRouter uses https://openrouter.ai/api/v1/chat/completions, your OpenRouter API key, and an exact model ID from its catalog (provider/model). When switching provider, update all three fields. Template uses no external API. OpenRouter is supported for text generation only." />}
+    {section.key === "ai.credits" && <Alert type="info" showIcon message="Access and usage are independent"
+      description="Premium controls access. Credits are reserved before generation and charged for successful items. Automatic room hints, built-in art and uploaded photos use no credits. Image pricing applies to metered image jobs only." />}
     {section.key === "ai.credits" && <Alert type="warning" showIcon
       message="Purchase configuration does not process payments"
       description="These fields control the mobile catalog and price display. Keep purchase UI disabled until App Store / Google Play product IDs and server-side receipt verification are connected." />}
-    <ConfigEditorForm title={section.title} loading={isLoading} formData={section.key === "ai.text" ? normalizeTextSettings(config) : config} onSubmit={saveConfig}
+    <ConfigEditorForm title={section.title} loading={isLoading} formData={section.key === "ai.text" ? normalizeTextSettings(config) : config} onSubmit={submit}
       uiSchema={{ apiKey: { "ui:widget": "password" }, geminiApiKey: { "ui:widget": "password" } }}
       schema={{ type: "object", additionalProperties: false, properties: section.properties }} />
   </Space>;

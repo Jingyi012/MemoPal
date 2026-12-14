@@ -10,8 +10,9 @@ export function useLearningActivity() {
   // Read the latest device cursor instead of hydrating a second copy from the query snapshot.
   const key = ['learning-activity', 'device', userId] as const;
   const storageKey = `memopal:learning-activity:${userId}`;
-  const query = useQuery({ queryKey: key, queryFn: async () => parseLearningActivity(await AsyncStorage.getItem(storageKey)), enabled: !!userId, staleTime: Infinity });
+  const query = useQuery({ networkMode: 'always', queryKey: key, queryFn: async () => parseLearningActivity(await AsyncStorage.getItem(storageKey)), enabled: !!userId, staleTime: Infinity });
   const mutation = useMutation({
+    networkMode: 'always',
     mutationFn: async (item: Omit<LearningActivity, 'updatedAt'>) => {
       if (!userId) return;
       const operation = (queues.get(storageKey) ?? Promise.resolve()).catch(() => {}).then(async () => {

@@ -1,16 +1,16 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import { appIconSizes } from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { AppButton } from '@/components/ui/AppButton';
 import { CommonHeader } from '@/components/CommonHeader';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { usePremiumSubscriptionConfig } from '@/features/subscription/hooks/usePremiumSubscriptionConfig';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Check, Coins, LockKeyhole, RefreshCw, Sparkles } from '@/core/icons';
+import { ArrowRight, Check, Coins, LockKeyhole, Sparkles } from '@/core/icons';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useAiCredits } from '../hooks/useAiCredits';
 import { isValidCustomCreditAmount } from '../utils/aiCreditPurchase';
 import { useStyles } from '../styles/aiCreditPurchaseStyles';
@@ -73,12 +73,13 @@ export default function AiCreditPurchaseScreen() {
 
   return (
     <View style={styles.page}>
-      <CommonHeader title={t('aiPurchaseTitle')} showAiCredits={false} />
+      <CommonHeader variant="hero" title={t('aiPurchaseTitle')} showAiCredits={false} />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} />}>
+        <QueryNotice sources={[balance, premium.query]} error={t('aiPurchaseLoadError')} />
         <LinearGradient
           colors={[theme.night, theme.nightDeep]}
           start={[0, 0]}
@@ -90,13 +91,7 @@ export default function AiCreditPurchaseScreen() {
               <Coins size={25} color={theme.sun} strokeWidth={2.5} />
             </View>
             <View style={styles.balancePill}>
-              {balance.isPending ? (
-                <ActivityIndicator size="small" color={theme.sun} />
-              ) : (
-                <Text style={styles.balancePillText}>
-                  {balance.data?.available ?? 0} {t('aiPurchaseAvailable')}
-                </Text>
-              )}
+              <Text style={styles.balancePillText}>{balance.data?.available ?? '—'} {t('aiPurchaseAvailable')}</Text>
             </View>
           </View>
           <Text style={styles.heroTitle}>
@@ -236,9 +231,6 @@ export default function AiCreditPurchaseScreen() {
           </AnimatedPressable>
         </View>
 
-        {balance.isError ? (
-          <AppButton icon={RefreshCw} label={t('aiPurchaseLoadError')} onPress={() => void balance.refetch()} size="regular" style={styles.retryButton} variant="secondary" />
-        ) : null}
         <Text style={styles.footnote}>
           {t('aiPurchaseFootnote')}
         </Text>

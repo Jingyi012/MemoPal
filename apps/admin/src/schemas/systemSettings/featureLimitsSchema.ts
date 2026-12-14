@@ -4,6 +4,9 @@ export interface FeatureLimitsTier {
 }
 
 export interface FeatureLimits {
+  multiLessonPremiumOnly?: boolean;
+  wordPhotosPremiumOnly?: boolean;
+  customCoverPremiumOnly?: boolean;
   customPalaces: FeatureLimitsTier;
   customLessonsPerPalace: FeatureLimitsTier;
   customLocationsPerPalace: FeatureLimitsTier;
@@ -15,6 +18,9 @@ export const FEATURE_LIMITS_SCHEMA = {
   title: "Feature Limits Configuration",
   description: "Configure feature limits for free and premium users",
   properties: {
+    multiLessonPremiumOnly: { type: "boolean", title: "Premium only · Create a course with multiple lessons", default: false },
+    wordPhotosPremiumOnly: { type: "boolean", title: "Premium only · Attach photos to vocabulary", default: false },
+    customCoverPremiumOnly: { type: "boolean", title: "Premium only · Upload a course cover", default: false },
     customPalaces: {
       type: "object",
       title: "Custom Palaces",

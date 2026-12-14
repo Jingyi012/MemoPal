@@ -1,3 +1,4 @@
+using MemoPal.Application.Common.Settings;
 using System.Text.RegularExpressions;
 using MediatR;
 using MemoPal.Application.Common;
@@ -16,7 +17,10 @@ public sealed class UpdateCourseCoverHandler(IAppDbContext db)
     public async Task<ApiResponse<bool>> Handle(UpdateCourseCoverCommand command, CancellationToken ct)
     {
         var course = await AuthoringValidation.OwnedCourse(db, command.UserId, command.CourseId, ct, command.IsAdmin);
-        course.CoverImagePath = CourseCover.Normalize(command.Request.CoverImagePath);
+        var cover = CourseCover.Normalize(command.Request.CoverImagePath);
+        if (!command.IsAdmin && cover != course.CoverImagePath && cover?.StartsWith("/content/course-cover/", StringComparison.Ordinal) == true)
+            (await CourseAccess.ForUserAsync(db, command.UserId, ct)).Check(false, false, true);
+        course.CoverImagePath = cover;
         await db.SaveChangesAsync(ct);
         return ApiResponse<bool>.Ok(true);
     }

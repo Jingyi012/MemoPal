@@ -26,10 +26,13 @@ public sealed class EstimateStudyCourseGenerationHandler(IAiCredits credits, IEd
     {
         var input = GenerateStudyCourseDraftCommandHandler.NormalizeInput(query.Input);
         var balance = await credits.BalanceAsync(query.UserId, ct);
+        if (balance.CourseAiLocked)
+            return ApiResponse<StudyCourseGenerationEstimate>.Ok(new(false, "Course AI requires Premium. You can still enter meanings manually.", 0, 0, balance.Available));
+        var unitCost = balance.CourseWordCost ?? balance.TextCost;
         var count = GenerateStudyCourseDraftCommandHandler.EstimateItems(input);
         return ApiResponse<StudyCourseGenerationEstimate>.Ok(new(generator.IsConfigured && count > 0,
             generator.IsConfigured ? null : "AI text generation is not configured. You can still save the content and prepare questions from meanings you provide.",
-            generator.IsConfigured ? balance.TextCost : 0, generator.IsConfigured ? count * balance.TextCost : 0, balance.Available));
+            generator.IsConfigured ? unitCost : 0, generator.IsConfigured ? count * unitCost : 0, balance.Available));
     }
 }
 

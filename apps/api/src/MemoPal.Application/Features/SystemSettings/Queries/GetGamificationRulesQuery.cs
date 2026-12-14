@@ -29,6 +29,6 @@ public sealed class GetGamificationRulesQueryHandler
             xp.DueReviewXp,
             xp.ExtraPracticeXp,
             xp.ExtraPracticeDailyLimit,
-            xpPerLevel));
+            xpPerLevel, xp.PerfectRecallBonus));
     }
 }

@@ -50,6 +50,8 @@ export function recommendFirstCourse(courses: readonly EducationPublicCourseSumm
   ));
   const featured = (items: readonly EducationPublicCourseSummary[]) => items.find(item => item.id === featuredStarterCourseId)
     ?? items.find(item => item.isMemoPalStarter) ?? items[0];
-  const course = featured(matches) ?? featured(courses);
+  const sameLanguage = preferences && preferences.language !== 'all' && !matches.length
+    ? courses.filter(item => item.languageCode === preferences.language) : [];
+  const course = featured(matches) ?? featured(sameLanguage) ?? featured(courses);
   return { course, isFallback: !!course && matches.length === 0 };
 }

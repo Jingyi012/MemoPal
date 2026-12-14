@@ -1,4 +1,4 @@
-import { AppImage } from '@/components/AppImage';
+import { PreviewImage } from '@/components/ui/PreviewImage';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -56,12 +56,11 @@ export function MemoRoomBoard({
         compact && styles.compactBoard,
         { aspectRatio: palaceSceneAspectRatio(scene.id) },
       ]}>
-      {hasImage ? <AppImage
+      {hasImage ? <PreviewImage
         key={attemptKey}
         imageSource={scene.imageSource}
         imageUrl={scene.imageUrl}
         style={StyleSheet.absoluteFillObject}
-        placeholder={null}
         accessible={false}
         onError={() => setFailedSource(attemptKey)}
         onLoad={() => setFailedSource(current => current === attemptKey ? undefined : current)}

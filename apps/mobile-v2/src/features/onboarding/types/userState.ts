@@ -18,6 +18,7 @@ export interface UserState {
     dailyMemoryGoal?: 1 | 3 | 5;
     theme: AppTheme;
     language: AppLanguage;
+    autoPlayWords: boolean;
     soundEnabled: boolean;
     reduceMotion: boolean;
     hapticsEnabled: boolean;
@@ -52,6 +53,7 @@ export const defaultUserState: UserState = {
     reviewTime: '09:00',
     theme: 'light',
     language: 'system',
+    autoPlayWords: false,
     soundEnabled: true,
     reduceMotion: false,
     hapticsEnabled: true,

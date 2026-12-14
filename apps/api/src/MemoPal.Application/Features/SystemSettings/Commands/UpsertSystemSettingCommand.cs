@@ -46,6 +46,11 @@ public sealed class UpsertSystemSettingCommandHandler
         {
             normalizedValue = NormalizeLevelConfigValue(normalizedValue);
         }
+        else if (key == SystemSettingKeys.FeatureLimits)
+        {
+            try { CourseAccess.Parse(normalizedValue); }
+            catch (JsonException) { return ApiResponse<SystemSettingDto>.Fail("Course access rules must be boolean values."); }
+        }
         else if (string.Equals(key, SystemSettingKeys.XpConfigs, StringComparison.Ordinal))
         {
             normalizedValue = NormalizeXpConfigValue(normalizedValue);
@@ -243,6 +248,7 @@ public sealed class UpsertSystemSettingCommandHandler
             var defaults = XpAwardConfig.Default;
             return JsonSerializer.Serialize(new
             {
+                perfectRecallBonus = ClampReward(ToInt(root?["perfectRecallBonus"], 0)),
                 memoryLearnedXp = ClampReward(ToInt(root?["memoryLearnedXp"], defaults.MemoryLearnedXp)),
                 dueReviewXp = ClampReward(ToInt(root?["dueReviewXp"], defaults.DueReviewXp)),
                 extraPracticeXp = ClampReward(ToInt(root?["extraPracticeXp"], defaults.ExtraPracticeXp)),
@@ -263,6 +269,7 @@ public sealed class UpsertSystemSettingCommandHandler
         var defaults = XpAwardConfig.Default;
         return JsonSerializer.Serialize(new
         {
+            perfectRecallBonus = defaults.PerfectRecallBonus,
             memoryLearnedXp = defaults.MemoryLearnedXp,
             dueReviewXp = defaults.DueReviewXp,
             extraPracticeXp = defaults.ExtraPracticeXp,

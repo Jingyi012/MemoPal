@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as Input } from '@/components/ui/AppTextInput';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -33,6 +34,7 @@ function ImportMemory({ userId }: { userId: string }) {
   const router = useRouter();
   const { memorySetId } = useLocalSearchParams<{ memorySetId?: string }>();
   const client = useQueryClient();
+  const connected = useOnline();
   const memories = useInfiniteMemorySets();
   const requestedMemory = useMemorySet(memorySetId ?? '');
   const { updateMemorySet } = useMemorySetMutations();
@@ -72,8 +74,7 @@ function ImportMemory({ userId }: { userId: string }) {
     if (router.canGoBack()) router.back(); else router.replace('/education/word-lists');
   };
   return <MemoPage title={zh ? '导入原有记忆' : 'Import existing memories'} eyebrow={zh ? '我的词表' : 'MY WORD LISTS'} onBack={back}>
-    {memorySetId && requestedMemory.isLoading && !selected ? <MemoStatus loading message={zh ? '正在加载…' : 'Loading…'} /> :
-      memorySetId && requestedMemory.isError && !selected ? <MemoStatus message={zh ? '无法加载记忆。' : 'Could not load this memory.'} retry={() => void requestedMemory.refetch()} /> : selected ? <>
+    {memorySetId && !selected ? <QueryNotice sources={[requestedMemory]} /> : selected ? <>
       <Text accessibilityRole="header" style={styles.heading}>{selected.title}</Text>
       {needsRepair ? <>
         <Text style={styles.body}>{zh ? '补充缺失的词语后即可加入课程。原有房间、关联和复习记录会保留。' : 'Add the missing words to use this memory in a course. Your room, associations and review records are kept.'}</Text>
@@ -85,7 +86,7 @@ function ImportMemory({ userId }: { userId: string }) {
           accessibilityLabel={zh ? '词语，每行一个' : 'Words, one per line'} placeholder={zh ? '每行输入一个词语' : 'Enter one word per line'} style={[styles.input, styles.multiline]} />}
         {repairInvalid ? <MemoStatus message={zh ? '请填写所有词语（每条最多 500 字符，共最多 100 条），并检查记忆中的房间关联。' : 'Fill in every word (up to 500 characters each and 100 total) and check the saved room associations.'} /> : null}
         {updateMemorySet.isError ? <MemoStatus message={zh ? '无法保存，请重新打开记忆后重试。' : 'Could not save. Reopen the memory and try again.'} /> : null}
-        <MemoButton label={zh ? '保存并继续' : 'Save and continue'} disabled={updateMemorySet.isPending} onPress={() => {
+        <MemoButton label={zh ? '保存并继续' : 'Save and continue'} disabled={!connected || updateMemorySet.isPending} onPress={() => {
           const request = repairMemoryRequest(selected, answers, newWords);
           if (!request) { setRepairInvalid(true); return; }
           updateMemorySet.mutate({ memorySetId: selected.id, request });
@@ -93,7 +94,7 @@ function ImportMemory({ userId }: { userId: string }) {
       </> : <>
       <Text style={styles.body}>{zh ? '选择内容的语言，以便课程播放正确的发音。原有房间和复习记录会保留。' : 'Choose the content language so the course can use the right pronunciation. Your original room and review records are kept.'}</Text>
       {([['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu']] as const).map(([code, label]) =>
-        <MemoButton key={code} secondary label={label} disabled={importCourse.isPending} onPress={() => importCourse.mutate(code)} />)}
+        <MemoButton key={code} secondary label={label} disabled={!connected || importCourse.isPending} onPress={() => importCourse.mutate(code)} />)}
       {importCourse.isPending ? <MemoStatus loading message={zh ? '正在导入…' : 'Importing…'} /> : null}
       {importCourse.isError ? <MemoStatus message={zh ? '无法导入，请检查内容后重试。' : 'Could not import this memory. Check its content and try again.'} /> : null}
       </>}
@@ -103,11 +104,11 @@ function ImportMemory({ userId }: { userId: string }) {
       {batchLanguage ? <>
         <Text style={styles.body}>{zh ? `为选中的 ${selectedIds.length} 条记忆选择相同的内容语言。` : `Choose the shared content language for ${selectedIds.length} selected memories.`}</Text>
         {([['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu']] as const).map(([code, label]) =>
-          <MemoButton key={code} secondary label={label} disabled={batch.isPending} onPress={() => batch.mutate(code)} />)}
+          <MemoButton key={code} secondary label={label} disabled={!connected || batch.isPending} onPress={() => batch.mutate(code)} />)}
         {batch.isPending ? <MemoStatus loading message={zh ? '正在导入…' : 'Importing…'} /> : null}
       </> : <>
-      {memories.isPending ? <MemoStatus loading message={zh ? '正在加载…' : 'Loading…'} /> : memories.isError ?
-        <MemoStatus message={zh ? '无法加载记忆。' : 'Could not load memories.'} retry={() => void memories.refetch()} /> :
+      <QueryNotice sources={[memories]} />
+      {memories.data &&
         <View style={styles.list}>{memories.data.pages.flatMap(page => page.items).filter(memory => !memory.courseLink).map(memory => {
           const incomplete = !memory.items.length || memory.items.some(item => !item.answer?.trim());
           if (incomplete) return <Pressable key={memory.id} accessibilityRole="button" style={styles.selectRow}

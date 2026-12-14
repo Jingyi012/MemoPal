@@ -1,9 +1,9 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import { appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import CustomBottomSheetModal from '@/components/CustomBottomSheetModal';
 import { memopalThemes } from '@/theme/memopalTheme';
-import { typography } from '@/theme/typography';
+import { Check } from '@/core/icons/lucide';
 import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useColorScheme } from 'nativewind';
 import { forwardRef } from 'react';
@@ -44,7 +44,7 @@ const PreferenceSheetContent = forwardRef<BottomSheetModal, PreferenceSelectionS
     const { colorScheme } = useColorScheme();
     const activeTheme = memopalThemes[colorScheme ?? 'light'];
 
-    return <CustomBottomSheetModal ref={ref} snapPoints={['58%']} enableDynamicSizing={false}>
+    return <CustomBottomSheetModal ref={ref} snapPoints={['64%', '88%']} enableDynamicSizing={false}>
       <BottomSheetScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: activeTheme.ink }]}>{title}</Text>
         <Text style={[styles.description, { color: activeTheme.inkSoft }]}>{description}</Text>
@@ -58,7 +58,7 @@ const PreferenceSheetContent = forwardRef<BottomSheetModal, PreferenceSelectionS
                 accessibilityState={{ checked: selected }}
                 key={option.key}
                 onPress={() => void onSelect(option.key)}
-                style={[styles.option, { borderColor: activeTheme.line, backgroundColor: activeTheme.paper }, selected && { borderColor: activeTheme.violet, backgroundColor: activeTheme.violetTint }]}>
+                style={[styles.option, { borderColor: activeTheme.line, backgroundColor: activeTheme.paper }, selected && { borderColor: activeTheme.violetDeep, backgroundColor: activeTheme.mintTint }]}>
                 <View
                   style={[
                     styles.icon,
@@ -71,7 +71,7 @@ const PreferenceSheetContent = forwardRef<BottomSheetModal, PreferenceSelectionS
                   <Text style={[styles.optionBody, { color: activeTheme.inkSoft }]}>{option.description}</Text>
                 </View>
                 <View style={[styles.radio, { borderColor: activeTheme.line }, selected && { borderColor: activeTheme.violetDeep, backgroundColor: activeTheme.violetDeep }]}>
-                  {selected ? <Text style={[styles.check, { color: activeTheme.paper }]}>✓</Text> : null}
+                  {selected ? <Check size={appIconSizes.medium} color={activeTheme.onAccent} /> : null}
                 </View>
               </AnimatedPressable>
             );
@@ -88,15 +88,14 @@ PreferenceSelectionSheet.displayName = 'PreferenceSelectionSheet';
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: appSpacing.xl, paddingTop: appSpacing.sm, paddingBottom: appSpacing.xxlPlus },
-  title: { fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize },
-  description: { fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, marginTop: appSpacing.xs },
+  title: appTextStyles.sectionTitle,
+  description: { ...appTextStyles.figmaCaption, marginTop: appSpacing.xs },
   options: { gap: appSpacing.compact, marginTop: appSpacing.lgMedium },
   option: { minHeight: 72, borderRadius: appRadii.card, borderWidth: 2, padding: appSpacing.md, flexDirection: 'row', alignItems: 'center', gap: appSpacing.mdTight },
   icon: { width: 44, height: 44, borderRadius: appRadii.control, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: appArtworkSizes.small },
   copy: { flex: 1, minWidth: 0 },
-  optionTitle: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  optionBody: { fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, marginTop: appSpacing.micro },
+  optionTitle: appTextStyles.figmaLabel,
+  optionBody: { ...appTextStyles.figmaCaption, marginTop: appSpacing.micro },
   radio: { width: 23, height: 23, borderRadius: appRadii.control, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  check: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
 });

@@ -17,7 +17,7 @@ public static class AiSettings
             ? new[] { "provider", "apiKey", "endpoint", "model", "geminiApiKey", "geminiEndpoint", "geminiModel", "ollamaEndpoint", "ollamaModel", "openRouterEndpoint", "openRouterModel", "openRouterApiKey" }
             : key == Images ? new[] { "provider", "apiKey", "endpoint", "model" } : [];
         var numbers = key == Text ? new[] { "batchSize", "maxConcurrentRequests", "timeoutSeconds", "maxOutputTokens" }
-            : key == Credits ? new[] { "textCost", "imageCost", "customMinCredits", "customMaxCredits", "customStep" } : [];
+            : key == Credits ? new[] { "textCost", "courseWordCost", "imageCost", "customMinCredits", "customMaxCredits", "customStep" } : [];
         foreach (var field in root.EnumerateObject())
         {
             if (strings.Contains(field.Name))
@@ -39,11 +39,11 @@ public static class AiSettings
             else if (numbers.Contains(field.Name))
             {
                 var max = field.Name == "maxOutputTokens" ? 32768 : field.Name == "batchSize" ? 20 : field.Name == "maxConcurrentRequests" ? 10 : field.Name == "timeoutSeconds" ? 120 : field.Name.StartsWith("custom", StringComparison.Ordinal) ? 1_000_000 : 10000;
-                var min = field.Name == "maxOutputTokens" ? 128 : field.Name == "timeoutSeconds" ? 5 : 1;
+                var min = field.Name == "courseWordCost" ? 0 : field.Name == "maxOutputTokens" ? 128 : field.Name == "timeoutSeconds" ? 5 : 1;
                 if (!field.Value.TryGetInt32(out var value) || value < min || value > max)
                     throw new ArgumentException("AI costs and request limits are out of range.");
             }
-            else if (key == Credits && field.Name is "imagesEnabled" or "purchasesEnabled" or "customPurchaseEnabled" && field.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) { }
+            else if (key == Credits && field.Name is "coursePremiumOnly" or "associationPremiumOnly" or "imagePremiumOnly" or "imagesEnabled" or "purchasesEnabled" or "customPurchaseEnabled" && field.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) { }
             else if (key == Credits && field.Name is "currencyCode" or "currencySymbol")
             {
                 if (field.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(field.Value.GetString()) || field.Value.GetString()!.Length > 8)

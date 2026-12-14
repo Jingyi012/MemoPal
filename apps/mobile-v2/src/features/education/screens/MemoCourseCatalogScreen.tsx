@@ -1,3 +1,5 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { useEducationLearningPreferences } from '../hooks/useEducationLearningPreferences';
 import { CourseCover } from '../components/CourseCover';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
@@ -37,6 +39,8 @@ export default function MemoCourseCatalogScreen() {
 }
 
 function CourseCatalog() {
+  const { user } = useAuth();
+  const { query: preferences } = useEducationLearningPreferences(user?.id ?? '');
   const { t } = useTranslation('courseCatalog');
   const { styles: appearance } = useCourseCatalogStyles();
   const { styles, theme, text } = appearance;
@@ -48,7 +52,7 @@ function CourseCatalog() {
   const term = useDebouncedValue(search.trim(), 300);
   const courses = useEducationPublicCourses(term);
   const filtered = courses.data?.filter((course) => isCurrentLearningCourse(course.id) && inCategory(course, category)) ?? [];
-  const featured = recommendFirstCourse(filtered, null).course;
+  const featured = recommendFirstCourse(filtered, preferences.data ?? null).course;
   const open = (courseId: string) => router.push({ pathname: '/community/education/[courseId]', params: { courseId } });
 
   return <MemoPage title={t('title')} eyebrow={t('eyebrow')} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}>
@@ -61,7 +65,8 @@ function CourseCatalog() {
         <Text style={category === item ? text.selectedChip : text.caption}>{t(categoryTranslationKeys[item])}</Text>
       </Pressable>)}
     </ScrollView>
-    {courses.isLoading ? <MemoStatus loading message={t('loading')} /> : courses.isError ? <MemoStatus message={t('loadError')} retry={() => void courses.refetch()} /> : !featured ? <MemoStatus message={t('noResults')} /> : <>
+    <QueryNotice sources={[courses]} loading={t('loading')} error={t('loadError')} />
+    {!courses.data ? null : !featured ? <MemoStatus message={t('noResults')} /> : <>
       <FeaturedCourse course={featured} onPress={() => open(featured.id)} />
       <View style={[styles.grid, stacked && styles.stackedGrid]}>
         {filtered.filter((course) => course.id !== featured.id).map((course) => (

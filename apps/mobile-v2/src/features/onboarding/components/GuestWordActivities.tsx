@@ -7,15 +7,14 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { Momo } from '@/components/ui/Momo';
 import { LearningReadAloud } from '@/features/education/components/LearningReadAloud';
 import { vocabularyArtwork } from '@/features/education/components/MemoVocabularyArt';
-import { educationReadAloud } from '@/features/education/services/educationReadAloud.service';
-import type { ReadingVoiceState } from '@/features/education/utils/educationReadAloud';
+import { useLearningVoice } from '@/features/education/hooks/useLearningVoice';
 import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { ArrowLeft, Volume2 } from '@/core/icons/lucide';
 import { AppButton } from '@/components/ui/AppButton';
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import type { Activity, Word } from '../types/guestStarter.types';
 import { guestActivityOptions } from '../utils/guestStarter';
 import type { AppTextInputRef } from '@/components/ui/AppTextInput';
@@ -75,7 +74,7 @@ export function GuestDiscovery({ word, language, index, total, onBack, onNext }:
           <Text accessibilityRole="header" style={styles.title}>{word.name}</Text>
           <Text style={styles.body}>{word.meaning}</Text>
         </View>
-        <LearningReadAloud text={word.name} language={language} memo />
+        <LearningReadAloud text={word.name} language={language} autoPlay memo />
       </View>
     </View>
     <Text style={styles.exploreHint}>
@@ -84,26 +83,12 @@ export function GuestDiscovery({ word, language, index, total, onBack, onNext }:
   </GuestStarterFrame>;
 }
 
-function ListenOrb({ word, language }: { word: Word; language: string }) {
+function ListenOrb({ word, language, autoPlay }: { autoPlay: boolean; word: Word; language: string }) {
   const { theme, styles } = useStyles();
   const { t } = useTranslation('onboarding');
-  const cancel = useRef<(() => void) | undefined>(undefined);
-  const [state, setState] = useState<ReadingVoiceState>('idle');
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', value => {
-      if (value === 'active') return;
-      cancel.current?.();
-      setState('idle');
-    });
-    return () => { subscription.remove(); cancel.current?.(); };
-  }, []);
-  const active = state === 'loading' || state === 'speaking';
+  const { state, playing: active, play } = useLearningVoice(word.name, language, autoPlay);
   return <View style={styles.orbGroup}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t('guestPlayWord')} accessibilityState={{ busy: state === 'loading' }} onPress={() => {
-      cancel.current?.();
-      if (active) { setState('idle'); return; }
-      cancel.current = educationReadAloud.play(word.name, language, setState);
-    }} style={[styles.orb, active && { backgroundColor: theme.sunTint }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('guestPlayWord')} accessibilityState={{ busy: state === 'loading' }} onPress={play} style={[styles.orb, active && { backgroundColor: theme.sunTint }]}>
       {[12, 24, 36, 18].map(height => <View key={height} style={[styles.wave, { height, opacity: active ? 1 : 0.4 }]} />)}
       <Momo size={88} />
       {[18, 36, 24, 12].map(height => <View key={height} style={[styles.wave, { height, opacity: active ? 1 : 0.4 }]} />)}
@@ -125,6 +110,11 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const { styles } = useStyles();
   const { t, language: interfaceLanguage } = useTranslation('onboarding');
   const [listening, setListening] = useState(false);
+  const [hasRecorded, setHasRecorded] = useState(false);
+  const onListening = useCallback((value: boolean) => {
+    setListening(value);
+    if (value) setHasRecorded(true);
+  }, []);
   const [heard, setHeard] = useState('');
   const [selected, setSelected] = useState<string>();
   const [retries, setRetries] = useState(0);
@@ -232,13 +222,13 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
         {skipWriting}</>
       : listen ? <MemoButton secondary label={t('guestSkipListening')} onPress={onNext} /> : null}>
     <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
-    {listen ? <ListenOrb word={word} language={language} /> : <View style={styles.gameArt}>
+    {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={styles.gameArt}>
       <GuestWordArt word={word} language={language} size={134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && word.meaning !== word.name ? <Text style={styles.body}>{word.meaning}</Text> : null}
-      {listening ? <View style={styles.listenSpace} /> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} prominent /> : null}
+      {listening ? <View style={styles.listenSpace} /> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
     </View>}
-    {speak && feedback === undefined ? <GuestSpeakingPractice word={word.name} language={language} onListening={setListening}
+    {speak && feedback === undefined ? <GuestSpeakingPractice word={word.name} language={language} onListening={onListening}
       onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
     {spell ? <>
       <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} accessibilityRole="button"

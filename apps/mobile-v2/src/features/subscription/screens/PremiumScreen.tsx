@@ -1,10 +1,11 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
 import { AppButton } from '@/components/ui/AppButton';
 import { BaseCard } from '@/components/BaseCard';
-import LoadingView from '@/components/LoadingView';
+import { MemoPage } from '@/components/ui/MemoPage';
 import { memopalThemes } from '@/theme/memopalTheme';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
@@ -23,7 +24,6 @@ import { AiCreditCoinButton } from '@/features/ai-credits/components/AiCreditBal
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useUserState } from '@/contexts/UserStateContext';
 import { billingApi } from '@/features/subscription/api/billing';
-import { getApiErrorMessage } from '@/core/api/apiClient';
 import { PremiumMemberView } from '@/features/subscription/components/PremiumMemberView';
 
 // Billing endpoints expose entitlement admin/simulation operations, not store receipt verification.
@@ -36,15 +36,13 @@ const PremiumScreen: React.FC = () => {
   const activeTheme = memopalThemes[colorScheme ?? 'light'];
   const theme = activeTheme;
   const { styles } = useStyles();
-  const { user, isLoading: isUserLoading, refetch: refetchUser } = useCurrentUser();
+  const connected = useOnline();
+  const { user, query: account, refetch: refetchUser } = useCurrentUser();
   const {
     config,
-    isLoading: isPremiumConfigLoading,
-    isError: isPremiumConfigError,
-    error: premiumConfigError,
+    query: settings,
     refetch: refetchPremiumConfig,
   } = usePremiumSubscriptionConfig();
-  const premiumConfigErrorMessage = getApiErrorMessage(premiumConfigError, t('premiumLoadFailed'));
   const { userState, updateState } = useUserState();
   const insets = useSafeAreaInsets();
   const termsRef = useRef<BottomSheetModal>(null);
@@ -95,12 +93,13 @@ const PremiumScreen: React.FC = () => {
     await refetchUser();
   }, [refetchUser, updateState]);
 
-  if (isPremiumConfigLoading || isUserLoading) {
-    return <LoadingView />;
+  const notice = <QueryNotice sources={settings.data === undefined ? [settings] : [account, settings]} error={t('premiumLoadFailed')} />;
+  if (!user || settings.data === undefined) {
+    return <MemoPage title={t('upgrade')} onBack={() => router.back()}>{notice}</MemoPage>;
   }
 
   if (user?.isPremium) {
-    return <PremiumMemberView theme={activeTheme}
+    return <PremiumMemberView theme={activeTheme} notice={notice}
       config={config}
       subscription={userState.subscription} isRefreshing={isRefreshing}
       onRefresh={onRefresh} onCancel={cancelSubscription} onClose={() => router.back()} />;
@@ -129,7 +128,7 @@ const PremiumScreen: React.FC = () => {
           </View>
           <Text style={styles.unavailableTitle}>{t('premiumUnavailable')}</Text>
           <Text style={styles.unavailableBody}>
-            {isPremiumConfigError ? premiumConfigErrorMessage : t('premiumNoPlansConfigured')}
+            {t('premiumNoPlansConfigured')}
           </Text>
           <AppButton label={t('tryAgain')} onPress={() => void refetchPremiumConfig()} size="regular" style={styles.retryButton} variant="secondary" />
         </View>
@@ -138,7 +137,7 @@ const PremiumScreen: React.FC = () => {
   }
 
   const canStartSubscription =
-    config.subscribeButton.enabled && STORE_SUBSCRIPTION_CHECKOUT_CONNECTED;
+    connected && config.subscribeButton.enabled && STORE_SUBSCRIPTION_CHECKOUT_CONNECTED;
   const subscriptionAvailabilityHint = STORE_SUBSCRIPTION_CHECKOUT_CONNECTED
     ? config.subscribeButton.pendingMessage
     : t('storeCheckoutUnavailable');
@@ -150,13 +149,7 @@ const PremiumScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}>
-        {isPremiumConfigError ? (
-          <View style={[styles.errorBanner, { borderColor: activeTheme.berryLine, backgroundColor: activeTheme.berryTint }]}>
-            <Text style={styles.errorTitle}>{t('refreshUnavailable')}</Text>
-            <Text style={styles.errorBody}>{premiumConfigErrorMessage}</Text>
-          </View>
-        ) : null}
-
+        {notice}
         <LinearGradient
           colors={[theme.night, theme.nightDeep]}
           start={[0, 0]}

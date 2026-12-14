@@ -1,6 +1,7 @@
 export const en = { home: {
       dashboardWelcomeBackEyebrow: 'TODAY', dashboardOpenCourse: 'View course',
       dashboardWelcomeBack: 'Welcome back!',
+      dashboardNextLevel: 'Level {level} · {xp} XP to level up',
       dashboardXpEncouragement: 'Great start to your journey',
       dashboardLevelProgress: 'Level progress',
       dashboardContinueLearning: 'CONTINUE LEARNING',
@@ -160,6 +161,7 @@ export const en = { home: {
 export const zh = { home: {
       dashboardWelcomeBackEyebrow: '今天', dashboardOpenCourse: '查看课程',
       dashboardWelcomeBack: '欢迎回来！',
+      dashboardNextLevel: '等级 {level} · 再得 {xp} XP 升级',
       dashboardXpEncouragement: '你的学习之旅开了个好头',
       dashboardLevelProgress: '等级进度',
       dashboardContinueLearning: '继续学习',

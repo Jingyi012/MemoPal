@@ -17,7 +17,10 @@ public sealed record FeatureLimitsDto(
     int CustomPalaces,
     int CustomLessonsPerPalace,
     int CustomLocationsPerPalace,
-    int CustomWordsPerLesson
+    int CustomWordsPerLesson,
+    bool MultiLessonLocked = false,
+    bool WordPhotosLocked = false,
+    bool CustomCoverLocked = false
 );
 
 public sealed record ManagedUserDto(

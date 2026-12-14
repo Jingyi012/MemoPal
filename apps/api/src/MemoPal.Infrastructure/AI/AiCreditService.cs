@@ -1,3 +1,4 @@
+using MemoPal.Application.Common.Settings;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -70,7 +71,8 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
         return new AiCreditBalance(grants.Sum(x => x.Remaining), subscription,
             grants.Where(x => x.Source != "subscription").Sum(x => x.Remaining),
             grants.Min(x => x.ExpiresAt), TextCost(), options.Value.ImageCost, ImagesEnabled(),
-            options.Value.PurchasesEnabled, imageOptions.Value.IsConfigured, purchaseConfig);
+            options.Value.PurchasesEnabled, imageOptions.Value.IsConfigured, purchaseConfig,
+            CostFor("education-course-text"), await PremiumRequiredAsync(userId, "education-course-text", ct));
     }
 
     public Task ReconcileAsync(string userId, CancellationToken ct) => LockedAsync(userId, async () =>
@@ -120,7 +122,9 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             }
             if (kind == "number-peg-image" && !ImagesEnabled())
                 throw new AppException("Image generation is not configured yet.", 503);
-            var unitCost = kind == "number-peg-image" ? options.Value.ImageCost : TextCost();
+            if (await PremiumRequiredAsync(userId, kind, ct))
+                throw new AppException("This AI feature requires Premium.", 403);
+            var unitCost = CostFor(kind);
             var amount = checked(count * unitCost);
             if (maxCredits.HasValue && amount > maxCredits.Value)
                 throw new ConflictAppException("AI credit pricing changed. Review the current price before generating.");
@@ -256,6 +260,25 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
 
     private void Entry(string userId, string reference, string kind, int amount) => db.AiCreditEntries.Add(new AiCreditEntry
         { Id = Guid.NewGuid().ToString("N"), UserId = userId, Reference = reference, Kind = kind, Amount = amount });
+
+    private int CostFor(string kind) => kind switch
+    {
+        "number-peg-image" => options.Value.ImageCost,
+        "education-course-text" when textOptions.Value.IsConfigured => options.Value.CourseWordCost ?? TextCost(),
+        _ => TextCost()
+    };
+
+    private async Task<bool> PremiumRequiredAsync(string userId, string kind, CancellationToken ct)
+    {
+        var required = kind switch
+        {
+            "education-course-text" => options.Value.CoursePremiumOnly,
+            "palace-text" or "number-peg-text" => options.Value.AssociationPremiumOnly,
+            "number-peg-image" => options.Value.ImagePremiumOnly,
+            _ => false
+        };
+        return required && !await CourseAccess.HasSubscriptionAsync(db, userId, ct);
+    }
 
     private int TextCost() => textOptions.Value.IsConfigured
         ? options.Value.TextCost : 0;

@@ -1,8 +1,8 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appTextStyles, fontFamilies} from '@/theme/designSystem';
 import { CommonHeader } from '@/components/CommonHeader';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import LoadingView from '@/components/LoadingView';
 import { NotificationListItem } from '@/features/notifications/components/NotificationListItem';
 import { NotificationType } from '@/enums/notificationType';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -32,7 +32,9 @@ const NotificationScreen = () => {
   const { theme, styles } = useStyles();
   const router = useRouter();
   const { language, t } = useTranslation('notifications');
-  const { data: notifications = [], isLoading, refetch, isRefetching } = useNotifications();
+  const inbox = useNotifications();
+  const connected = useOnline();
+  const { data: notifications = [], refetch, isRefetching } = inbox;
   const { markAsRead, dismiss, restore, markAllAsRead } = useNotificationMutations();
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedNotificationIds, setSelectedNotificationIds] = useState<string[]>([]);
@@ -165,7 +167,7 @@ const NotificationScreen = () => {
       return;
     }
 
-    if (!notification.isRead) {
+    if (connected && !notification.isRead) {
       await markAsRead.mutateAsync(notification.id);
     }
 
@@ -318,11 +320,12 @@ const NotificationScreen = () => {
       onLongPress={() => handleNotificationLongPress(notification)} onPress={() => void handleNotificationPress(notification)} />;
   };
 
-  if (isLoading) return <LoadingView />;
+
 
   return (
     <View className="flex-1 bg-surface">
       <CommonHeader
+        variant="hero"
         title={t('title')}
         description={
           isSelectionMode
@@ -331,11 +334,11 @@ const NotificationScreen = () => {
               : t('selectionHint')
             : unreadCount > 0
               ? t('unreadCount', { count: unreadCount })
-              : t('empty')
+              : undefined
         }
         backAction={handleBackAction}
         actions={
-          isSelectionMode
+          isSelectionMode || !connected || !unreadCount
             ? []
             : [
                 {
@@ -370,12 +373,13 @@ const NotificationScreen = () => {
         onRefresh={refetch}
         refreshing={isRefetching}
         contentContainerStyle={{ paddingBottom: isSelectionMode ? 132 : undoPayload ? 110 : 40 }}
-        ListEmptyComponent={
+        ListHeaderComponent={<QueryNotice sources={[inbox]} />}
+        ListEmptyComponent={!inbox.isSuccess ? null :
           <View className="mt-32 items-center justify-center p-6">
             <View className="h-20 w-20 items-center justify-center rounded-full bg-tint-sky">
               <Bell size={40} color={theme.skyDeep} />
             </View>
-            <Text className="mt-4 text-ink" style={[appTextStyles.screenTitle, { fontFamily: fontFamilies.bodyBold }]}>{t('noNotifications')}</Text>
+            <Text className="mt-4 text-ink" style={[appTextStyles.figmaHeading, { fontFamily: fontFamilies.bodyBold }]}>{t('noNotifications')}</Text>
             <Text className="mt-2 text-center text-ink-soft">
               {t('emptyBody')}
             </Text>
@@ -387,7 +391,7 @@ const NotificationScreen = () => {
         <View className="border-t-2 border-line bg-surface px-4 pb-5 pt-3">
           <TouchableOpacity
             activeOpacity={0.8}
-            disabled={selectedCount === 0 || isRemoving}
+            disabled={!connected || selectedCount === 0 || isRemoving}
             onPress={() => void handleRemoveSelected()}
             className="flex-row items-center justify-center rounded-xl py-3"
             style={selectedCount === 0 || isRemoving ? styles.removeDisabled : styles.removeEnabled}>

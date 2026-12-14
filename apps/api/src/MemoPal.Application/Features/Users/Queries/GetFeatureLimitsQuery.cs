@@ -29,12 +29,13 @@ public sealed class GetFeatureLimitsQueryHandler : IRequestHandler<GetFeatureLim
         var customLocationsPerPalace = await _db.GetCustomLocationsPerPalaceLimitAsync(user.IsPremium, cancellationToken);
         var customWordsPerLesson = await _db.GetCustomWordsPerLessonLimitAsync(user.IsPremium, cancellationToken);
 
+        var access = await CourseAccess.ForUserAsync(_db, user.Id, cancellationToken);
         var dto = new FeatureLimitsDto(
             user.IsPremium,
             customPalaces,
             customLessonsPerPalace,
             customLocationsPerPalace,
-            customWordsPerLesson);
+            customWordsPerLesson, access.MultiLessonPremiumOnly, access.WordPhotosPremiumOnly, access.CustomCoverPremiumOnly);
 
         return ApiResponse<FeatureLimitsDto>.Ok(dto);
     }

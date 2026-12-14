@@ -3,6 +3,7 @@ import type { GeneralResponse } from '@/core/types/general';
 
 export type GamificationRules = {
   memoryLearnedXp: number;
+  perfectRecallBonus?: number;
   dueReviewXp: number;
   extraPracticeXp: number;
   extraPracticeDailyLimit: number;

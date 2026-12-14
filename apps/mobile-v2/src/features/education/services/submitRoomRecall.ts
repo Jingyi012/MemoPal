@@ -11,5 +11,8 @@ export async function submitRoomRecall(starter: RoomPractice, recall: GuestRecal
   const attempt = buildGuestPracticeAttempt({ starter, recall: { ...recall, clientAttemptId } }, memory);
   const [saved] = await practiceAttemptApi.createBatch([attempt]);
   if (!saved) throw new Error('Missing review confirmation');
-  return saved.nextReviewAt;
+  const { nextReviewAt, xpEarned, currentLevel, previousLevel, xpSourceType } = saved;
+  return { nextReviewAt, reward: { xpEarned, currentLevel, previousLevel, xpSourceType } };
 }
+
+export type RecallReward = Awaited<ReturnType<typeof submitRoomRecall>>['reward'];

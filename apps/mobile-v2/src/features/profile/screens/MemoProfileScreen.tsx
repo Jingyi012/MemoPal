@@ -1,6 +1,11 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { XpProgressCard } from '@/features/gamification/shared/components/XpProgressCard';
+import { useGamificationRules } from '@/features/gamification/shared/hooks/useGamificationRules';
+import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
+import { ProfileHeading } from '../components/ProfilePanels';
 import { useState } from 'react';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useMilestones } from '@/features/gamification/shared/hooks/useMilestones';
 import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -22,31 +27,34 @@ export default function MemoProfileScreen() {
   const { user: sessionUser } = useAuth();
   const account = useCurrentUser();
   const user = account.user?.id === sessionUser?.id ? account.user ?? sessionUser : sessionUser;
-  const { milestones } = useMilestones();
+  const level = useGamificationRules(user?.totalXp ?? 0);
+  const { milestones, query: badges } = useMilestones();
   const badgeCount = milestones.filter((milestone) => Boolean(milestone.achievedAt)).length;
 
-  return <MemoPage title={t('overviewTitle')} eyebrow={t('overviewEyebrow')}>
+  return <MemoPage title={t('overviewTitle')} eyebrow={t('overviewEyebrow')}
+    actions={<HeaderIconButton icon={Settings} accessibilityLabel={t('overviewSettings')} onPress={() => router.push('/profile-settings')} />}>
+    <QueryNotice sources={[account.query, level.query, badges]} loading={t('overviewLoading')} />
     {user ? <>
       <MemoHero colors={[theme.heroHalo, theme.sunTint]} style={styles.card}>
         <MemoProfileAvatar name={user.displayName} photo={profilePhoto(user)} />
         <View style={styles.copy}>
           <Text style={styles.name}>{user.displayName}</Text>
-          <Text style={styles.level}>{t('overviewLevel', { level: user.level })}</Text>
-          <Text style={styles.progress}>{badgeCount
-            ? t(badgeCount === 1 ? 'overviewProgressOne' : 'overviewProgressMany', { xp: user.totalXp, count: badgeCount })
-            : t('overviewXp', { xp: user.totalXp })}</Text>
+          <Text style={styles.level}>{t('overviewLevel', { level: level.progress?.currentLevel ?? user.level })}</Text>
+          {badges.data && <Text style={styles.progress}>{t(badgeCount === 1 ? 'badgeOne' : 'badgeMany', { count: badgeCount })}</Text>}
         </View>
       </MemoHero>
+      <XpProgressCard xp={user.totalXp} model={level} />
+      <ProfileHeading en="My learning" zh="我的学习" />
       {user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow icon={UserRound} title={t('overviewEditProfile')}
         subtitle={t('overviewEditProfileBody')} onPress={() => router.push('/edit-profile')} /> : null}
       <MemoMenuRow icon={SlidersHorizontal} title={t('overviewLearningPreferences')} subtitle={t('overviewLearningPreferencesBody')} tone={theme.sunTint} onPress={() => router.push('/learning-preferences')} />
       <MemoMenuRow icon={Bell} title={t('overviewNotifications')} subtitle={t('overviewNotificationsBody')} tone={theme.skyTint} onPress={() => router.push('/reminder-settings')} />
+      <ProfileHeading en="More" zh="更多" />
       {user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow icon={UsersRound} title={t('overviewGroup')}
         expanded={showGroup} tone={theme.peachTint} onPress={() => setShowGroup(open => !open)} /> : null}
       {user.accountMode === 'RestrictedLearner' || showGroup ? <MemoMenuRow icon={ClipboardList} title={home('dashboardAssignments')} subtitle={home('dashboardAssignmentDescription')} onPress={() => router.push('/education/assignments')} /> : null}
       {showGroup && user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow icon={UsersRound} title={t('overviewFamilyProfiles')} subtitle={t('overviewFamilyProfilesBody')} tone={theme.peachTint} onPress={() => router.push('/education/family-reports')} /> : null}
-    </> : account.isLoading ? <MemoStatus loading message={t('overviewLoading')} /> : <MemoStatus message={t('overviewLoadFailed')} retry={() => void account.refetch()} />}
-    <MemoMenuRow icon={Settings} title={t('overviewSettings')} subtitle={t('overviewSettingsBody')} onPress={() => router.push('/profile-settings')} />
+    </> : null}
   </MemoPage>;
 }
 

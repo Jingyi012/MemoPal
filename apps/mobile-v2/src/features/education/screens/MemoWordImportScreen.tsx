@@ -1,3 +1,6 @@
+import { useOnline } from '@/components/ui/QueryNotice';
+import { useAiCredits } from '@/features/ai-credits/hooks/useAiCredits';
+import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { CourseLanguagePicker, courseLanguages as languages } from '../components/CourseLanguagePicker';
 import { CourseWordStrip } from '../components/CourseWordStrip';
 import { MemoVocabularyArt, vocabularyArtwork } from '../components/MemoVocabularyArt';
@@ -67,7 +70,12 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
   const [inputError, setInputError] = useState('');
   const [fromPredefinedLesson, setFromPredefinedLesson] = useState(false);
   const [appliedGeneration, setAppliedGeneration] = useState('');
-  const [automatic, setAutomatic] = useState(auto !== '0');
+  const [autoRequested, setAutomatic] = useState(auto !== '0');
+  const connected = useOnline();
+  const credits = useAiCredits();
+  const aiLocked = credits.data?.courseAiLocked === true;
+  const automatic = connected && autoRequested && !aiLocked;
+  const cost = credits.data?.courseWordCost ?? credits.data?.textCost;
   const zh = interfaceLanguage === 'zh';
   const [prepareRequested, setPrepareRequested] = useState(false);
   const savingRef = useRef(false);
@@ -91,8 +99,10 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       setStep('edit');
     } else setStep('input');
   }, [ocrDraftId, auto, interfaceLanguage]);
+  const { limits } = useFeatureLimits();
   const groupCount = Math.ceil(entries.length / miniLessonSize);
-  const valid = Boolean(title.trim()) && isValidEducationStudyList(entries.map(({ text, meaning }) => ({ text: text.trim(), meaning: meaning?.trim() || null })));
+  const locked = groupCount > 1 && limits.multiLessonLocked;
+  const valid = !locked && Boolean(title.trim()) && isValidEducationStudyList(entries.map(({ text, meaning }) => ({ text: text.trim(), meaning: meaning?.trim() || null })));
   const aiInput = useMemo<EducationCourseAiInput | null>(() => valid ? ({ wordPracticeOnly: true, title: title.trim(), languageCode: language,
     meaningLanguageCode: interfaceLanguage === 'zh' ? 'zh-Hans' : 'en', difficulty: 'basic', contentType: 'LanguageItem',
     units: Array.from({ length: groupCount }, (_, index) => ({ id: `unit-${index + 1}`, title: interfaceLanguage === 'zh' ? `第 ${index + 1} 课` : `Lesson ${index + 1}`,
@@ -232,8 +242,8 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
         } else setPrepareRequested(automatic && !ai.result);
         setStep('edit');
       }} />
-    ) : step === 'edit' ? <MemoButton label={save.isPending ? t('saving') : t('createCourse')}
-        disabled={uploadingCover || !valid || save.isPending || ai.working || preparingCourse} onPress={saveList} /> : undefined}>
+    ) : step === 'edit' ? <MemoButton label={!connected ? (zh ? '联网后创建课程' : 'Connect to create course') : save.isPending ? t('saving') : t('createCourse')}
+        disabled={!connected || uploadingCover || !valid || save.isPending || ai.working || preparingCourse} onPress={saveList} /> : undefined}>
     {ai.recoveryError ? <MemoStatus message={interfaceLanguage === 'zh' ? '无法读取上次的 AI 整理记录，请检查设备存储后重新打开。' : 'Could not read your previous AI request. Check device storage and reopen.'} /> : null}
     {step === 'input' ? <>
       <CourseWordStrip words={parsed} language={language} />
@@ -261,8 +271,12 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       {fromPredefinedLesson ? <MemoStatus message={interfaceLanguage === 'zh' ? '词条及其另一语言的对应内容已带入；你可以在保存前编辑。原课程的记忆联想不会作为词义导入。' : 'Items and their other-language equivalents are included and can be edited before saving. Original memory associations are not imported as meanings.'} /> : null}
       <View style={styles.heading}>
         <View style={styles.entry}><Text style={text.label}>{zh ? 'AI 自动补词义' : 'Add meanings with AI'}</Text>
-          <Text style={text.caption}>{zh ? '课程内容将发送给 AI，可能消耗积分' : 'Sends course content to AI. May use credits.'}</Text></View>
-        <Switch value={automatic} onValueChange={setAutomatic} accessibilityLabel={zh ? 'AI 自动补词义' : 'Add meanings with AI'} trackColor={{ true: theme.violetDeep, false: theme.line }} />
+          <Text style={text.caption}>{aiLocked
+            ? (zh ? '需要高级会员，仍可手动填写词义' : 'Premium only · You can still enter meanings')
+            : cost === undefined ? (zh ? '课程内容将发送给 AI，可能消耗积分' : 'Sends course content to AI. May use credits.')
+            : zh ? `词表将发送给 AI · 每个生成的词义 ${cost} 积分`
+            : `Sends words to AI · ${cost} credit${cost === 1 ? '' : 's'} per meaning`}</Text></View>
+        <Switch disabled={aiLocked || !connected} value={automatic} onValueChange={setAutomatic} accessibilityLabel={zh ? 'AI 自动补词义' : 'Add meanings with AI'} trackColor={{ true: theme.violetDeep, false: theme.line }} />
       </View>
       {inputError ? <MemoStatus message={inputError} /> : null}
       {resumeDraft}
@@ -292,7 +306,8 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       {needsClues && !preparingCourse && !ai.working && automatic && !ai.result && !ai.recovery && valid && !ai.estimate.isFetching ?
         <MemoStatus message={zh ? '词义未补全，可手动填写或直接创建。' : 'Some meanings are missing. Edit them or create now.'}
           retry={ai.estimate.data?.available && ai.estimate.data.maxCredits <= ai.estimate.data.availableCredits ? () => void ai.begin().catch(() => undefined) : ai.estimate.isError ? () => void ai.estimate.refetch() : undefined} /> : null}
-      {!valid ? <MemoStatus message={t('validation')} /> : null}
+      {locked ? <MemoStatus message={interfaceLanguage === 'zh' ? '多课节课程需要高级会员。单节最多 ' + miniLessonSize + ' 个词。' : 'Multiple lessons require Premium. Keep up to ' + miniLessonSize + ' words for one lesson.'} />
+        : !valid ? <MemoStatus message={t('validation')} /> : null}
 
       {save.isError ? <MemoStatus message={educationDraftSaveError(save.error, interfaceLanguage === 'zh')} /> : null}
       {entries.map((entry, index) => <View key={entry.id} pointerEvents={preparingCourse || ai.working || save.isPending ? 'none' : 'auto'} style={styles.word}>

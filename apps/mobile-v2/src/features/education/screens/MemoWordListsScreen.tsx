@@ -1,6 +1,7 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { CourseCover } from '../components/CourseCover';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoButton, MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
 import { Momo } from '@/components/ui/Momo';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -39,10 +40,8 @@ function WordLists() {
   };
 
   let listContent: ReactNode;
-  if (lists.isLoading) {
-    listContent = <MemoStatus loading message={t('loading')} />;
-  } else if (lists.isError) {
-    listContent = <MemoStatus message={t('loadError')} retry={() => void lists.refetch()} />;
+  if (!lists.data) {
+    listContent = null;
   } else if (lists.data?.length) {
     listContent = lists.data.map((list) => (
       <MemoMenuRow
@@ -71,7 +70,8 @@ function WordLists() {
       eyebrow={t('eyebrow')}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}>
       <MemoButton label={t('create')} onPress={() => router.push({ pathname: '/education/word-list-import', params: roomId ? { roomId } : {} })} />
-      {listContent}
+      <QueryNotice sources={[lists]} loading={t('loading')} error={t('loadError')} />
+    {listContent}
     </MemoPage>
   );
 }

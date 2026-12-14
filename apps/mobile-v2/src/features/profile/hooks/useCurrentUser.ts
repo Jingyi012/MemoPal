@@ -38,6 +38,7 @@ export function useCurrentUser() {
   });
 
   return {
+    query,
     user: query.data,
     isLoading: query.isLoading,
     refetch: query.refetch,

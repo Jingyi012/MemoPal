@@ -86,7 +86,7 @@ export const CommonHeader: React.FC<HeaderProps> = ({
           accessibilityRole="header"
           style={[
             variant === 'hero'
-              ? appTextStyles.title
+              ? [appTextStyles.title, { flex: 1 }]
               : [styles.title, hideBackButton ? appTextStyles.pageTitle : appTextStyles.screenTitle, compact && appTextStyles.compactTitle],
             { color: activeTheme.ink },
           ]}

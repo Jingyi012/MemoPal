@@ -1,7 +1,8 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoShortcut } from '@/components/ui/MemoShortcut';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
-import { MemoMenuRow, MemoPage, MemoStat, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoMenuRow, MemoPage, MemoStat } from '@/components/ui/MemoPage';
 import { usePalaceRoomSummaries } from '@/features/memory-sets/hooks/useMemorySets';
 import { usePracticeStats } from '@/features/practice-attempts';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
@@ -26,13 +27,13 @@ export default function MemoProgressScreen() {
   const roomCount = sets.data?.length;
 
   return <MemoPage title={t('progressTitle')} eyebrow={t('progressEyebrow')}>
-    <MemoHero colors={[theme.heroHalo, theme.skyTint]} style={styles.hero}>
+    <QueryNotice sources={[account.query, stats, sets]} loading={t('loading')} error={t('progressDetailsError')} />
+    {account.user && <MemoHero colors={[theme.heroHalo, theme.skyTint]} style={styles.hero}>
       <View style={styles.copy}><Text style={styles.eyebrow}>{t('progressTotalXp')}</Text>
         <Text style={styles.number}>{account.user?.totalXp ?? '—'}</Text>
         {account.user ? <Text style={styles.level}>{t('progressLevel', { level: account.user.level })}</Text> : null}
       </View><Momo size={90} mood="excited" />
-    </MemoHero>
-    {account.isLoading ? <MemoStatus loading message={t('loading')} /> : !account.user ? <MemoStatus message={t('progressAccountLoadError')} retry={() => void account.refetch()} /> : null}
+    </MemoHero>}
     <View style={styles.stats}>
       <View style={styles.row}>
         <MemoShortcut icon={BookOpen} title={home('dashboardLearningPath')} tone={theme.mintTint} onPress={() => router.push('/education/learning-path')} />
@@ -53,7 +54,6 @@ export default function MemoProgressScreen() {
         <MemoStat variant="progress" label={t('progressRooms')} value={roomCount ?? '—'} tone={theme.peachTint} />
       </View>
     </View>
-    {stats.isError || sets.isError ? <MemoStatus message={t('progressDetailsError')} retry={() => void Promise.allSettled([stats.refetch(), sets.refetch()])} /> : null}
     <MemoMenuRow icon={Trophy} title={catalog('leaderboard')} subtitle={board('leaderboardMenuHint')} tone={theme.mintTint} onPress={() => router.push('/community/leaderboard')} />
   </MemoPage>;
 }

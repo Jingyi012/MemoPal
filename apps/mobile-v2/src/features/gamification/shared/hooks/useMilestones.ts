@@ -18,6 +18,7 @@ export function useMilestones() {
   });
 
   return {
+    query,
     milestones: query.data ?? [],
     isLoading: query.isLoading,
     isError: query.isError,

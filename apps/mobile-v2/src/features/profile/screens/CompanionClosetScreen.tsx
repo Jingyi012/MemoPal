@@ -1,8 +1,8 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppearanceItemPreview, MemoryAvatar } from '@/components/MemoryAvatar';
-import LoadingView from '@/components/LoadingView';
 import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { CommonHeader } from '@/components/CommonHeader';
 import { Camera, Check, Crown, Image as ImageIcon, Layers, LockKeyhole, Sparkles, Star, X } from '@/core/icons';
@@ -42,9 +42,10 @@ export default function CompanionClosetScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { language, t } = useTranslation('profile');
-  const { user, isLoading: userLoading } = useCurrentUser();
-  const { avatars, isLoading: avatarsLoading } = useAvatars();
-  const { items: appearanceItems, isLoading: appearanceLoading } = useAppearance();
+  const { user, query: account } = useCurrentUser();
+  const { avatars, query: portraits } = useAvatars();
+  const { items: appearanceItems, query: catalog } = useAppearance();
+  const online = useOnline();
   const saveAppearanceMutation = useSaveAvatarAppearance();
   const totalXp = Math.max(0, user?.totalXp ?? 0);
   const { levelInfo } = useLevelByXp(totalXp, user?.level);
@@ -147,7 +148,8 @@ export default function CompanionClosetScreen() {
     }
   };
 
-  if (userLoading || avatarsLoading || appearanceLoading) return <View style={styles.page}><CommonHeader title={t('customizeAppearance')} backAction={() => router.back()} /><LoadingView /></View>;
+  const missing = [account, portraits, catalog].filter(source => source.data === undefined);
+  if (missing.length) return <View style={styles.page}><CommonHeader title={t('customizeAppearance')} backAction={() => router.back()} /><QueryNotice sources={missing} /></View>;
 
   return (
     <View style={styles.page}>
@@ -231,7 +233,7 @@ export default function CompanionClosetScreen() {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <AnimatedPressable accessibilityRole="button" accessibilityLabel={saving ? t('saving') : t('saveAppearance')}
-          accessibilityState={{ disabled: !isDirty || saving }} disabled={!isDirty || saving} onPress={() => { void save(); }} style={[styles.saveButton, (!isDirty || saving) && styles.disabledButton]}>
+          accessibilityState={{ disabled: !online || !isDirty || saving }} disabled={!online || !isDirty || saving} onPress={() => { void save(); }} style={[styles.saveButton, (!online || !isDirty || saving) && styles.disabledButton]}>
           {saving ? <ActivityIndicator color={theme.onAccent} size="small" /> : <Check color={theme.onAccent} size={appIconSizes.large} strokeWidth={3} />}
           <Text style={styles.saveButtonText}>{saving ? t('saving') : t('saveAppearance')}</Text>
         </AnimatedPressable>

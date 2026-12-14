@@ -12,6 +12,68 @@ namespace MemoPal.UnitTests;
 public sealed class AiCreditTests
 {
     [Theory]
+    [InlineData("active", 1, false)]
+    [InlineData("canceled", 1, false)]
+    [InlineData("active", -1, true)]
+    [InlineData("expired", 1, true)]
+    public async Task CourseAndAiGatesRespectTheSameSubscriptionWindow(string status, int days, bool locked)
+    {
+        using var db = CreateDb();
+        await SeedUser(db);
+        db.SystemSettings.Add(new SystemSetting { Id = "access", Key = "feature.limits", Value = """{"multiLessonPremiumOnly":true,"wordPhotosPremiumOnly":true,"customCoverPremiumOnly":true}""" });
+        db.UserSubscriptions.Add(new UserSubscription
+        {
+            Id = "plan", UserId = "user", Status = status, StartedAt = DateTime.UtcNow.AddDays(-2),
+            ExpiresAt = DateTime.UtcNow.AddDays(days),
+        });
+        await db.SaveChangesAsync();
+        var policy = await MemoPal.Application.Common.Settings.CourseAccess.ForUserAsync(db, "user", default);
+        Assert.Equal(locked, policy.MultiLessonPremiumOnly);
+        Assert.Equal(locked, policy.CustomCoverPremiumOnly);
+        Assert.Equal(locked, policy.WordPhotosPremiumOnly);
+        var credits = new AiCreditService(db, Options.Create(new AiCreditOptions { CoursePremiumOnly = true }),
+            Options.Create(new AiTextGenerationOptions()), Options.Create(new AiImageGenerationOptions()));
+        Assert.Equal(locked, (await credits.BalanceAsync("user", default)).CourseAiLocked);
+    }
+
+    [Fact]
+    public async Task CourseAccessSeparatesFreeDraftsFromPremiumOptions()
+    {
+        using var db = CreateDb();
+        await SeedUser(db);
+        db.SystemSettings.Add(new SystemSetting { Id = "access", Key = "feature.limits", Value = """{"multiLessonPremiumOnly":true,"wordPhotosPremiumOnly":true,"customCoverPremiumOnly":true}""" });
+        await db.SaveChangesAsync();
+        var policy = await MemoPal.Application.Common.Settings.CourseAccess.ForUserAsync(db, "user", default);
+        policy.Check(false, false, false);
+        Assert.Throws<AppException>(() => policy.Check(true, false, false));
+        Assert.Throws<AppException>(() => policy.Check(false, true, false));
+        Assert.Throws<AppException>(() => policy.Check(false, false, true));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task CoursePricingMatchesReservationAndPremiumIsEnforced(int cost)
+    {
+        using var db = CreateDb();
+        await SeedUser(db);
+        var settings = new AiCreditOptions { CourseWordCost = cost, CoursePremiumOnly = true };
+        var credits = new AiCreditService(db, Options.Create(settings),
+            Options.Create(new AiTextGenerationOptions { Provider = "openrouter", Endpoint = "https://openrouter.ai/api/v1/chat/completions", ApiKey = "test-key", Model = "vendor/model" }),
+            Options.Create(new AiImageGenerationOptions()));
+        var quote = await credits.BalanceAsync("user", default);
+        Assert.True(quote.CourseAiLocked);
+        Assert.Equal(cost, quote.CourseWordCost);
+        await Assert.ThrowsAsync<AppException>(() => credits.ReserveAsync("user", "locked", "education-course-text", new { }, 1, default));
+        Assert.Empty(db.AiGenerations);
+        settings.CoursePremiumOnly = false;
+        if (cost == 0)
+            Assert.Equal(0, (await credits.ReserveAsync("user", "free", "education-course-text", new { }, 1, default, 0)).UnitCost);
+        else
+            await Assert.ThrowsAsync<ConflictAppException>(() => credits.ReserveAsync("user", "changed", "education-course-text", new { }, 1, default, 0));
+    }
+
+    [Theory]
     [InlineData("test-key", "vendor/model", 1)]
     [InlineData("", "vendor/model", 0)]
     [InlineData("test-key", "", 0)]

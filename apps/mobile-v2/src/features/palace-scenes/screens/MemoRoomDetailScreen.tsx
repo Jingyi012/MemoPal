@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { displayAssociation } from '../utils/roomAssociation';
 import { RoomLandmarks } from '../components/RoomLandmarks';
 import { useQueries } from '@tanstack/react-query';
@@ -80,21 +81,19 @@ function RoomDetail({ sceneId, initialMemoryId, initialLocus, courseView, varian
     footer={emptyRoom ? <MemoButton label={t('roomDetailAddMemory')} onPress={createWordList} /> : memory && unlocked && !editingAssociation ? <RoomCourseAction memory={memory} courseView={courseView} /> : undefined}
     eyebrow={scene ? t(memory?.items.length === 1 ? 'roomDetailEyebrowOne' : 'roomDetailEyebrow', { memories: memory?.items.length ?? 0, landmarks: scene.loci.length }) : t('roomDetailPlacesEyebrow')}
     onBack={() => { if (editingAssociation) return; if (router.canGoBack()) router.back(); else router.replace('/palaces'); }}>
-    {room.isLoading && !editingSnapshot ? <MemoStatus loading message={t('roomDetailLoading')} /> : !scene || !sceneId ? <MemoStatus message={t('roomDetailLoadError')} retry={sceneId ? () => void room.refetch() : undefined} /> : <>
+    {!sceneId ? <MemoStatus message={t('roomDetailLoadError')} /> : !editingSnapshot ?
+      <QueryNotice sources={[room, ...(!courseView ? [memories] : []), ...otherMemories]} loading={t('roomDetailLoading')} /> : null}
+    {scene && sceneId ? <>
       {courseView && sets.length < 2 && memory ? <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.headingText]}>{memory.title}</Text> : null}
       {(!courseView || sets.length > 1) && <RoomWordSwitcher placeNames={new Map(getPalaceLoci(scene).map(locus => [locus.id, getPalaceLocusName(locus, language)]))} sets={sets} current={memory} onSelect={setChosenMemoryId}
         more={memories.hasNextPage} loading={memories.isFetchingNextPage} onMore={() => void memories.fetchNextPage()} />}
-      {otherMemories.some(item => item.isError) ? <MemoStatus message={t('roomDetailMemoriesError')}
-        retry={() => otherMemories.forEach(item => { if (item.isError) void item.refetch(); })} /> : null}
-      {selection.state === 'loading' ? <MemoStatus loading message={t('roomDetailSelectedLoading')} /> : selection.state === 'unavailable' ? <>
+      {selection.state === 'loading' ? <QueryNotice sources={[chosen]} loading={t('roomDetailSelectedLoading')} /> : selection.state === 'unavailable' ? <>
         <MemoStatus message={t('roomDetailSelectedUnavailable')} retry={chosen.isError ? () => void chosen.refetch() : undefined} />
         <MemoButton secondary label={t(courseView ? 'roomDetailBack' : 'roomDetailShowRoom')} onPress={() => courseView ? router.back() : setChosenMemoryId('')} />
       </> : <RoomContents courseView={courseView} key={memory?.id ?? sceneId} scene={scene} memory={memory} initialLocus={memory?.id === initialMemoryId ? initialLocus : undefined} unlocked={unlocked}
         onEditingChange={editing => setEditingSnapshot(editing && memory ? { memory, scene } : undefined)} />}
-      {memories.isLoading ? <MemoStatus loading message={t('roomDetailMemoriesLoading')} /> : null}
-      {memories.isError ? <MemoStatus message={t('roomDetailMemoriesError')} retry={() => void memories.refetch()} /> : null}
       {!courseView && !editingAssociation && !scene.isTemplate ? <MemoMenuRow icon={Pencil} title={t('roomDetailEditRoom')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: { sceneId } })} /> : null}
-    </>}
+    </> : null}
   </MemoPage>;
 }
 

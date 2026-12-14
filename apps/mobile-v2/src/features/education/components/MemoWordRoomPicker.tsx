@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton, MemoMenuRow, MemoStatus } from '@/components/ui/MemoPage';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -47,9 +48,8 @@ export function MemoWordRoomPicker({ count, saving, initialRoomId, memoryFolderI
   const roomName = (scene: PalaceScene) => getPalaceSceneName(scene, language);
   const loading = scenes.isLoading || profile.isLoading;
   return <>
-    {loading ? <MemoStatus loading message={zh ? '正在加载记忆房间…' : 'Loading memory rooms…'} /> : scenes.isError ?
-      <MemoStatus message={zh ? '无法加载记忆房间。' : 'Memory rooms could not load.'} retry={() => void scenes.refetch()} /> : !profile.user ?
-        <MemoStatus message={zh ? '无法加载你的账号信息。' : 'Your account information could not be loaded.'} retry={() => void profile.refetch()} /> : !rooms.length ?
+    <QueryNotice sources={[scenes, profile.query]} loading={zh ? '正在加载记忆房间…' : 'Loading memory rooms…'} />
+    {!scenes.data || !profile.user ? null : !rooms.length ?
         <MemoStatus message={zh ? `请选择或创建至少有 ${count} 个地标的房间。` : `Choose or create a room with at least ${count} landmarks.`} /> : selection && !selected ?
           <MemoStatus message={zh ? '之前选择的房间不可用或地标不足，请选择其他房间。' : 'The selected room is unavailable or has too few landmarks. Choose another room.'} /> : null}
     {visible.map(scene => {

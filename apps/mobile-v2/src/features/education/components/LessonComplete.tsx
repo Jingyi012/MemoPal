@@ -15,6 +15,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { RecallPlace } from '../utils/recallPlaces';
 
 type Props = {
+  reward?: import('../services/submitRoomRecall').RecallReward;
   title: string;
   eyebrow: string;
   message?: string;
@@ -28,14 +29,23 @@ type Props = {
   children?: ReactNode;
 };
 
-export function LessonComplete({ title, eyebrow, message, stats, places = [], share, onBack, replay, room, footer, children }: Props) {
+export function LessonComplete({ reward, title, eyebrow, message, stats, places = [], share, onBack, replay, room, footer, children }: Props) {
   const { styles, theme } = useStyles();
   const { t, language } = useTranslation('onboarding');
   const router = useRouter();
+  const zh = language === 'zh';
+  const source = reward?.xpSourceType;
+  const reason = source === 'memory_learned' ? (zh ? '首次回想' : 'First recall')
+    : source === 'due_review_completed' ? (zh ? '按时复习' : 'Scheduled review') : (zh ? '额外练习' : 'Extra practice');
   const missed = places.filter(place => place.missed);
   const rows = missed.length ? missed : places;
   return <GuestStarterFrame onBack={onBack} celebration footer={footer}
     headerAction={share && <MemoAchievementShareButton compact label={t('guestShareResult')} result={share} />}>
+    {reward && reward.xpEarned > 0 && <View style={{ alignSelf: 'center', borderRadius: appRadii.card, backgroundColor: theme.goldStatTint, paddingVertical: appSpacing.sm, paddingHorizontal: appSpacing.md }}>
+      <Text style={[appTextStyles.figmaLabel, { color: theme.ink, textAlign: 'center' }]}>
+        {reason} · +{reward.xpEarned} XP{reward.currentLevel > reward.previousLevel ? (zh ? '  升至 ' : '  Level up · ') + reward.currentLevel : ''}
+      </Text>
+    </View>}
     <View style={styles.celebrate}>
       <View style={styles.halo} />
       <Momo size={150} mood="excited" />

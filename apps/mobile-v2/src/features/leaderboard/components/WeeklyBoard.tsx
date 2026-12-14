@@ -1,3 +1,4 @@
+import { useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton, MemoStat } from '@/components/ui/MemoPage';
 import { Momo } from '@/components/ui/Momo';
@@ -19,6 +20,7 @@ type Props = { data: CurrentCommunityLeaderboard; updatedAt: number; stale: bool
 
 export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: Props) {
   const { t, language } = useTranslation('library');
+  const connected = useOnline();
   const { t: home } = useTranslation('home');
   const { theme, styles } = useStyles();
   const { width, fontScale } = useWindowDimensions();
@@ -48,7 +50,7 @@ export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: P
         <MemoStat tone={theme.paper} variant="progress" label={t('leaderboardRankShort')} value={optedIn ? rank ? '#' + rank : '—' : t('leaderboardPrivateBadge')} />
       </View>
     </MemoHero>
-    <MemoButton disabled={busy} label={t(busy ? 'leaderboardSaving' : optedIn ? 'leaderboardPracticeAction' : 'leaderboardJoin')}
+    <MemoButton disabled={busy || !connected} label={!connected ? (language === 'zh' ? '联网后继续' : 'Connect to continue') : t(busy ? 'leaderboardSaving' : optedIn ? 'leaderboardPracticeAction' : 'leaderboardJoin')}
       onPress={optedIn ? () => router.push('/(tabs)/review') : onParticipation} />
     <View accessibilityRole="tablist" style={styles.tabs}>
       {(['ranks', 'tasks', 'rewards'] as const).map(key => key === 'rewards' && !hasRewards ? null :
@@ -64,7 +66,7 @@ export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: P
         ? home('leaderboardProgressGap', { points: momentum.pointsToMoveAhead }) : home('leaderboardProgressTop')}</Text>}
       {optedIn && <View style={styles.actions}>
         {points > 0 && <CommunityLeaderboardShareButton points={points} rank={rank} />}
-        <Pressable accessibilityRole="button" disabled={busy} style={styles.leave} onPress={onParticipation}>
+        <Pressable accessibilityRole="button" disabled={busy || !connected} style={styles.leave} onPress={onParticipation}>
           <Text style={styles.body}>{t('leaderboardLeave')}</Text>
         </Pressable>
       </View>}

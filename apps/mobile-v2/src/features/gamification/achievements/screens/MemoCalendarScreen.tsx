@@ -1,5 +1,6 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoPage } from '@/components/ui/MemoPage';
 import { usePracticeActivity } from '@/features/practice-attempts';
 import { useAuth } from '@/contexts/AuthProvider';
 import {appIconSizes, appRadii, appTextStyles, appSpacing} from '@/theme/designSystem';
@@ -86,7 +87,7 @@ function Calendar() {
   return <MemoPage title={t('calendarTitle')}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/achievements')}>
     <View style={styles.navigation}>
-      <Text style={styles.label}>{t('activeDays')} · {activity.isSuccess ? counts.size : '—'}</Text>
+      <Text style={styles.label}>{t('activeDays')} · {activity.data ? counts.size : '—'}</Text>
       <Pressable accessibilityRole="button" style={styles.today} onPress={() => {
         setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
         setSelected(null);
@@ -100,8 +101,8 @@ function Calendar() {
       </View>
       {width < 320 ? <ScrollView horizontal keyboardShouldPersistTaps="handled">{grid}</ScrollView> : grid}
     </View>
-    {activity.isError ? <MemoStatus message={t('calendarLoadError')} retry={() => void activity.refetch()} />
-      : activity.isPending ? <MemoStatus loading={!activity.isPaused} message={activity.isPaused ? t('calendarConnect') : t('calendarLoading')} /> : <>
+    <QueryNotice sources={[activity]} loading={t('calendarLoading')} error={t('calendarLoadError')} />
+    {!activity.data ? null : <>
         <View style={styles.legend}>{activityKinds.map(kind => <View key={kind} style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: legend[kind].color }]} /><Text style={styles.caption}>{legend[kind].label}</Text>
         </View>)}</View>

@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoTabs } from '@/components/ui/MemoTabs';
 import { AppBottomSheet } from '@/components/AppBottomSheet';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -27,8 +28,8 @@ function AchievementsGrid() {
   const router = useRouter();
   const { language, t } = useTranslation('achievements');
   const zh = language === 'zh';
-  const { milestones, isLoading, isError, refetch } = useMilestones();
-  const { user, refetch: refetchUser } = useCurrentUser();
+  const { milestones, query, refetch } = useMilestones();
+  const { user, query: account, refetch: refetchUser } = useCurrentUser();
   const [selectedId, setSelectedId] = useState<string>();
   const refresh = useCallback(() => {
     void refetch({ cancelRefetch: false });
@@ -51,9 +52,8 @@ function AchievementsGrid() {
 
   return <MemoPage title={t('achievementsTitle')} eyebrow={t('achievementsEyebrow')}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/achievements')}>
-    {isLoading ? <MemoStatus loading message={t('achievementsLoading')} /> : null}
-    {isError ? <MemoStatus message={t('achievementsRefreshError')} retry={refresh} /> : null}
-    {!isLoading && !isError && !list.length ? <MemoStatus message={t('achievementsEmpty')} /> : null}
+    <QueryNotice sources={[query, account]} loading={t('achievementsLoading')} error={t('achievementsRefreshError')} />
+    {query.isSuccess && !list.length ? <MemoStatus message={t('achievementsEmpty')} /> : null}
     {list.length ? <>
       <View style={styles.summary}>
         <Text style={[appTextStyles.sectionTitle, styles.label]}>{t('achievementEarned')} · {earnedCount} / {list.length}</Text>

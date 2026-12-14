@@ -1,3 +1,4 @@
+import { ReminderPreview } from '../components/ProfilePanels';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
 import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -80,22 +81,23 @@ export default function MemoReminderSettingsScreen() {
 
   const settings = <MemoPage title={t('notifications')} eyebrow={t('remindersEyebrow')}
     onBack={() => savingRef.current ? undefined : router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}>
-    <MemoStatus message={native ? t('remindersDeviceNote') : t('remindersWebNote')} />
+    <ReminderPreview level={user.level} title={notifications.dailyLearningReminder && native ? time : t(notifications.reviewReminders ? 'reviewReminders' : 'remindersOff')}
+      detail={native ? t('remindersDeviceNote') : t('remindersWebNote')} />
     <MemoPreferenceSwitch label={t('reviewReminders')} detail={t('remindersReviewDetail')}
       value={notifications.reviewReminders} disabled={saving || !native} onChange={reviewReminders => edit({ reviewReminders })} />
-    {native ? <MemoMenuRow ref={timePickerTrigger} icon={Clock} title={t('remindersPreferredTime')} subtitle={time}
+    <MemoPreferenceSwitch label={t('remindersDailyLabel')} detail={t('remindersDailyDetail')}
+      value={notifications.dailyLearningReminder} disabled={saving || !native} onChange={dailyLearningReminder => edit({ dailyLearningReminder })} />
+    {native && notifications.dailyLearningReminder ? <MemoMenuRow ref={timePickerTrigger} icon={Clock} title={t('remindersPreferredTime')} subtitle={time}
       onPress={() => {
         if (savingRef.current || !timePicker.current) return;
         setTimePickerOpen(true);
         timePicker.current.present();
-      }} /> : <View style={styles.field}>
+      }} /> : native ? null : <View style={styles.field}>
       <Text style={[appTextStyles.figmaLabel, styles.label]}>{t('remindersPreferredTime')}</Text>
       <AppTextInput accessibilityLabel={t('remindersPreferredTime')} value={time} editable={!saving} placeholder="18:00" maxLength={5}
         onChangeText={editTime} style={styles.input} />
       <Text style={[appTextStyles.figmaCaption, styles.caption]}>{t('remindersTimeFormat')}</Text>
     </View>}
-    <MemoPreferenceSwitch label={t('remindersDailyLabel')} detail={t('remindersDailyDetail')}
-      value={notifications.dailyLearningReminder} disabled={saving || !native} onChange={dailyLearningReminder => edit({ dailyLearningReminder })} />
     {status === 'denied' ? <MemoStatus message={t('remindersPermissionDenied')} /> : null}
     {status === 'error' ? <MemoStatus message={t('reminderUpdateFailed')} /> : null}
     {status === 'saved' ? <MemoStatus message={t('remindersSaved')} /> : null}

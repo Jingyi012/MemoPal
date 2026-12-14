@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -28,19 +29,15 @@ function WeakWords() {
   const { styles, theme } = useStyles();
   const { t } = useTranslation('weakWords');
   const router = useRouter();
-  const { due, upcoming, summary, refresh } = useReviewDashboard();
+  const { due, upcoming, summary } = useReviewDashboard();
   const [selectedId, setSelectedId] = useState<string>();
   const weak = summary?.weak ?? [];
   const groups = groupMemoryReviews(weak);
   const selected = groups.find(({ review }) => review.memorySetId === selectedId) ?? groups[0];
   const back = () => router.canGoBack() ? router.back() : router.replace('/(tabs)/review');
-  const failed = due.isError || upcoming.isError;
-  const paused = due.isPaused || upcoming.isPaused;
-
   return <MemoPage title={t('title')} eyebrow={t('eyebrow')} onBack={back}>
-    {failed ? <MemoStatus message={t('loadError')} retry={refresh} />
-      : !summary ? <MemoStatus message={paused ? t('offline') : t('loading')} loading={!paused} />
-        : !weak.length ? <MemoStatus message={t('empty')} />
+    <QueryNotice sources={[due, upcoming]} loading={t('loading')} error={t('loadError')} />
+    {!summary ? null : !weak.length ? <MemoStatus message={t('empty')} />
           : <>
             <View style={styles.insight}>
               <RotateCw size={30} color={theme.violetDeep} />
@@ -76,8 +73,7 @@ function WeakWordRound({ reviews, memorySetId, onStart }: {
   const reviewIds = new Set(reviews.map(item => item.memoryItemId));
   const words = memory.data?.items.filter(item => reviewIds.has(item.id)) ?? [];
 
-  if (memory.isError) return <MemoStatus message={t('memoryLoadError')} retry={() => void memory.refetch()} />;
-  if (memory.isPaused && !memory.data) return <MemoStatus message={t('memoryOffline')} />;
+  if (!memory.data) return <QueryNotice sources={[memory]} loading={t('memoryLoading')} error={t('memoryLoadError')} />;
   if (memory.isPending || memory.isPlaceholderData) return <MemoStatus message={t('memoryLoading')} loading />;
   if (!words.length) return <MemoStatus message={t('noLongerSaved')} />;
   return <>

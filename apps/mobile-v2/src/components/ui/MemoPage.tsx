@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject, ComponentProps } from 'react';
-import { ChevronRight, type LucideIcon } from '@/core/icons/lucide';
+import { RefreshCw, ChevronRight, type LucideIcon } from '@/core/icons/lucide';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AnimatedPressable from '@/components/AnimatedPressable';
@@ -127,12 +127,13 @@ export function MemoStatus({
   const { t } = useTranslation('common');
 
   return (
-    <View style={styles.status} accessibilityLiveRegion="polite">
+    <View style={[styles.status, !!retry && { backgroundColor: theme.peachTint, borderColor: theme.peachLine }]} accessibilityLiveRegion="polite">
       {loading ? <ActivityIndicator color={theme.link} /> : null}
-      <Text style={styles.body}>{message}</Text>
+      <Text style={[styles.body, { flex: 1 }]}>{message}</Text>
       {retry ? (
         <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
-          <Text style={styles.label}>{t('retry')}</Text>
+          <RefreshCw size={appIconSizes.medium} color={theme.violetDeep} />
+          <Text style={[appTextStyles.menuTitle, { color: theme.violetDeep }]}>{t('retry')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -207,6 +208,7 @@ const useStyles = createThemedStyles((theme) =>
     caption: { color: theme.inkSoft, ...appTextStyles.menuSubtitle },
     body: { color: theme.inkSoft, ...appTextStyles.figmaBody },
     status: {
+      flexDirection: 'row',
       alignItems: 'center',
       gap: appSpacing.sm,
       padding: appSpacing.md,
@@ -216,9 +218,10 @@ const useStyles = createThemedStyles((theme) =>
       borderColor: theme.line,
     },
     retry: {
+      flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs,
       minHeight: appLayout.touchTarget,
       justifyContent: 'center',
-      paddingHorizontal: appSpacing.lg,
+      paddingHorizontal: appSpacing.xs,
     },
     statRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: appSpacing.micro },
     statIcon: { width: 27, height: 27, alignItems: 'center', justifyContent: 'center', borderRadius: appRadii.pill },

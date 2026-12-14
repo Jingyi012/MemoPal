@@ -38,6 +38,12 @@ test('skipping personalization keeps the catalog starter and all remains unrestr
   assert.equal(recommendFirstCourse(courses, { subject: 'all', stage: 'all', language: 'all' }).isFallback, false);
 });
 
+test('keep the preferred language when the selected stage has no exact match', () => {
+  const result = recommendFirstCourse(courses, { ...preference, stage: 'secondary', subject: 'all' });
+  assert.equal(result.course.id, 'official');
+  assert.equal(result.isFallback, true);
+});
+
 test('Everyday English is featured when it matches the learner or the selected catalog filter', () => {
   const everyday = { id: 'system-v2-everyday-english', isMemoPalStarter: true, subjectCode: 'english', learningStage: 'general', languageCode: 'en' };
   assert.equal(recommendFirstCourse([...courses, everyday], null).course.id, everyday.id);

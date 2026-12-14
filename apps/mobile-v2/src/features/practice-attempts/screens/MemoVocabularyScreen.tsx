@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -65,8 +66,7 @@ function Vocabulary({ userId }: { userId: string }) {
       accessibilityState={{ selected: filter === item.id }} style={[styles.filter, filter === item.id && styles.selected]}
       hitSlop={appLayout.filterChipHitSlop}
       onPress={() => { setFilter(item.id); setVisibleRows(rowsPerPage); }}><Text style={filter === item.id ? text.selectedFilterLabel : text.filterLabel}>{t(item.id)}</Text></Pressable>)}</View>
-    {vocabulary.loading ? <MemoStatus loading message={t('loading')} /> : null}
-    {vocabulary.failed ? <MemoStatus message={t('loadError')} retry={vocabulary.retry} /> : null}
+    <QueryNotice sources={vocabulary.sources} loading={t('loading')} error={t('loadError')} />
     {favorites.error ? <MemoStatus message={t('favoritesError')} retry={favorites.retry} /> : null}
     {filter === 'favorites' ? <Text style={text.caption}>{t('favoritesLocal')}</Text> : null}
     {filter === 'favorites' && !favorites.ids && !favorites.error ? <MemoStatus loading message={t('favoritesLoading')} /> : null}

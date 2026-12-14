@@ -6,7 +6,7 @@ public sealed record AiCreditPurchaseConfig(string CurrencyCode, string Currency
     IReadOnlyList<AiCreditPurchasePack> Packs);
 public sealed record AiCreditBalance(int Available, int Subscription, int Purchased, DateTime? NextExpiry,
     int TextCost, int ImageCost, bool ImagesEnabled, bool PurchasesEnabled, bool ImagesConfigured,
-    AiCreditPurchaseConfig PurchaseConfig);
+    AiCreditPurchaseConfig PurchaseConfig, int? CourseWordCost = null, bool CourseAiLocked = false);
 public sealed record AiCreditHistoryItem(string Id, string Kind, int Amount, DateTime CreatedAt);
 public sealed record AiGenerationView(string Id, string Kind, string Status, int Reserved, int Charged,
     string? ResultJson, DateTime CreatedAt);

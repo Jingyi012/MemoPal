@@ -34,6 +34,7 @@ export function useXpEvents(options?: { recentDays?: number }) {
   });
 
   return {
+    query,
     events: query.data ?? [],
     isLoading: query.isLoading,
     isFetching: query.isFetching,

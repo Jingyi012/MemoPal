@@ -11,6 +11,9 @@ export interface UserStats {
 }
 
 export interface FeatureLimits {
+  multiLessonLocked?: boolean;
+  wordPhotosLocked?: boolean;
+  customCoverLocked?: boolean;
   isPremium: boolean;
   customPalaces: number;
   customLessonsPerPalace: number;

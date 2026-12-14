@@ -112,7 +112,7 @@ export type GuidedStarterRoomResult = Readonly<{
   wordCount: number;
   recallCorrect: number;
   recallCount: number;
-  savedRoom?: Readonly<{ sceneId: string; memorySetId: string; name: string }>;
+  savedRoom?: Readonly<{ reward?: import('../services/submitRoomRecall').RecallReward; sceneId: string; memorySetId: string; name: string }>;
 }>;
 
 export type EducationGuidedLearningSession = Readonly<{

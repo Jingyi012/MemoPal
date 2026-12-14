@@ -127,6 +127,7 @@ function normalizeConfigShape(
       const source = parsedValue as Record<string, unknown>;
       if ("memoryLearnedXp" in source) {
         return {
+          perfectRecallBonus: Number(source.perfectRecallBonus ?? 0),
           memoryLearnedXp: Number(source.memoryLearnedXp ?? 0),
           dueReviewXp: Number(source.dueReviewXp ?? 0),
           extraPracticeXp: Number(source.extraPracticeXp ?? 0),

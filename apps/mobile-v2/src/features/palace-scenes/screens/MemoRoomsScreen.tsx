@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoSectionHeading } from '@/components/ui/MemoSectionHeading';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -68,14 +69,7 @@ function Rooms() {
       eyebrow={t('roomsEyebrow')}
       onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/memory')}>
       <Text style={styles.intro}>{t('roomsExplanation')}</Text>
-      {rooms.isLoading || memories.isLoading ? <MemoStatus loading message={t('roomsLoading')} /> : null}
-      {rooms.isError || memories.isError || reviews.isError ? <MemoStatus
-        message={rooms.isError ? t('roomsLoadError') : memories.isError ? t('roomDetailMemoriesError') : t('roomsReviewsError')}
-        retry={() => {
-          if (rooms.isError) void rooms.refetch();
-          if (memories.isError) void memories.refetch();
-          if (reviews.isError) void reviews.refetch();
-        }} /> : null}
+      <QueryNotice sources={[rooms, memories, reviews]} loading={t('roomsLoading')} />
       {rooms.isSuccess && !openRooms.length ? <MemoStatus message={t('roomsEmpty')} /> : null}
       {sections.filter(section => section.cards.length).map(section => (
         <View key={section.key} style={styles.section}>

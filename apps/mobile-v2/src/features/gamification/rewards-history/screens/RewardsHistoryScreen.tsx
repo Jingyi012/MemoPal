@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -28,8 +29,8 @@ function RewardTimeline() {
   const router = useRouter();
   const { t, language } = useTranslation('rewards');
   const zh = language === 'zh';
-  const { events, isLoading: isLoadingXp, isError: xpError, refetch: refetchXp } = useXpEvents({ recentDays: 30 });
-  const { milestones, isLoading: isLoadingMilestones, isError: milestonesError, refetch: refetchMilestones } = useMilestones();
+  const { events, query: xp } = useXpEvents({ recentDays: 30 });
+  const { milestones, query: badges } = useMilestones();
   const [filter, setFilter] = useState<RewardFilter>('all');
 
   const timeline = useMemo<TimelineEntry[]>(() => {
@@ -57,8 +58,7 @@ function RewardTimeline() {
     if (entries) entries.push(entry);
     else groups.set(day, [entry]);
   }
-  const loading = (filter !== 'milestone' && isLoadingXp) || (filter !== 'xp' && isLoadingMilestones);
-  const hasError = (filter !== 'milestone' && xpError) || (filter !== 'xp' && milestonesError);
+  const sources = filter === 'all' ? [xp, badges] : [filter === 'xp' ? xp : badges];
   const filters = [{ value: 'all', label: t('all') }, { value: 'xp', label: 'XP' }, { value: 'milestone', label: t('milestones') }];
 
   return <MemoPage title={t('title')} eyebrow={zh ? '你的记忆里程碑' : 'YOUR MEMORY MILESTONES'}
@@ -66,10 +66,8 @@ function RewardTimeline() {
     <LearningChoiceMenu value={filter} onChange={value => setFilter(value as RewardFilter)}
       title={zh ? '奖励类型' : 'Reward type'} options={filters} />
     <Text style={styles.caption}>{zh ? 'XP：最近 30 天 · 里程碑：全部已达成' : 'XP: last 30 days · Milestones: all achieved'}</Text>
-    {hasError ? <MemoStatus message={zh ? '部分记录暂时无法加载' : 'Some rewards could not load'}
-      retry={() => void Promise.all([refetchXp(), refetchMilestones()])} /> : null}
-    {loading ? <MemoStatus loading message={zh ? '正在加载奖励…' : 'Loading rewards…'} /> : null}
-    {!loading && !hasError && groups.size === 0 ? <MemoStatus message={t('emptyBody')} /> : null}
+    <QueryNotice sources={sources} />
+    {sources.every(source => source.isSuccess) && groups.size === 0 ? <MemoStatus message={t('emptyBody')} /> : null}
     {[...groups].map(([day, entries]) => <View key={day} style={styles.group}>
       <Text accessibilityRole="header" style={styles.eyebrow}>{day}</Text>
       {entries.map(entry => <View key={entry.id} style={styles.rewardCard}>

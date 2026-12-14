@@ -1,19 +1,21 @@
+import { Volume2, Sparkles, AudioLines } from '@/core/icons/lucide';
+import { ProfileHeading } from '../components/ProfilePanels';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useUserState } from '@/contexts/UserStateContext';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { LearningDailyGoal } from '@/features/education/components/LearningDailyGoal';
 import { LearningPreferencesCard } from '@/features/education/components/LearningPreferencesCard';
 import type { UserState } from '@/features/onboarding/types/userState';
-import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
+import {appRadii, appSpacing, appTextStyles, appShadows} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { Redirect, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { MemoPreferenceSwitch } from '../components/MemoPreferenceSwitch';
 
-type AccessibilityPreferences = Pick<UserState['preferences'], 'soundEnabled' | 'reduceMotion'>;
+type AccessibilityPreferences = Pick<UserState['preferences'], 'autoPlayWords' | 'soundEnabled' | 'reduceMotion'>;
 
 export default function MemoLearningPreferencesScreen() {
   const { styles } = useStyles();
@@ -21,42 +23,47 @@ export default function MemoLearningPreferencesScreen() {
   const { userState, updatePreferences } = useUserState();
   const router = useRouter();
   const { t } = useTranslation('profile');
-  const [draft, setDraft] = useState<Partial<AccessibilityPreferences>>({});
-  const [status, setStatus] = useState<'saving' | 'saved' | 'error'>();
+  const [status, setStatus] = useState<'saving' | 'error'>();
   const savingRef = useRef(false);
   if (isLoading) return null;
   if (!user) return <Redirect href="/login" />;
   const saving = status === 'saving';
-  const edit = (value: Partial<AccessibilityPreferences>) => { setDraft(current => ({ ...current, ...value })); setStatus(undefined); };
+  const edit = async (value: Partial<AccessibilityPreferences>) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setStatus('saving');
+    const { autoPlayWords, soundEnabled, reduceMotion } = userState.preferences;
+    try {
+      await updatePreferences(value);
+      setStatus(undefined);
+    } catch {
+      await updatePreferences({ autoPlayWords, soundEnabled, reduceMotion }).catch(() => undefined);
+      setStatus('error');
+    } finally { savingRef.current = false; }
+  };
   return <MemoPage title={t('learningPreferencesTitle')} eyebrow={t('learningPreferencesEyebrow')}
     onBack={() => saving ? undefined : router.canGoBack() ? router.back() : router.replace('/profile-settings')}>
     {user.accountMode !== 'RestrictedLearner' ? <>
-      <LearningPreferencesCard userId={user.id} />
       <View style={styles.goal}><LearningDailyGoal /></View>
+      <ProfileHeading en="Course suggestions" zh="课程推荐" />
+      <LearningPreferencesCard userId={user.id} />
     </> : null}
-    <Text accessibilityRole="header" style={styles.caption}>{t('settingsAccessibility')}</Text>
-    <MemoPreferenceSwitch label={t('feedbackSounds')} detail={t('feedbackSoundsDetail')}
-      value={draft.soundEnabled ?? userState.preferences.soundEnabled} disabled={saving} onChange={soundEnabled => edit({ soundEnabled })} />
-    <MemoPreferenceSwitch label={t('reduceMotion')} detail={t('reduceMotionDetail')}
-      value={draft.reduceMotion ?? userState.preferences.reduceMotion} disabled={saving} onChange={reduceMotion => edit({ reduceMotion })} />
+    <ProfileHeading en="Sound & motion" zh="声音与动效" />
+    <View style={styles.group}>
+      <MemoPreferenceSwitch icon={AudioLines} label={t('autoPlayWords')} detail={t('autoPlayWordsDetail')}
+        value={userState.preferences.autoPlayWords} disabled={saving} onChange={autoPlayWords => void edit({ autoPlayWords })} />
+      <MemoPreferenceSwitch icon={Volume2} label={t('feedbackSounds')} detail={t('feedbackSoundsDetail')}
+        value={userState.preferences.soundEnabled} disabled={saving} onChange={soundEnabled => void edit({ soundEnabled })} />
+      <MemoPreferenceSwitch icon={Sparkles} label={t('reduceMotion')} detail={t('reduceMotionDetail')}
+        value={userState.preferences.reduceMotion} disabled={saving} onChange={reduceMotion => void edit({ reduceMotion })} />
+    </View>
     <Text style={[appTextStyles.figmaCaption, styles.caption]}>{t('textSizeDeviceNote')}</Text>
     {status === 'error' ? <MemoStatus message={t('preferencesSaveError')} /> : null}
-    {status === 'saved' ? <MemoStatus message={t('preferencesSaved')} /> : null}
-    {Object.keys(draft).length ? <MemoButton label={saving ? t('saving') : t('savePreferences')}
-      disabled={saving} onPress={() => {
-        if (savingRef.current) return;
-        savingRef.current = true;
-        const previous = { soundEnabled: userState.preferences.soundEnabled, reduceMotion: userState.preferences.reduceMotion };
-        setStatus('saving');
-        void updatePreferences(draft).then(() => { setDraft({}); setStatus('saved'); }).catch(async () => {
-          await updatePreferences(previous).catch(() => undefined);
-          setStatus('error');
-        }).finally(() => { savingRef.current = false; });
-      }} /> : null}
   </MemoPage>;
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
-  goal: { padding: appSpacing.comfortable, borderRadius: appRadii.button, backgroundColor: theme.paper },
+  group: { ...appShadows.panel, backgroundColor: theme.paper, borderRadius: appRadii.card, paddingHorizontal: appSpacing.md },
+  goal: { ...appShadows.panel, paddingHorizontal: appSpacing.comfortable, paddingBottom: appSpacing.md, paddingTop: appSpacing.xs, borderRadius: appRadii.button, backgroundColor: theme.paper },
   caption: { color: theme.inkSoft },
 }));

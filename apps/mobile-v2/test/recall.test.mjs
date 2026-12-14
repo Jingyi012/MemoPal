@@ -1,3 +1,4 @@
+import { queryNotice } from '../src/core/network/queryNotice.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getNumberPegStoryHint, maskNumberPegAnswer } from '../src/features/number-peg/utils/numberPegHints.ts';
@@ -456,4 +457,16 @@ test('resolves configurable level titles from the nearest configured level', () 
   assert.equal(getLevelTitleForLevel(1, titles).titleEn, 'Starter');
   assert.equal(getLevelTitleForLevel(7, titles).titleZh, '回忆游侠');
   assert.equal(getLevelTitleForLevel(12, titles).titleEn, 'Mind Pilot');
+});
+
+test('grouped queries keep cached results and avoid offline errors or indefinite spinners', () => {
+  const pending = { isPending: true, isError: false, isPaused: false };
+  const cached = { ...pending, data: [], isPending: false };
+  const failed = { ...pending, isPending: false, isError: true };
+  assert.equal(queryNotice([pending, pending], true), 'loading');
+  assert.equal(queryNotice([cached, failed, failed], true), 'error');
+  assert.equal(queryNotice([cached, failed], false), 'none');
+  assert.equal(queryNotice([{ ...failed, isFetching: true }], true), 'loading');
+  assert.equal(queryNotice([{ ...pending, isPaused: true }], false), 'unavailable');
+  assert.equal(queryNotice([cached], true), 'none');
 });

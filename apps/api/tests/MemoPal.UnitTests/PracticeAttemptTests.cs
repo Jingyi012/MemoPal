@@ -11,6 +11,33 @@ namespace MemoPal.UnitTests;
 
 public sealed class PracticeAttemptTests
 {
+    [Theory]
+    [InlineData(0, 27)]
+    [InlineData(1, 20)]
+    public async Task PerfectBonusRequiresAnUnaidedFullRecallAndIsIdempotent(int hints, int expected)
+    {
+        const string userId = "bonus-user";
+        await using var db = CreateDbContext(userId);
+        SeedMemorySet(db, userId, "set-1", "item-1", "item-2");
+        db.SystemSettings.Add(new SystemSetting { Id = "xp", Key = "xp.configs", Value = """{"memoryLearnedXp":20,"perfectRecallBonus":7}""" });
+        await db.SaveChangesAsync();
+        var handler = new CreatePracticeAttemptBatchCommandHandler(db);
+        var command = new CreatePracticeAttemptBatchCommand(userId, new PracticeAttemptBatchRequest
+        {
+            Attempts = [new PracticeAttemptInput
+            {
+                ClientAttemptId = "bonus-test", MemorySetId = "set-1", Mode = "recall", DurationMs = 5000,
+                Responses = [
+                    new PracticeResponseInput { MemoryItemId = "item-1", IsCorrect = true, AttemptCount = 1, HintCount = hints, ResponseMs = 1000 },
+                    new PracticeResponseInput { MemoryItemId = "item-2", IsCorrect = true, AttemptCount = 1, ResponseMs = 1000 }
+                ]
+            }]
+        });
+        await handler.Handle(command, default);
+        await handler.Handle(command, default);
+        Assert.Equal(expected, Assert.Single(db.XpEvents).XpAmount);
+    }
+
     [Fact]
     public async Task PracticeAttempt_Should_Be_Idempotent_Audited_And_Schedule_Item_Reviews()
     {

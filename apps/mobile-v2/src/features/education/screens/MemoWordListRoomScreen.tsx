@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { MemoPalaceAccess } from '@/features/palace-scenes/components/MemoPalaceAccess';
@@ -63,8 +64,8 @@ function WordListRoom() {
     }
   };
   return <MemoPage title={zh ? '选择记忆房间' : 'Choose a Memory Room'} eyebrow={zh ? '你的词语' : 'YOUR WORDS'} onBack={back}>
-    {course.isLoading ? <MemoStatus loading message={zh ? '加载词表中…' : 'Loading your word list…'} /> :
-      !unit?.studyItems.length || course.isError ? <MemoStatus message={zh ? '无法加载此词表。' : 'This word list could not be loaded.'} retry={() => void course.refetch()} /> :
+    <QueryNotice sources={[course]} loading={zh ? '加载词表中…' : 'Loading your word list…'} />
+    {!course.data ? null : !unit?.studyItems.length ? <MemoStatus message={zh ? '无法加载此词表。' : 'This word list could not be loaded.'} retry={() => void course.refetch()} /> :
         <><MemoWordRoomPicker count={unit.studyItems.length} saving={saving} initialRoomId={roomId} allowSkip={false}
           onSelectionChange={() => setFailedRoom(undefined)}
           onCreateRoom={() => router.push({ pathname: '/palaces/create-room', params: { fromWordListRoom: '1', courseId, unitId } })}

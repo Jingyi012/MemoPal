@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
@@ -57,7 +58,8 @@ export function CompanionPresetsRail({ avatarId, companionKey, characterImageUrl
   const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const trimmedName = name.trim();
   const presetItems = presets.data ?? [];
-  const canCreate = Boolean(presets.data) && !presets.isLoading && !presets.isError && presetItems.length < PRESET_LIMIT && canSave && !createPreset.isPending;
+  const online = useOnline();
+  const canCreate = online && Boolean(presets.data) && !presets.isLoading && !presets.isError && presetItems.length < PRESET_LIMIT && canSave && !createPreset.isPending;
 
   const unavailableCount = (look: CompanionLook) => LOOK_SLOTS.reduce((count, { slot, type }) => {
     const id = look[slot];
@@ -103,7 +105,7 @@ export function CompanionPresetsRail({ avatarId, companionKey, characterImageUrl
   const requestDelete = (preset: CompanionPreset) => setDeleteTarget(preset);
 
   const submitPreset = async () => {
-    if (!trimmedName || trimmedName.length > 30 || presetItems.length >= PRESET_LIMIT || createPreset.isPending) return;
+    if (!online || !trimmedName || trimmedName.length > 30 || presetItems.length >= PRESET_LIMIT || createPreset.isPending) return;
     try {
       await createPreset.mutateAsync({ avatarId, name: trimmedName, look: draft });
       setName('');
@@ -125,9 +127,8 @@ export function CompanionPresetsRail({ avatarId, companionKey, characterImageUrl
       {isDirty && presetItems.length >= PRESET_LIMIT ? <Text style={styles.limitText}>{t('wardrobePresetLimit')}</Text> : null}
       {!canSave ? <Text style={styles.limitText}>{t('wardrobeClearUnavailable')}</Text> : null}
 
-      {presets.isLoading ? <View style={styles.loading}><ActivityIndicator color={theme.violetDeep} /><Text style={styles.helper}>{t('wardrobeLoadingOutfits')}</Text></View>
-        : presets.isError ? <View style={styles.stateCard}><Text style={styles.helper}>{t('wardrobeLoadOutfitsFailed')}</Text><AnimatedPressable accessibilityRole="button" onPress={() => { void presets.refetch(); }} style={styles.retry}><Text style={styles.retryText}>{t('wardrobeRetry')}</Text></AnimatedPressable></View>
-          : presetItems.length === 0 ? <View style={styles.emptyHint} accessibilityRole="text"><View style={styles.emptyHintIcon}><Plus size={appIconSizes.small} color={theme.violetDeep} /></View><Text style={styles.emptyHintText}>{t('wardrobeSaveFavoriteHint')}</Text></View>
+      <QueryNotice sources={[presets]} loading={t('wardrobeLoadingOutfits')} error={t('wardrobeLoadOutfitsFailed')} />
+      {!presets.data ? null : presetItems.length === 0 ? <View style={styles.emptyHint} accessibilityRole="text"><View style={styles.emptyHintIcon}><Plus size={appIconSizes.small} color={theme.violetDeep} /></View><Text style={styles.emptyHintText}>{t('wardrobeSaveFavoriteHint')}</Text></View>
             : <ScrollView horizontal contentContainerStyle={styles.rail} showsHorizontalScrollIndicator={false}>
               {presetItems.map((preset) => {
                 const unavailable = unavailableCount(preset.look);
@@ -135,12 +136,12 @@ export function CompanionPresetsRail({ avatarId, companionKey, characterImageUrl
                 const isSelected = selectedPreset?.id === preset.id;
                 const isEquipped = LOOK_SLOTS.every(({ slot }) => preset.look[slot] === savedLook[slot]);
                 return <View key={preset.id} style={[styles.presetCard, isSelected && styles.presetCardSelected]}>
-                  <AnimatedPressable accessibilityRole="button" accessibilityLabel={`${preset.name}${unavailable || locked ? t('wardrobeUnavailablePresetAccessibility') : t('wardrobeEquipPresetAccessibility')}`} accessibilityHint={t('wardrobeUnsavedPresetHint')} accessibilityState={{ disabled: equipPreset.isPending }} disabled={equipPreset.isPending} onPress={() => requestPreset(preset)} onLongPress={() => setActionPreset(preset)} delayLongPress={400} style={styles.presetMain}>
+                  <AnimatedPressable accessibilityRole="button" accessibilityLabel={`${preset.name}${unavailable || locked ? t('wardrobeUnavailablePresetAccessibility') : t('wardrobeEquipPresetAccessibility')}`} accessibilityHint={t('wardrobeUnsavedPresetHint')} accessibilityState={{ disabled: !online || equipPreset.isPending }} disabled={!online || equipPreset.isPending} onPress={() => requestPreset(preset)} onLongPress={() => setActionPreset(preset)} delayLongPress={400} style={styles.presetMain}>
                   <View style={styles.previewWrap}><CompanionCharacterArtwork look={preset.look} items={items} companionKey={companionKey} characterImageUrl={characterImageUrl} size={88} accessibilityLabel={t('wardrobePresetPreview', { name: preset.name })} />{unavailable || locked ? <View style={styles.lockBadge}><LockKeyhole size={appIconSizes.tinyPlus} color={theme.onAccent} /></View> : isEquipped ? <View style={styles.checkBadge}><Check size={appIconSizes.tinyPlus} color={theme.onAccent} /></View> : null}</View>
                     <Text numberOfLines={1} style={styles.presetName}>{preset.name}</Text>
                     <Text numberOfLines={1} style={[styles.presetStatus, Boolean(unavailable || locked) && styles.presetStatusWarning]}>{unavailable ? t('wardrobeUnavailableCount', { count: unavailable }) : locked ? t('wardrobeLockedCount', { count: locked }) : isEquipped ? t('wardrobeEquipped') : isSelected ? t('wardrobePreviewing') : t('wardrobeTapToEquip')}</Text>
                   </AnimatedPressable>
-                  <View style={styles.deleteButton}><LearningIconButton icon="ellipsis-horizontal" label={`${t('wardrobeSavedOutfits')} · ${preset.name}`} disabled={deletePreset.isPending} onPress={() => setActionPreset(preset)} /></View>
+                  <View style={styles.deleteButton}><LearningIconButton icon="ellipsis-horizontal" label={`${t('wardrobeSavedOutfits')} · ${preset.name}`} disabled={!online || deletePreset.isPending} onPress={() => setActionPreset(preset)} /></View>
                 </View>;
               })}
             </ScrollView>}
@@ -186,7 +187,7 @@ export function CompanionPresetsRail({ avatarId, companionKey, characterImageUrl
             {createPreset.isError ? <View><Text style={styles.errorText}>{t('wardrobeSaveOutfitFailed')}</Text><AnimatedPressable onPress={() => { void submitPreset(); }} disabled={!trimmedName} style={[styles.retry, !trimmedName && styles.disabled]}><Text style={styles.retryText}>{t('wardrobeRetrySaveOutfit')}</Text></AnimatedPressable></View> : null}
             <View style={styles.modalActions}>
               <AnimatedPressable accessibilityRole="button" onPress={() => { setNameModalVisible(false); setName(''); createPreset.reset(); }} style={styles.cancelButton}><Text style={styles.cancelText}>{t('wardrobeCancel')}</Text></AnimatedPressable>
-              <AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled: !trimmedName || createPreset.isPending }} disabled={!trimmedName || createPreset.isPending} onPress={() => { void submitPreset(); }} style={[styles.confirmButton, (!trimmedName || createPreset.isPending) && styles.disabled]}>{createPreset.isPending ? <ActivityIndicator color={theme.onAccent} /> : <Check size={appIconSizes.mediumPlus} color={theme.onAccent} />}<Text style={styles.confirmText}>{t('wardrobeSave')}</Text></AnimatedPressable>
+              <AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled: !online || !trimmedName || createPreset.isPending }} disabled={!online || !trimmedName || createPreset.isPending} onPress={() => { void submitPreset(); }} style={[styles.confirmButton, (!online || !trimmedName || createPreset.isPending) && styles.disabled]}>{createPreset.isPending ? <ActivityIndicator color={theme.onAccent} /> : <Check size={appIconSizes.mediumPlus} color={theme.onAccent} />}<Text style={styles.confirmText}>{t('wardrobeSave')}</Text></AnimatedPressable>
             </View>
         </BottomSheetScrollView>
       </AppBottomSheet>

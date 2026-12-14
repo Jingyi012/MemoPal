@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -28,19 +29,19 @@ export default function CommunityLeaderboardScreen() {
   const joinDescription = rewards?.enabled
     ? t('leaderboardJoinBody', { days: rewards.minimumActiveDays, expiryDays: rewards.expiryDays })
     : t('leaderboardJoinBodyNoRewards');
-  const unavailable = <MemoStatus message={t('leaderboardUnavailable')} retry={refresh} />;
+  const connected = useOnline();
   return <MemoPage title={t('leaderboardTitle')} eyebrow={t('leaderboardThisWeek')}
     refreshControl={auth.user ? <RefreshControl refreshing={catalog.isRefetching || board.isRefetching} onRefresh={refresh} /> : undefined}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/achievements')}>
-    {auth.isLoading || (auth.user && (catalog.isLoading || (enabled && board.isLoading)))
+    {auth.user && <QueryNotice sources={enabled ? [catalog, board] : [catalog]} loading={t('leaderboardLoading')} error={t('leaderboardUnavailable')} />}
+    {auth.isLoading
       ? <MemoStatus loading message={t('leaderboardLoading')} />
       : !auth.user ? <>
         <MemoStatus message={t('leaderboardSignInBody')} />
         <MemoButton label={authText('signIn')} onPress={() => router.push({ pathname: '/login', params: { returnTo: '/community/leaderboard' } })} />
-      </> : catalog.isError || catalog.isPaused || (enabled && !data) ? unavailable
+      </> : !catalog.data || (enabled && !data) ? null
       : !enabled || !data ? <MemoStatus message={t('leaderboardCatalogEmptyDescription')} />
       : <>
-        {board.isError ? unavailable : null}
         {preference.isError ? <MemoStatus message={t('leaderboardPreferenceError')} /> : null}
         <WeeklyBoard key={data.weekStartsAtUtc} data={data} updatedAt={board.dataUpdatedAt} stale={board.isError}
           busy={preference.isPending} onParticipation={() => setDecision(data.optedIn ? 'leave' : 'join')} />
@@ -49,7 +50,7 @@ export default function CommunityLeaderboardScreen() {
           confirmText={t(joining ? 'leaderboardJoin' : 'leaderboardLeave')} cancelText={t('cancel')}
           isLoading={preference.isPending} onCancel={() => setDecision(undefined)}
           onConfirm={() => {
-            if (decision && !preference.isPending && joining !== data.optedIn)
+            if (connected && decision && !preference.isPending && joining !== data.optedIn)
               preference.mutate(joining, { onSettled: () => setDecision(undefined) });
             else setDecision(undefined);
           }} />

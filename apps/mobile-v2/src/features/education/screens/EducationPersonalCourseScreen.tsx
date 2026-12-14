@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { courseProgressPercent, resumeWordStep } from '../utils/courseLessonProgress';
 import { personalLessonGroups } from '../utils/personalLessonGroups';
 import { useIsFocused } from '@react-navigation/native';
@@ -38,6 +39,7 @@ export default function EducationPersonalCourseScreen() {
   const { user } = useAuth(); const router = useRouter(); const copy = useEducationCopy(); const { styles: s, theme: palette } = useLearningStyles();
   const { zh } = useLearningCopy();
   const insets = useSafeAreaInsets();
+  const online = useOnline();
   const course = usePersonalStudyCourse(courseId);
   const prepare = usePreparePersonalWordPractice(courseId);
   const setLanguage = useSetPersonalCourseLanguage(courseId);
@@ -172,8 +174,8 @@ export default function EducationPersonalCourseScreen() {
   const launchKey = JSON.stringify([user?.id, courseId, start, reviewObjectiveId]);
   const launchIndex = reviewObjectiveId ? courseStudyTarget(units, currentLessons, [], reviewObjectiveId) : continueIndex;
   const progressPending = hasAssessments && progress.isPending;
-  const studyReady = !preparingPractice && !progressPending && !activity.isPending && (!isWordCourse || (sync.ready && reconciliationReady && !needsChoice));
-  const shouldStart = start === '1' && course.data?.readyToLearn && !course.isError && !needsCourseLanguage &&
+  const studyReady = online && !preparingPractice && !progressPending && !activity.isPending && (!isWordCourse || (sync.ready && reconciliationReady && !needsChoice));
+  const shouldStart = online && start === '1' && course.data?.readyToLearn && !course.isError && !needsCourseLanguage &&
     !progress.isPaused && !prepare.isPaused && !sync.paused && !progress.isError && !prepare.isError && user?.accountMode !== 'RestrictedLearner';
   const autoLaunch = useCourseLaunch(shouldStart ? launchKey : null, studyReady && focused, () => {
     if (launchIndex < 0) return;
@@ -240,11 +242,11 @@ export default function EducationPersonalCourseScreen() {
     if (positionRef.current?.objectiveId === unit.objectiveId) savePosition({ ...positionRef.current, readingPosition: value.position, readingFinished: value.finished });
   };
   const studyStatus = <>
-    {preparingPractice ? <Text style={s.small}>{zh ? '正在准备词汇练习…' : 'Preparing word practice…'}</Text> : null}
-    {prepare.isError ? <View><Text accessibilityRole="alert" style={s.small}>{zh ? '无法准备服务器练习，可以重试。' : 'Could not prepare server practice. Try again.'}</Text><LearningButton secondary label={zh ? '重试' : 'Retry'} onPress={() => prepare.mutate()} /></View> : null}
-    {practice.isPending ? <Text style={s.small}>{copy.personalCoursePreparingPractice}</Text> : practice.isError ? <Text accessibilityRole="alert" style={s.body}>{copy.personalCoursePracticeLoadError}</Text> : null}
+    {online && preparingPractice ? <Text style={s.small}>{zh ? '正在准备词汇练习…' : 'Preparing word practice…'}</Text> : null}
+    {online && prepare.isError ? <View><Text accessibilityRole="alert" style={s.small}>{zh ? '无法准备服务器练习，可以重试。' : 'Could not prepare server practice. Try again.'}</Text><LearningButton secondary label={zh ? '重试' : 'Retry'} onPress={() => prepare.mutate()} /></View> : null}
+    {online && practice.isPending ? <Text style={s.small}>{copy.personalCoursePreparingPractice}</Text> : practice.isError ? <Text accessibilityRole="alert" style={s.body}>{copy.personalCoursePracticeLoadError}</Text> : null}
     {activity.saveError ? <Text accessibilityRole="alert" style={s.small}>{copy.personalCourseReadingSaveError}</Text> : null}
-    {isWordCourse && (!sync.ready || !reconciliationReady) ? <Text style={s.small}>{zh ? '正在读取学习位置…' : 'Loading your learning position…'}</Text> : null}
+    {online && isWordCourse && (!sync.ready || !reconciliationReady) ? <Text style={s.small}>{zh ? '正在读取学习位置…' : 'Loading your learning position…'}</Text> : null}
     {sync.loadError ? <Text accessibilityRole="alert" style={s.small}>{zh ? '无法同步学习位置，本次保存在此设备。重新连接后可比较并选择要继续的位置。' : 'Your position is saved on this device. Reopen when connected to compare and choose where to continue.'}</Text> : null}
     {sync.status === 'conflict' ? <Text accessibilityRole="alert" style={s.small}>{zh ? '词表或学习位置已在另一台设备更新。为避免覆盖，请重新打开词表。' : 'This list or its position changed on another device. Reopen it to avoid overwriting changes.'}</Text> : null}
     {sync.status === 'error' ? <View><Text accessibilityRole="alert" style={s.small}>{zh ? '学习位置尚未同步。' : 'Your learning position has not synced.'}</Text>
@@ -294,7 +296,7 @@ export default function EducationPersonalCourseScreen() {
       finishLabel={nextLabel} onFinish={next} onClose={closeStudy} alternateAction={roomAction} />
     {studyStatus}
   </View>;
-  if (selected === null && course.data?.readyToLearn && !course.isError) return <LearningThemeContext.Provider value={subjectTheme}>
+  if (selected === null && course.data?.readyToLearn) return <LearningThemeContext.Provider value={subjectTheme}>
     <MemoPage title={course.data.title} eyebrow={copy.publicCourseOverviewEyebrow} onBack={() => router.back()}
       actions={<PersonalCourseActions key={courseId} course={course.data} />}
       footer={groups.length > 1 && !expandedUnit && continueIndex >= 0 && !progressPending && !progress.isError ? <LearningButton disabled={!studyReady}
@@ -305,7 +307,7 @@ export default function EducationPersonalCourseScreen() {
           ? (zh ? `已有 ${scheduledWords} 个词加入复习计划` : `${scheduledWords} ${scheduledWords === 1 ? 'word' : 'words'} scheduled for review`)
           : courseProgress === '—' ? copy.personalCourseStudyIntro : copy.pathCount(completedAssessments, units.length)}
         stats={[{ value: groups.length, label: groups.length === 1 ? copy.courseUnitStat : copy.courseUnitsStat }, { value: cardCount, label: cardCount === 1 ? copy.courseStudyCardStat : copy.courseStudyCardsStat }, { value: courseProgress, label: copy.courseProgressStat }]} />
-      {progress.isError || progress.isPaused ? <View style={s.card}><Text accessibilityRole="alert" style={s.small}>{copy.personalCourseProgressLoadError}</Text><LearningButton secondary label={copy.personalCourseRetryProgress} onPress={() => void progress.refetch()} /></View> : null}
+      <QueryNotice sources={[course, ...(!isWordCourse || hasAssessments ? [progress] : [])]} error={copy.personalCourseProgressLoadError} />
       {reviewObjectiveId && launchIndex < 0 ? <Text accessibilityRole="alert" style={s.small}>{copy.publicCourseLessonUnavailable}</Text> : null}
       <MemoCourseMap expandedUnit={expandedUnit}
         onToggleUnit={groups.length === 1 ? undefined : id => setExpandedUnit(id === expandedUnit ? undefined : id)}
@@ -313,7 +315,7 @@ export default function EducationPersonalCourseScreen() {
           const complete = lessons.every(({ index }) => completed(index));
           const cards = lessons.reduce((sum, { item }) => sum + item.studyItems.length, 0);
           return {
-            id, title, complete,
+            id, title, complete, words: lessons.flatMap(({ item }) => item.studyItems),
             summary: copy.courseUnitSummary(complete, lessons.length, cards),
             content: <>
               {lessons.map(({ item, index }, position) => {
@@ -335,7 +337,7 @@ export default function EducationPersonalCourseScreen() {
   </LearningThemeContext.Provider>;
   return <LearningThemeContext.Provider value={subjectTheme}><View style={s.page}>
     <CommonHeader title={selected !== null ? (course.data?.title ?? copy.personalCourseStudyContent) : copy.personalCourseTitle} showAiCredits={false} backAction={closeStudy} />
-    {course.isLoading ? <LearningSkeleton /> : course.isError || !course.data ? <View style={s.card}><Text accessibilityRole="alert" style={s.body}>{copy.personalCourseLoadError}</Text><LearningButton label={copy.personalCourseRetry} onPress={() => void course.refetch()} /></View>
+    {course.isPending || course.isError || !course.data ? <QueryNotice sources={[course]} error={copy.personalCourseLoadError} />
       : !course.data.readyToLearn ? <View style={s.card}><Text style={s.body}>{copy.personalCourseDraft}</Text><LearningButton label={copy.personalCourseContinueEditing} onPress={() => router.replace(`/education/create-course?draftId=${courseId}` as Href)} /></View>
         : null}
     {studyStatus}

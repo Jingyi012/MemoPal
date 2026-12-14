@@ -1,4 +1,4 @@
-import { AppImage } from '@/components/AppImage';
+import { PreviewImage } from '@/components/ui/PreviewImage';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appShadows, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -53,13 +53,6 @@ export function MemoRoomCard({
   const { width, fontScale } = useWindowDimensions();
   const singleColumn = !horizontal && width / fontScale < 340;
   const galleryColors = getGalleryColors(galleryTone, theme);
-  const copy = (
-    <>
-      <Text style={gallery ? styles.galleryLabel : styles.label}>{name}</Text>
-      <Text style={gallery ? styles.galleryCaption : styles.caption}>{detail}</Text>
-      {imageMessage ? <Text style={gallery ? styles.galleryCaption : styles.caption}>{imageMessage}</Text> : null}
-    </>
-  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -91,36 +84,28 @@ export function MemoRoomCard({
           pointerEvents="none"
           style={StyleSheet.absoluteFillObject}
         /> : null}
-        {compact && locked ? (
-          <LockKeyhole size={25} color={theme.ink} />
-        ) : gallery ? (
-          <View>
-            {locked ? <LockKeyhole size={32} color={theme.violetDeep} /> : <DoorOpen size={32} color={theme.violetDeep} />}
-          </View>
-        ) : (
-          <DoorOpen size={27} color={theme.violetDeep} />
-        )}
-        {hasImage ? <AppImage
+        {!hasImage || failedSource === attemptKey ? <DoorOpen size={appIconSizes.xxlarge} color={theme.violetDeep} /> : null}
+        {hasImage ? <PreviewImage
           key={attemptKey}
           imageSource={scene.imageSource}
           imageUrl={scene.imageUrl}
           style={StyleSheet.absoluteFillObject}
-          placeholder={null}
           accessible={false}
           onError={() => { setFailedSource(attemptKey); onImageFailure?.(imageAttempt); }}
           onLoad={() => { setFailedSource(current => current === attemptKey ? undefined : current); onImageLoad?.(imageAttempt); }}
         /> : null}
-        {(locked || selected) ? (
-          <View style={styles.badge}>
-            {locked ? (
-              <LockKeyhole size={appIconSizes.medium} color={theme.ink} />
-            ) : (
-              <Check size={appIconSizes.large} color={theme.violetDeep} />
-            )}
-          </View>
-        ) : null}
       </View>
-      {horizontal ? <View style={styles.horizontalCopy}>{copy}</View> : copy}
+      <View style={horizontal ? styles.horizontalCopy : styles.description}>
+        <View style={styles.titleRow}>
+          <Text style={[gallery ? styles.galleryLabel : styles.label, styles.flex]}>{name}</Text>
+          {locked || selected ? <View style={[styles.badge, !locked && styles.checked]}>
+            {locked ? <LockKeyhole size={appIconSizes.medium} color={theme.inkSoft} />
+              : <Check size={appIconSizes.medium} color={theme.onAccent} />}
+          </View> : null}
+        </View>
+        <Text style={gallery ? styles.galleryCaption : styles.caption}>{detail}</Text>
+        {imageMessage && !onImageFailure ? <Text style={styles.caption}>{imageMessage}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -130,8 +115,8 @@ export const memoRoomGrid = StyleSheet.create({
 });
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  label: { ...appTextStyles.figmaLabel, color: theme.ink },
-  caption: { ...appTextStyles.figmaCaption, color: theme.inkSoft },
+  label: { ...appTextStyles.menuTitle, color: theme.ink },
+  caption: { ...appTextStyles.menuSubtitle, color: theme.inkSoft },
   card: {
     width: '47%',
     minHeight: 145,
@@ -143,7 +128,7 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     padding: appSpacing.smPlus,
     gap: appSpacing.fine,
   },
-  compact: { minHeight: 125, alignItems: 'center', justifyContent: 'center' },
+  compact: { minHeight: 0, padding: appSpacing.sm, gap: appSpacing.sm },
   gallery: { minHeight: 0, borderRadius: appRadii.r21 },
   singleColumn: { width: '100%' },
   galleryLocked: { opacity: 0.58 },
@@ -161,18 +146,12 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   galleryArt: { height: 105, aspectRatio: undefined, borderRadius: appRadii.largeControl },
   galleryLabel: { ...appTextStyles.figmaLabel, color: theme.ink, marginHorizontal: appSpacing.xs, marginTop: appSpacing.micro },
   galleryCaption: { ...appTextStyles.caption, color: theme.inkSoft, marginHorizontal: appSpacing.xs, marginBottom: appSpacing.xs },
-  badge: {
-    position: 'absolute',
-    right: 5,
-    top: 5,
-    width: 28,
-    height: 28,
-    borderRadius: appRadii.control,
-    backgroundColor: theme.paper,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  compactArt: { width: 52, aspectRatio: 1, backgroundColor: theme.roomArtTint },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs, minHeight: 22 },
+  flex: { flexShrink: 1 },
+  description: { gap: appSpacing.microPlus, paddingHorizontal: appSpacing.xs },
+  badge: { width: 20, height: 20, borderRadius: appRadii.pill, backgroundColor: theme.canvas, alignItems: 'center', justifyContent: 'center' },
+  checked: { backgroundColor: theme.violetDeep },
+  compactArt: { width: '100%', aspectRatio: 1.65, backgroundColor: theme.roomArtTint },
 }));
 
 function getGalleryColors(tone: MemoRoomGalleryTone, theme: MemoPalTheme): [string, string] {

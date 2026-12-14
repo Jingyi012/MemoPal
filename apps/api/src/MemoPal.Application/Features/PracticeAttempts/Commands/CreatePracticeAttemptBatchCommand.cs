@@ -180,6 +180,7 @@ public sealed class CreatePracticeAttemptBatchCommandHandler
         var xpAward = await AwardPracticeXpAsync(
             userId,
             attempt,
+            itemById.Count,
             isFirstCompletedRecall,
             hasDueItems,
             now,
@@ -250,6 +251,7 @@ public sealed class CreatePracticeAttemptBatchCommandHandler
     private async Task<PracticeXpAward> AwardPracticeXpAsync(
         string userId,
         PracticeAttempt attempt,
+        int wordCount,
         bool isFirstCompletedRecall,
         bool hasDueItems,
         DateTime now,
@@ -304,6 +306,11 @@ public sealed class CreatePracticeAttemptBatchCommandHandler
         {
             return new PracticeXpAward(0, null, user.TotalXp, previousLevel, previousLevel);
         }
+
+        // Tie the bonus to the same idempotent event. Early repeats cannot farm it.
+        if ((isFirstCompletedRecall || hasDueItems) && attempt.TotalCount > 0 &&
+            attempt.FirstAttemptCorrectCount == attempt.TotalCount && attempt.TotalCount == wordCount)
+            xpAmount += config.PerfectRecallBonus;
 
         var alreadyAwarded = await _db.XpEvents
             .AsNoTracking()

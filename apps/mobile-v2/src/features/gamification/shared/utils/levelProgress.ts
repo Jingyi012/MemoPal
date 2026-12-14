@@ -23,3 +23,11 @@ export function getLevelProgressMetrics(
     progress,
   };
 }
+
+export function xpProgress(totalXp: number, xpPerLevel: number) {
+  if (!Number.isSafeInteger(xpPerLevel) || xpPerLevel <= 0 || !Number.isFinite(totalXp)) return null;
+  const xp = Math.max(0, Math.trunc(totalXp));
+  const earned = xp % xpPerLevel;
+  return { currentLevel: Math.floor(xp / xpPerLevel) + 1, earned, remaining: xpPerLevel - earned,
+    ...getLevelProgressMetrics(earned, xpPerLevel - earned) };
+}

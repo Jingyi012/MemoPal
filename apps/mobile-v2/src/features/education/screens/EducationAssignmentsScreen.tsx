@@ -1,5 +1,6 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { MemoTabs } from '@/components/ui/MemoTabs';
-import { MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
+import { MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { UsersRound } from '@/core/icons/lucide';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
@@ -41,6 +42,7 @@ export default function EducationAssignmentsScreen() {
   const { user } = useAuth();
   const copy = useEducationCopy();
   const { styles, theme } = useStyles();
+  const connected = useOnline();
   const assignmentsQuery = useMyEducationAssignments();
   const classroomInvitations = useEducationClassroomInvitations();
   const guardians = useEducationGuardianRequests();
@@ -136,7 +138,8 @@ export default function EducationAssignmentsScreen() {
           work: zh ? '作业' : 'Tasks', classes: zh ? '班级' : 'Classes',
           links: (zh ? '邀请与账户' : 'Invites & ID') + (pendingInvitations ? ` · ${pendingInvitations}` : ''),
         }} /> : null}
-        {!detailAssignmentId && tab === 'links' ? <>
+        {!detailAssignmentId && !connected ? <MemoStatus message={zh ? '联网后可查看最新作业和班级邀请。' : 'Connect to check assignments and class invitations.'} /> : null}
+        {!detailAssignmentId && connected && tab === 'links' ? <>
         <EducationClassroomInvitations
           memberships={classroomInvitations.memberships.data ?? []}
           isLoading={classroomInvitations.memberships.isLoading}
@@ -159,15 +162,13 @@ export default function EducationAssignmentsScreen() {
           <MemoMenuRow icon={UsersRound} title={copy.connectionsTitle}
             subtitle={copy.pendingConnections(pendingInvitations)}
             onPress={() => setTab('links')} /> : null}
-        {!detailAssignmentId ? tab === 'work' ? (
+        {!detailAssignmentId ? connected && tab === 'work' ? (
           <>
-            <EducationAssignmentsList workspace
+            <QueryNotice sources={[assignmentsQuery]} loading={copy.loading} error={copy.loadErrorBody} />
+            {assignmentsQuery.data && <EducationAssignmentsList
               assignments={assignments}
-              isLoading={assignmentsQuery.isLoading}
-              isError={assignmentsQuery.isError}
-              onRetry={() => { void assignmentsQuery.refetch(); }}
               onOpen={openAssignment}
-            />
+            />}
           </>
         ) : null : checkingSavedAttempt ? (
           <View style={styles.state}>
@@ -203,7 +204,7 @@ export default function EducationAssignmentsScreen() {
             onStart: () => { void handleStart(assignment); },
           })
         )}
-        {!detailAssignmentId && tab === 'classes' ? <View style={{ gap: appSpacing.comfortable }}>
+        {!detailAssignmentId && connected && tab === 'classes' ? <View style={{ gap: appSpacing.comfortable }}>
         <EducationClassroomLearningList
           memberships={classroomInvitations.memberships.data ?? []}
           isLoading={classroomInvitations.memberships.isLoading}

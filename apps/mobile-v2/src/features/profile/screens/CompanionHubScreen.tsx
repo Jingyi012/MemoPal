@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { BackButton } from '@/components/ui/HeaderIconButton';
@@ -7,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -40,14 +41,16 @@ export default function CompanionHubScreen() {
   const { styles, theme } = useStyles();
   const { t } = useTranslation('companion');
   const router = useRouter();
-  const { user } = useCurrentUser();
+  const { user, query: userQuery } = useCurrentUser();
   const companion = useCompanion();
+  const online = useOnline();
   const refetchCompanion = companion.refetch;
   const greet = useGreetCompanion();
   const active = useCompanionActive();
   const reduceMotion = useMemoReducedMotion();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  const [height, setHeight] = useState(windowHeight);
   const helpSheetRef = useRef<BottomSheetModal>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -265,7 +268,7 @@ export default function CompanionHubScreen() {
     memory.type.toLowerCase() === 'greeting' && memory.occurredAt.slice(0, 10) === new Date().toISOString().slice(0, 10)));
   const greetMomo = () => {
     playAction('hello');
-    if (!greetToday && !greet.isPending) greet.mutate();
+    if (online && !greetToday && !greet.isPending) greet.mutate();
   };
   const palette = (value: typeof period) => value === 'day'
     ? [theme.skyTint, theme.mintTint, theme.violetTint] as const
@@ -276,16 +279,13 @@ export default function CompanionHubScreen() {
   const bondPoints = companion.data?.bondPoints ?? 0;
   const level = Math.max(1, user?.level ?? 1);
 
-  return <SafeAreaView style={[styles.safe, { backgroundColor: palette(period)[2] }]} edges={['bottom']}>
+  return <SafeAreaView onLayout={event => setHeight(event.nativeEvent.layout.height)} style={[styles.safe, { backgroundColor: palette(period)[2] }]} edges={['bottom']}>
     <StatusBar style={companion.data ? 'light' : 'dark'} translucent backgroundColor="transparent" />
     {!companion.data ? <View style={[styles.topBar, { top: insets.top }]}><BackButton accessibilityLabel={t('habitatBack')} onPress={() => router.back()} /></View> : null}
     <LinearGradient colors={palette(basePeriod)} style={styles.background}>
-      {!companion.data && companion.isLoading ? <View style={styles.state}><ActivityIndicator color={theme.violetDeep} /><Text style={styles.stateText}>{t('habitatLoading')}</Text></View>
-        : !companion.data ? <View style={styles.state}>
-          <Ionicons name="cloud-offline-outline" size={48} color={theme.violetDeep} />
-          <Text style={styles.stateText}>{t('habitatError')}</Text>
-          <GameButton label={t('habitatRetry')} onPress={() => { void companion.refetch(); }} />
-        </View> : <>
+      {!companion.data ? <View style={styles.state}>
+        <QueryNotice sources={[userQuery.data ? companion : userQuery]} loading={t('habitatLoading')} error={t('habitatError')} />
+      </View> : <>
           <View style={[styles.stage, { height: photoMode ? height - insets.bottom : stageHeight }]}>
             <CompanionReefBackdrop />
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, atmosphereStyle]}>
@@ -473,7 +473,6 @@ function EnvironmentObject({ kind, index, popped, onPress, active }: { kind: 'bu
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   safe: { flex: 1 }, background: { flex: 1 },
   state: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: appSpacing.comfortable, paddingHorizontal: 35 },
-  stateText: { color: theme.ink, fontFamily: typography.display, fontSize: appTextStyles.screenTitle.fontSize, textAlign: 'center' },
   topBar: { position: 'absolute', left: 0, right: 0, height: 66, paddingHorizontal: appSpacing.lgMedium, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 6 },
   titleSlot: { position: 'absolute', left: 72, right: 72, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   title: { color: theme.paper, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, textAlign: 'center' },

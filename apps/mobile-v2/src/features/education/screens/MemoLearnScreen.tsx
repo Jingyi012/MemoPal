@@ -1,13 +1,14 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { XpProgressCard } from '@/features/gamification/shared/components/XpProgressCard';
 import { MemoSectionHeading } from '@/components/ui/MemoSectionHeading';
 import { CourseCover } from '../components/CourseCover';
 import { useLearningActivity } from '../hooks/useLearningActivity';
 import { SceneChoice } from '../components/SceneChoice';
-import { getLevelProgressMetrics } from '@/features/gamification/shared/utils/levelProgress';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
 import { MemoMenuRow, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
-import { useLevelByXp } from '@/features/gamification/shared/hooks/useLevelConfigs';
+import { useGamificationRules } from '@/features/gamification/shared/hooks/useGamificationRules';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import {appIconSizes, appRadii, appShadows, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -15,7 +16,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronRight, ClipboardList, Star } from '@/core/icons/lucide';
+import { ChevronRight, ClipboardList } from '@/core/icons/lucide';
 import { useCallback } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +47,7 @@ function LearnDashboard() {
   const { user } = useAuth();
   const profile = useCurrentUser();
   const learner = profile.user?.id === user?.id ? profile.user ?? user : user;
-  const level = useLevelByXp(learner?.totalXp ?? 0, learner?.level);
+  const level = useGamificationRules(learner?.totalXp ?? 0);
   const home = useEducationGuidedHomeProgress();
   const catalog = useEducationPublicCourses('');
   const preferences = useEducationLearningPreferences(user?.id ?? '');
@@ -66,7 +67,6 @@ function LearnDashboard() {
   const courseTitle = activeCourse?.courseTitle ?? firstCourse?.title;
   const heroCourse = personal || catalog.data?.find(item => item.id === courseId);
   const recommended = getEducationHomeLesson(activeCourse ?? firstProgress.data);
-  const progress = level.levelInfo && getLevelProgressMetrics(level.levelInfo.xpInCurrentLevel, level.levelInfo.xpToNextLevel);
   const refreshHome = home.refetch;
   const refreshUser = profile.refetch;
   useFocusEffect(useCallback(() => {
@@ -82,9 +82,8 @@ function LearnDashboard() {
     if (!courseId) router.push('/discover');
     else router.push({ pathname: '/community/education/[courseId]', params: { courseId } });
   };
-  const courseError = !activeCourse && (home.isError || catalog.isError || preferences.query.isError || (firstCourse && firstProgress.isError));
-  const loadingCourse = home.isPending || (!activeCourse && (catalog.isPending || preferences.query.isPending || (firstCourse && firstProgress.isPending)));
-  const coursePaused = home.isPaused || catalog.isPaused || preferences.query.isPaused || firstProgress.isPaused;
+  const courseSources = [home, catalog, lists, ...(firstCourse ? [firstProgress] : [])];
+  const ready = personal || activeCourse || (home.data !== undefined && catalog.data && preferences.query.isSuccess && (!firstCourse || firstProgress.data !== undefined));
   const action = personal || courseId ? t('dashboardOpenCourse') : t('dashboardActionExplore');
   const lessonNumber = recommended ? t('dashboardLessonNumber', { number: recommended.number }) : undefined;
   const continueStatus = recommended?.lesson.isComplete ? t('dashboardReviewLearning')
@@ -107,18 +106,12 @@ function LearnDashboard() {
         <Momo size={70} />
       </LinearGradient>
       {learner ? <View style={styles.xpStrip}>
-        <View style={styles.xpStar}><Star size={appIconSizes.xlarge} color="#D79E1C" fill="#D79E1C" /></View>
-        <View style={styles.copy}>
-          <Text style={text.label}>{learner.totalXp} XP</Text>
-          <Text style={text.caption}>{t('dashboardXpEncouragement')}</Text>
-          {progress ? <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={t('dashboardLevelProgress')} accessibilityValue={{ min: 0, max: 100, now: progress.progress }}>
-            <View style={[styles.trackFill, { width: `${progress.progress}%` }]} />
-          </View> : null}
-        </View>
+        <XpProgressCard xp={learner.totalXp} model={level} />
       </View> : null}
       <View style={styles.content}>
-        {!personal && courseError ? <MemoStatus message={t('dashboardCourseLoadError')} retry={refresh} />
-          : !personal && loadingCourse ? <MemoStatus loading={!coursePaused} message={coursePaused ? t('dashboardConnectToLoad') : t('dashboardLoadingLesson')} /> : (
+        <QueryNotice sources={[...courseSources, profile.query, level.query]} loading={t('dashboardLoadingLesson')} />
+        {preferences.query.isError && <MemoStatus message={t('dashboardCourseLoadError')} retry={() => void preferences.query.refetch()} />}
+        {ready && (
           <Pressable accessibilityRole="button" accessibilityLabel={`${action} · ${personal ? personal.title : continueTitle}`}
             onPress={openCourse} style={styles.lesson} android_ripple={{ color: theme.mintTint }}>
             {heroCourse && !stacked ? <CourseCover title={heroCourse.title} path={heroCourse.coverImagePath} size={96} /> : null}
@@ -173,10 +166,7 @@ const useLearnStyles = createThemedStyles((theme) => ({
     row: { flexDirection: 'row', gap: appSpacing.compact },
     stacked: { flexDirection: 'column' },
     copy: { flex: 1, minWidth: 0, gap: appSpacing.micro },
-    xpStrip: { marginHorizontal: appSpacing.xlPlus, marginTop: -25, minHeight: 75, backgroundColor: theme.paper, borderRadius: appRadii.r19, paddingVertical: appSpacing.mdTight, paddingHorizontal: appSpacing.comfortable, gap: appSpacing.smTight, flexDirection: 'row', alignItems: 'center', boxShadow: '0px 8px 25px rgba(38,60,69,0.09)' },
-    xpStar: { width: 37, height: 37, alignItems: 'center', justifyContent: 'center', borderRadius: appRadii.filterChip, backgroundColor: theme.sunTint },
-    track: { height: 5, marginTop: appSpacing.fine, borderRadius: appRadii.r5, backgroundColor: theme.line, overflow: 'hidden' },
-    trackFill: { height: '100%', borderRadius: appRadii.r5, backgroundColor: theme.sun },
+    xpStrip: { marginHorizontal: appSpacing.xlPlus, marginTop: -25 },
     content: { paddingHorizontal: appSpacing.xlPlus, paddingTop: appSpacing.lgPlus, paddingBottom: appSpacing.xl, gap: appSpacing.lg },
     lesson: { ...appShadows.panel, backgroundColor: theme.paper, flexDirection: 'row', alignItems: 'center',
       borderRadius: appRadii.hero, padding: appSpacing.comfortable, gap: appSpacing.lg },

@@ -1,8 +1,7 @@
-import { AppImage } from '@/components/AppImage';
+import { PreviewImage } from '@/components/ui/PreviewImage';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appRadii, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { User } from '../types/users';
 
@@ -12,12 +11,11 @@ export function profilePhoto(user: User) {
 
 export function MemoProfileAvatar({ name, photo, large = false }: { name: string; photo?: string; large?: boolean }) {
   const { styles } = useStyles();
-  const [unavailable, setUnavailable] = useState<string>();
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '';
+  const fallback = <Text style={styles.initial} accessibilityElementsHidden importantForAccessibility="no">{initial}</Text>;
   return <View style={[styles.avatar, large && styles.large]}>
-    {photo && photo !== unavailable ? <AppImage imageUrl={photo} accessibilityLabel="Profile photo" transition={0}
-      accessibilityRole="image" onError={() => setUnavailable(photo)} />
-      : <Text style={styles.initial} accessibilityElementsHidden importantForAccessibility="no">{initial}</Text>}
+    {photo ? <PreviewImage key={photo} imageUrl={photo} accessibilityLabel="Profile photo"
+      accessibilityRole="image" fallback={fallback} /> : fallback}
   </View>;
 }
 

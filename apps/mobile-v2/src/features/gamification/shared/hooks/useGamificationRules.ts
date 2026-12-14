@@ -1,19 +1,17 @@
-import { getGamificationRules, type GamificationRules } from '@/features/gamification/shared/api/gamificationRules';
+import { getGamificationRules } from '@/features/gamification/shared/api/gamificationRules';
 import { useQuery } from '@tanstack/react-query';
 
-const DEFAULT_RULES: GamificationRules = {
-  memoryLearnedXp: 20,
-  dueReviewXp: 10,
-  extraPracticeXp: 5,
-  extraPracticeDailyLimit: 1,
-  xpPerLevel: 100,
-};
+import { useIsFocused } from '@react-navigation/native';
+import { xpProgress } from '../utils/levelProgress';
 
-export function useGamificationRules() {
-  return useQuery({
+// Both tabs stay mounted. Refresh on focus and derive progress from the same rule snapshot.
+export function useGamificationRules(totalXp: number) {
+  const focused = useIsFocused();
+  const query = useQuery({
     queryKey: ['gamification-rules'],
     queryFn: getGamificationRules,
-    staleTime: 1000 * 60 * 10,
-    placeholderData: DEFAULT_RULES,
+    enabled: focused,
+    staleTime: 0,
   });
+  return { query, rules: query.data, progress: query.data ? xpProgress(totalXp, query.data.xpPerLevel) : null, refetch: query.refetch };
 }

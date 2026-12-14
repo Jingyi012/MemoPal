@@ -1,3 +1,4 @@
+import { CourseCover } from './CourseCover';
 import { appIconSizes } from '@/theme/designSystem';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useState } from 'react';
@@ -34,7 +35,9 @@ export function LearningLibraryCard(props: CardProps) {
   const language = course.languageCode?.startsWith('zh') ? (zh ? '中文' : 'Chinese')
     : course.languageCode?.startsWith('en') ? 'English' : course.languageCode === 'ms' ? 'Bahasa Melayu' : course.languageCode;
   const mark = course.languageCode?.startsWith('zh') ? '字' : course.languageCode?.startsWith('en') ? 'Aa' : course.languageCode === 'ms' ? 'BM' : '＋';
-  return <LearningLibraryCardSurface {...props} title={course.title} source={copy.learningLibraryCreatedSource}
+  return <LearningLibraryCardSurface {...props} title={course.title}
+    coverArtwork={<CourseCover title={course.title} path={course.coverImagePath} wide size={props.grid ? 96 : 76} />}
+    source={copy.learningLibraryCreatedSource}
     metadata={`${copy.learningLibraryCardCount(course.studyItemCount)}${language ? ` · ${language}` : ''}`} mark={mark} draft={draft}
     status={draft ? copy.learningLibraryDraft : copy.learningLibraryReady} complete={!draft}
     action={draft ? copy.personalCourseContinueEditing : started ? copy.personalCourseContinueLearning : copy.personalCourseStartLearning}
@@ -51,7 +54,9 @@ function SavedLibraryCard(props: CardProps & { item: Extract<StudyLibraryItem, {
   const subject = learningThemeFor(course.title, theme, course.subjectCode);
   const status = progress.isLoading ? copy.learningLibraryLoadingProgress : progress.isError ? copy.learningLibraryProgressUnavailable
     : completed ? ui.done : started ? ui.underway : ui.notStarted;
-  return <LearningLibraryCardSurface {...props} title={course.title} source={copy.learningLibrarySavedSource(course.authorDisplayName)}
+  return <LearningLibraryCardSurface {...props} title={course.title}
+    coverArtwork={<CourseCover title={course.title} path={course.coverImagePath} wide size={props.grid ? 96 : 76} />}
+    source={copy.learningLibrarySavedSource(course.authorDisplayName)}
     metadata={`${copy.learningLibraryQuestionCount(course.questionCount)} · ${copy.learningLibraryPracticeCount(course.assessmentCount)}`}
     mark={subject.key === 'other' ? copy.learningLibraryOtherSubject : ui[subject.key]} status={status} complete={completed}
     progress={progress.isSuccess ? { solved: lessons?.reduce((n, lesson) => n + lesson.questionsSolved, 0) ?? 0, total: lessons?.reduce((n, lesson) => n + lesson.questionCount, 0) ?? course.questionCount } : undefined}
@@ -68,7 +73,7 @@ export function LearningLibraryCardSurface({ grid, title, source, metadata, mark
   return <View style={s.libraryCardContainer}>
     <AnimatedPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityHint={accessibilityHint ?? (onRemove ? copy.learningLibraryManageHint : undefined)} delayLongPress={400} onLongPress={onLongPress ?? (onRemove ? openActions : undefined)} onPress={onPress} style={[s.card, s.libraryCard, grid && s.gridCard]}>
       <View style={[s.cardMain, s.libraryMain, grid ? s.gridMain : s.listMain]}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.cover, draft && s.coverDraft, grid && s.gridCover, !!coverArtwork && { padding: 0, overflow: 'hidden' }]}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.cover, draft && s.coverDraft, grid && s.gridCover, !!coverArtwork && { padding: 0, overflow: 'hidden', backgroundColor: theme.paper, width: grid ? '100%' : 76 }]}>
           {coverArtwork ?? <><Ionicons name={draft ? 'create-outline' : coverIcon} size={23} color={draft || grid ? theme.violetDeep : theme.onAccent} />
           <Text numberOfLines={1} style={[s.coverLanguage, (draft || grid) && s.coverDraftLanguage]}>{mark}</Text></>}
         </View>

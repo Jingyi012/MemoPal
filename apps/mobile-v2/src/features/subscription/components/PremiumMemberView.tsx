@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appIconSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { ActionSheet } from '@/components/ActionSheet';
@@ -16,7 +17,8 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { getApiErrorMessage } from '@/core/api/apiClient';
 
-export function PremiumMemberView({ theme, config, subscription, isRefreshing, onRefresh, onCancel, onClose }: {
+export function PremiumMemberView({ notice, theme, config, subscription, isRefreshing, onRefresh, onCancel, onClose }: {
+  notice: React.ReactNode;
   theme: typeof memopalThemes.light;
   config: PremiumSubscriptionConfig | null | undefined;
   subscription: {
@@ -30,6 +32,7 @@ export function PremiumMemberView({ theme, config, subscription, isRefreshing, o
   const { styles } = useMemberStyles();
   const { language, t } = useTranslation('subscription');
   const credits = useAiCredits();
+  const connected = useOnline();
   const plan = config?.plans.find((item) =>
     subscription.planId?.toLowerCase().includes(item.key.toLowerCase())) ?? null;
   const planName = plan?.name ?? (subscription.planId || t('premiumPlanFallback'));
@@ -49,13 +52,15 @@ export function PremiumMemberView({ theme, config, subscription, isRefreshing, o
   const cancelSheetRef = useRef<BottomSheetModal>(null);
 
   return <View style={styles.memberPage}>
-    <CommonHeader
+    <CommonHeader variant="hero"
       title={t('manage')}
       backAction={onClose}
     />
     <ScrollView contentContainerStyle={styles.memberContent} showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={isRefreshing || credits.isRefetching}
         onRefresh={() => void Promise.all([onRefresh(), credits.refetch()])} />}>
+      {notice}
+      <QueryNotice sources={[credits]} />
       <View style={styles.memberHero}><View style={styles.memberHeroTop}><View style={styles.memberOrb}><Crown size={27} color={theme.sun} strokeWidth={2.3} /></View><View style={styles.activeBadge}><View style={styles.activeDot} /><Text style={styles.activeBadgeText}>{statusLabel.toUpperCase()}</Text></View></View>
         <Text style={styles.memberEyebrow}>MEMOPAL PREMIUM</Text>
         <Text style={styles.memberTitle}>{t('memberActiveTitle')}</Text>
@@ -75,7 +80,7 @@ export function PremiumMemberView({ theme, config, subscription, isRefreshing, o
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('cancelSubscription')}
-            onPress={() => cancelSheetRef.current?.present()}
+            disabled={!connected} onPress={() => cancelSheetRef.current?.present()}
             style={styles.cancelButton}>
             <Text style={styles.cancelButtonText}>{t('cancelSubscription')}</Text>
           </AnimatedPressable>
@@ -89,7 +94,7 @@ export function PremiumMemberView({ theme, config, subscription, isRefreshing, o
       <View style={styles.creditSummary}>
         <View style={styles.creditSummaryCell}><View style={[styles.creditSummaryIcon, styles.monthlyCreditIcon]}><Coins size={appIconSizes.large} color={theme.violetDeep} /></View><Text style={styles.creditSummaryValue}>{config?.monthlyAiCredits.toLocaleString() ?? '—'}</Text><Text style={styles.creditSummaryLabel}>{t('creditsEachMonth')}</Text></View>
         <View style={styles.creditSummaryDivider} />
-        <View style={styles.creditSummaryCell}><View style={[styles.creditSummaryIcon, styles.availableCreditIcon]}><Sparkles size={appIconSizes.large} color={theme.grass} /></View><Text style={styles.creditSummaryValue}>{credits.isPending ? '…' : (credits.data?.available ?? 0).toLocaleString()}</Text><Text style={styles.creditSummaryLabel}>{t('creditsAvailableNow')}</Text></View>
+        <View style={styles.creditSummaryCell}><View style={[styles.creditSummaryIcon, styles.availableCreditIcon]}><Sparkles size={appIconSizes.large} color={theme.grass} /></View><Text style={styles.creditSummaryValue}>{credits.data?.available.toLocaleString() ?? '—'}</Text><Text style={styles.creditSummaryLabel}>{t('creditsAvailableNow')}</Text></View>
       </View>
 
       {config && (config.monthlyAiCredits > 0 || config.features.length > 0) ? <View style={styles.memberSection}><Text style={styles.memberSectionTitle}>{t('premiumBenefits')}</Text>

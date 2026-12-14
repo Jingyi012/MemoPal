@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import {appIconSizes, appSpacing, appTextStyles, fontFamilies} from '@/theme/designSystem';
@@ -6,18 +7,17 @@ import { getApiErrorMessage } from '@/core/api/apiClient';
 import { BaseCard } from '@/components/BaseCard';
 import { CommonHeader } from '@/components/CommonHeader';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import LoadingView from '@/components/LoadingView';
+import { useAuth } from '@/contexts/AuthProvider';
 import { useColorScheme } from 'nativewind';
 import { memopalThemes } from '@/theme/memopalTheme';
 import { NotificationType } from '@/enums/notificationType';
 import { useNotificationMutations, useNotifications } from '@/features/notifications/hooks/useNotifications';
 import { syncEntitlementToLocal } from '@/features/subscription/services/subscription.service';
 import type { Notification } from '@/features/notifications/types/notification';
-import type { ReferralSummary } from '@/features/referral/types/referral';
 import * as Clipboard from 'expo-clipboard';
 import * as ExpoLinking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, MessageCircle, Share2 } from '@/core/icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, RefreshControl, ScrollView, Share, TouchableOpacity, View } from 'react-native';
@@ -35,39 +35,20 @@ const ReferralScreen: React.FC = () => {
   const theme = memopalThemes[colorScheme ?? 'light'];
   const { data: notifications = [] } = useNotifications();
   const { markAsRead } = useNotificationMutations();
-  const [summary, setSummary] = useState<ReferralSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const { user } = useAuth();
+  const online = useOnline();
+  const referral = useQuery({
+    queryKey: ['referral', user?.id],
+    queryFn: () => referralApi.getMySummary(),
+    enabled: !!user,
+    networkMode: 'online',
+  });
+  const { data: summary, refetch: loadSummary } = referral;
   const [copied, setCopied] = useState(false);
   const [redeemCode, setRedeemCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [rewardNotice, setRewardNotice] = useState<Notification | null>(null);
   const [lastShownRewardNoticeId, setLastShownRewardNoticeId] = useState<string | null>(null);
-
-  const loadSummary = useCallback(async (silent = false) => {
-    try {
-      if (silent) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      const data = await referralApi.getMySummary();
-      setSummary(data);
-      setLoadError(null);
-    } catch (error: unknown) {
-      const message = getApiErrorMessage(error, 'Could not load referral data. Check your connection and try again.');
-      setLoadError(message);
-    } finally {
-      setRefreshing(false);
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
 
   useEffect(() => {
     const latestUnreadReferralNotice = notifications.find(
@@ -88,11 +69,11 @@ const ReferralScreen: React.FC = () => {
     setRewardNotice(latestUnreadReferralNotice);
     setLastShownRewardNoticeId(latestUnreadReferralNotice.id);
     void queryClient.invalidateQueries({ queryKey: ['ai-credits'] });
-    void loadSummary(true);
+    void loadSummary();
   }, [lastShownRewardNoticeId, loadSummary, notifications, queryClient]);
 
   const onRefresh = useCallback(() => {
-    void loadSummary(true);
+    void loadSummary();
   }, [loadSummary]);
 
   const closeRewardPopup = useCallback(async () => {
@@ -155,7 +136,7 @@ const ReferralScreen: React.FC = () => {
   };
 
   const handleRedeem = async () => {
-    if (!summary) return;
+    if (!online || !summary) return;
     const normalized = redeemCode.trim().toUpperCase();
     if (!normalized) {
       Toast.show({
@@ -172,7 +153,7 @@ const ReferralScreen: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: ['ai-credits'] });
       setRedeemCode('');
       await syncEntitlementToLocal();
-      await loadSummary(true);
+      await loadSummary();
 
       const milestoneBonus = result.newlyAwardedMilestones.reduce(
         (acc, item) => acc + item.rewardPremiumDays,
@@ -196,56 +177,15 @@ const ReferralScreen: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return <LoadingView description={t('description')} />;
-  }
-
-  if (!summary) {
-    return (
-      <View className="flex-1 bg-canvas">
-        <CommonHeader showAiCredits={false}
-          title={t('title')}
-          description={t('description')}
-          backAction={() => router.back()}
-        />
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-2 text-center text-ink" style={[appTextStyles.figmaBody, { fontFamily: fontFamilies.bodySemibold }]}>
-            Referral data is unavailable right now.
-          </Text>
-          <Text className="mb-4 text-center text-ink-soft" style={appTextStyles.figmaLabel}>
-            {loadError ?? 'Please try again in a moment.'}
-          </Text>
-          <TouchableOpacity
-            className="rounded-xl bg-primary px-4 py-3"
-            onPress={() => void loadSummary()}>
-            <Text className="text-white" style={{ fontFamily: fontFamilies.bodySemibold }}>{t('retry')}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
   return (
     <View className="flex-1 bg-canvas">
-      <CommonHeader showAiCredits={false}
-        title={t('title')}
-        description={t('description')}
-        backAction={() => router.back()}
-      />
-
+      <CommonHeader showAiCredits={false} title={t('title')} backAction={() => router.back()} />
+      <View style={{ paddingHorizontal: appSpacing.lg }}><QueryNotice sources={[referral]} /></View>
+      {summary ? (
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<RefreshControl refreshing={referral.isRefetching} enabled={online} onRefresh={onRefresh} />}
         contentContainerStyle={{ padding: appSpacing.lg, paddingBottom: appSpacing.section }}>
-        {loadError ? (
-          <View className="mb-5 rounded-2xl border-2 border-line-berry bg-tint-berry px-4 py-3">
-            <Text className="text-accent-berry" style={[appTextStyles.figmaLabel, { fontFamily: fontFamilies.bodySemibold }]}>
-              Unable to refresh referral data
-            </Text>
-            <Text className="mt-1 text-accent-berry" style={appTextStyles.figmaLabel}>{loadError}</Text>
-          </View>
-        ) : null}
-
         <BaseCard className="mb-8 rounded-[32px] p-6">
           <Text className="text-center uppercase tracking-widest text-ink-soft" style={[appTextStyles.figmaCaption, { fontFamily: fontFamilies.bodyBold }]}>
             {language === 'zh' ? '你的邀请代码' : 'Your invite code'}
@@ -349,10 +289,10 @@ const ReferralScreen: React.FC = () => {
                 style={appTextStyles.bodyLarge}
               />
               <TouchableOpacity
-                className={`mt-3 rounded-xl px-4 py-3 ${redeeming ? 'bg-line' : 'bg-primary'}`}
-                disabled={redeeming}
+                className={`mt-3 rounded-xl px-4 py-3 ${!online || redeeming ? 'bg-line' : 'bg-primary'}`}
+                disabled={!online || redeeming}
                 onPress={() => void handleRedeem()}>
-                <Text style={[appTextStyles.figmaBody, { color: redeeming ? theme.inkSoft : theme.onAccent, fontFamily: fontFamilies.bodySemibold }]} className={`text-center ${redeeming ? 'text-ink-soft' : ''}`}>
+                <Text style={[appTextStyles.figmaBody, { color: !online || redeeming ? theme.inkSoft : theme.onAccent, fontFamily: fontFamilies.bodySemibold }]} className={`text-center ${!online || redeeming ? 'text-ink-soft' : ''}`}>
                   {redeeming ? (language === 'zh' ? '正在兑换…' : 'Redeeming…') : (language === 'zh' ? '兑换代码' : 'Redeem code')}
                 </Text>
               </TouchableOpacity>
@@ -363,7 +303,7 @@ const ReferralScreen: React.FC = () => {
         {summary.referrals.length > 0 ? (
           <ReferralList referrals={summary.referrals} pageSize={10} />
         ) : null}
-      </ScrollView>
+      </ScrollView>) : null}
 
       <Modal
         visible={Boolean(rewardNotice)}

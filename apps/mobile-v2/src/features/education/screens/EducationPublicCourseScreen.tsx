@@ -1,3 +1,5 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
+import { CURRENT_USER_KEYS } from '@/features/profile/hooks/useCurrentUser';
 import { recallPlaces } from '../utils/recallPlaces';
 import { RoomRecallComplete, type RecallSummary } from '../components/RoomRecallComplete';
 import { mapCourseAssessments } from '../utils/educationCourseUnits';
@@ -89,11 +91,12 @@ export default function EducationPublicCourseScreen() {
   const reviewScene = usePalaceScene(reviewSource?.palaceSceneId ?? '');
   const saveCourse = useEducationPublicCourseSave(courseId);
   const reportCourse = useReportEducationCourse();
+  const online = useOnline();
   const guidedProgress = useEducationGuidedCourseProgress(courseId);
   const startGuided = useStartOrResumeEducationGuidedSession();
   const { user, isLoading: authLoading } = useAuth();
   const activity = useLearningActivity();
-  const shouldStart = resume === '1' && !preview && !course.isError && !course.isPaused && !guidedProgress.isError &&
+  const shouldStart = online && resume === '1' && !preview && !course.isError && !course.isPaused && !guidedProgress.isError &&
     !guidedProgress.isPaused && user?.accountMode !== 'RestrictedLearner';
   const autoLaunch = useCourseLaunch(shouldStart ? JSON.stringify([user?.id, courseId, lesson]) : null,
     !!user?.id && !!course.data && guidedProgress.isSuccess && !activity.isPending && focused, () => {
@@ -157,13 +160,14 @@ export default function EducationPublicCourseScreen() {
         target = created;
       }
       if (userIdRef.current !== accountId || screenEpochRef.current !== epoch || !activeRef.current) throw new Error('Reopen the lesson to save your memory.');
-      const nextReviewAt = await submitRoomRecall(input.starter, recall, target);
-      return { sceneId: scene.id, memorySetId: target.id, name: scene.name, nextReviewAt };
+      const receipt = await submitRoomRecall(input.starter, recall, target);
+      return { sceneId: scene.id, memorySetId: target.id, name: scene.name, ...receipt };
     },
     onSuccess: (_, { accountId }) => {
       if (userIdRef.current === accountId) void Promise.all([
         queryClient.invalidateQueries({ queryKey: MEMORY_SET_KEYS.lists() }),
         queryClient.invalidateQueries({ queryKey: EDUCATION_PRACTICE_KEYS.publicCourse(accountId, courseId) }),
+        queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEYS.all }),
         queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.due() }),
         queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.upcoming() }),
         queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.stats() }),
@@ -311,7 +315,7 @@ export default function EducationPublicCourseScreen() {
         : copy.publicCourseOverviewEyebrow} onBack={back}
       footer={multipleUnits && !preview && !unit && guidedProgress.isSuccess && recommendedAssessment ? <LearningButton
         label={started ? copy.courseContinueLearning : copy.personalCourseStartLearning}
-        disabled={activity.isPending || startGuided.isPending || resumingGame}
+        disabled={!online || activity.isPending || startGuided.isPending || resumingGame}
         onPress={() => void openGuidedLesson(recommendedAssessment.id)}
       /> : undefined}
       actions={!preview && course.data ? <View style={styles.headerActions}>
@@ -319,21 +323,19 @@ export default function EducationPublicCourseScreen() {
           <Ionicons name="ellipsis-horizontal" size={23} color={theme.ink} />
         </AnimatedPressable>
       </View> : undefined}>
-      {authLoading || course.isLoading ? <MemoStatus loading message={copy.publicCourseLoading} />
-        : course.isError || !course.data ? <MemoStatus message={copy.publicCoursesError} retry={() => void course.refetch()} />
-        : <>
+      {authLoading ? <MemoStatus loading message={copy.publicCourseLoading} /> :
+        <QueryNotice sources={[course, ...(user?.id && courseId ? [guidedProgress] : [])]} loading={copy.publicCourseLoading} error={copy.publicCoursesError} />}
+      {!authLoading && course.data && <>
           {lesson && !course.data.assessments.some(entry => entry.id === lesson) ? <MemoStatus message={copy.publicCourseLessonUnavailable} /> : null}
-          {guidedProgress.isLoading ? <MemoStatus loading message={copy.publicCourseProgressLoading} /> : null}
-          {guidedProgress.isError ? <MemoStatus message={copy.guidedLessonLoadError} retry={() => void guidedProgress.refetch()} /> : null}
           {saveCourse.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.savePublicCourseError}</Text> : null}
           {startGuided.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.guidedLessonSessionError}</Text> : null}
           {assessment ? <MemoLessonPreview course={course.data} assessment={assessment} lesson={previewLesson}
             starterPractice={previewPractice} integratedGames={!!previewIntegratedPractice}
-            ready={guidedProgress.isSuccess && !activity.isPending} pending={startGuided.isPending || resumingGame} onStart={() => void openGuidedLesson(assessment.id, false, undefined, !!previewLesson?.isComplete)} onMemory={openMemory} />
+            ready={online && guidedProgress.isSuccess && !activity.isPending} pending={startGuided.isPending || resumingGame} onStart={() => void openGuidedLesson(assessment.id, false, undefined, !!previewLesson?.isComplete)} onMemory={openMemory} />
             : preview ? <MemoStatus message={copy.publicCourseLessonUnavailable} />
             : <>
               <MemoCourseOverview course={course.data} progress={guidedProgress.data} expandedUnit={unit}
-                readingLessonId={readingActivity?.lessonId} opening={activity.isPending || startGuided.isPending || resumingGame}
+                readingLessonId={readingActivity?.lessonId} opening={!online || activity.isPending || startGuided.isPending || resumingGame}
                 onToggleUnit={(id) => router.setParams({ unit: unit === id ? undefined : id })}
                 onLesson={id => {
                   if (lessons.some(entry => entry.assessmentId === id && entry.isComplete)) void openGuidedLesson(id, false, undefined, true);

@@ -1,4 +1,5 @@
-import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { MemoButton, MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useMemorySet } from '@/features/memory-sets/hooks/useMemorySets';
@@ -29,9 +30,9 @@ function MemoryDetail() {
     else router.push({ pathname: '/education/my-courses/[courseId]', params: { courseId: link.courseId } });
   };
   return <MemoPage title={data?.title ?? t('collectionTitle')} eyebrow={t('collectionEyebrow')} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/memory')}>
-    {memory.isLoading ? <MemoStatus loading message={t('collectionLoading')} /> : memory.isError ? <MemoStatus message={t('collectionError')} retry={() => void memory.refetch()} /> : data ? <>
+    <QueryNotice sources={[memory, progress]} loading={t('collectionLoading')} error={t('collectionError')} />
+    {data ? <>
       <MemoImportedMemory source={{ memorySetId: data.id, objectiveId: '', techniqueKey: data.techniqueKey, palaceSceneId: data.techniquePlan?.palaceSceneId ?? null, reviews }} initiallyOpen showReviewSummary={!!progress.data} />
-      {progress.isError ? <MemoStatus message={t('reviewStatusError')} retry={() => void progress.refetch()} /> : null}
       {!memory.isPlaceholderData && data.courseLink ? <MemoButton label={t('collectionOpenCourse')} onPress={openCourse} /> : !memory.isPlaceholderData ? <MemoButton label={t('collectionImport')} onPress={() => router.push({ pathname: '/education/import-memory', params: { memorySetId: data.id } })} /> : null}
     </> : null}
   </MemoPage>;

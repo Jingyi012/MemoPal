@@ -14,6 +14,26 @@ namespace MemoPal.IntegrationTests;
 public sealed class EducationStarterCatalogEndpointsTests(StarterCatalogWebApplicationFactory factory)
     : IClassFixture<StarterCatalogWebApplicationFactory>
 {
+    [Theory]
+    [InlineData("nature-trip")]
+    [InlineData("home-zh")]
+    [InlineData("market-ms")]
+    public async Task New_courses_have_three_units_six_lessons_and_playable_progress(string key)
+    {
+        using var client = factory.CreateClient();
+        await RegisterAsync(client);
+        var id = "system-v2-" + key;
+        using var course = await DataAsync(await client.GetAsync($"/v1/education/public/courses/{id}"));
+        var objectives = course.RootElement.GetProperty("objectives").EnumerateArray().ToArray();
+        Assert.Equal(6, objectives.Length);
+        var units = course.RootElement.GetProperty("units").EnumerateArray().ToArray();
+        Assert.Equal(3, units.Length);
+        Assert.All(units, unit => Assert.Equal(2, unit.GetProperty("objectiveIds").GetArrayLength()));
+        Assert.All(objectives, lesson => Assert.Equal(4, lesson.GetProperty("studyItems").GetArrayLength()));
+        using var progress = await DataAsync(await client.GetAsync($"/v1/education/guided/courses/{id}/progress"));
+        Assert.NotNull(progress.RootElement.GetProperty("nextRecommendedAssessmentId").GetString());
+    }
+
     [Fact]
     public async Task Starter_game_answers_record_first_attempt_and_complete_the_existing_guided_session()
     {

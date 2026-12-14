@@ -35,16 +35,14 @@ export function useMemoVocabulary(userId: string, filter: VocabularyFilter, list
   const knownLists = study.flatMap(query => query.data ?? []);
   const knownProgress = new Map(progress.flatMap(query => query.data ? [[query.data.memorySetId, query.data] as const] : []));
   const roomNames = new Map(rooms.data?.map(room => [room.id, getPalaceSceneName(room, language)] as const));
+  const sources = [memories, lists, courses, rooms, ...study, ...progress];
   return {
+    sources,
     words: collectVocabulary(memorySets, knownLists, knownProgress, roomNames, courses.data?.pages.flatMap(page => page.items)),
     hasMoreLists: availableLists.length > listLimit,
     memories,
     courses,
-    loading: memories.isPending || lists.isPending || courses.isPending || [...study, ...progress].some(query => query.isPending),
-    failed: memories.isError || lists.isError || courses.isError || [...study, ...progress].some(query => query.isError),
-    retry: () => {
-      const failedDetails = [...study, ...progress].filter(query => query.isError);
-      void Promise.allSettled([memories.refetch(), lists.refetch(), courses.refetch(), ...failedDetails.map(query => query.refetch())]);
-    },
+    loading: sources.some(item => item.isPending),
+    failed: sources.some(item => item.isError),
   };
 }

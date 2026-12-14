@@ -44,8 +44,8 @@ export const FeatureLimitsTab: React.FC = () => {
 
       <Alert
         type="info"
-        message="Feature Limits"
-        description="Configure the maximum resources allowed for free and premium users. Changes apply immediately."
+        message="Personal course creation"
+        description="Check a feature to require an active subscription when saving a new personal course. Unchecked features are open. Existing lessons, review and built-in covers remain accessible."
         showIcon
         style={{ marginBottom: 16 }}
       />
@@ -54,7 +54,7 @@ export const FeatureLimitsTab: React.FC = () => {
         items={[
           {
             key: "form",
-            label: "Form Editor",
+            label: "Access & limits",
             children: (
               <ConfigEditorForm
                 schema={FEATURE_LIMITS_SCHEMA}

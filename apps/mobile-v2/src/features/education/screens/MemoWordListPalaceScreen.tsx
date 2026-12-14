@@ -1,3 +1,5 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { CURRENT_USER_KEYS } from '@/features/profile/hooks/useCurrentUser';
 import { recallPlaces } from '../utils/recallPlaces';
 import { RoomRecallComplete, type RecallSummary } from '../components/RoomRecallComplete';
 import { useRoomCue } from '@/features/palace-scenes/hooks/useRoomCue';
@@ -103,15 +105,16 @@ function WordListPalace() {
   const leave = useLessonExit(back, busy, !summary && !!unit && !!scene.data && !!items.length);
   if (summary) return <RoomRecallComplete result={summary} onDone={back} fromReview={fromReview === '1'} />;
   if (!unit || !scene.data || !items.length || loci.length < items.length) return <MemoPage title={zh ? '放置你的词语' : 'Place Your Words'} eyebrow={zh ? '记忆房间' : 'MEMORY ROOM'} onBack={back}>
-    {course.isLoading || scene.isLoading ? <MemoStatus loading message={zh ? '正在加载房间…' : 'Loading your room…'} /> :
+    <QueryNotice sources={[course, scene]} loading={zh ? '正在加载房间…' : 'Loading your room…'} />
+    {!course.data || !scene.data ? null :
       <MemoStatus message={zh ? '无法加载房间或词表，或者房间的地标不足。' : 'This room or word list could not be loaded, or the room has too few landmarks.'} retry={() => { void course.refetch(); void scene.refetch(); }} />}
     {unit && items.length && !course.isLoading && !scene.isLoading ? <MemoButton secondary label={zh ? '选择其他房间' : 'Choose another room'}
       onPress={() => router.replace({ pathname: '/education/word-list-room', params: { courseId, unitId } })} /> : null}
   </MemoPage>;
-  if (source && memory.isError) return <MemoPage title={unit.title} onBack={back}>
-    <MemoStatus message={zh ? '无法加载房间。' : 'Could not load your room.'} retry={() => void memory.refetch()} />
+  if (source && !memory.data) return <MemoPage title={unit.title} onBack={back}>
+    <QueryNotice sources={[memory]} error={zh ? '无法加载房间。' : 'Could not load your room.'} />
   </MemoPage>;
-  if (!draftReady || (source && memory.isPending)) return <MemoPage title={zh ? '放置你的词语' : 'Place Your Words'} eyebrow={zh ? '记忆房间' : 'MEMORY ROOM'} onBack={back}>
+  if (!draftReady) return <MemoPage title={zh ? '放置你的词语' : 'Place Your Words'} eyebrow={zh ? '记忆房间' : 'MEMORY ROOM'} onBack={back}>
     <MemoStatus loading message={zh ? '正在恢复放置进度…' : 'Restoring your placements…'} />
   </MemoPage>;
 
@@ -155,9 +158,9 @@ function WordListPalace() {
     let attemptedNetwork = false;
     const savingAccount = user.id;
     const finishRecall = async (target: NonNullable<typeof memory.data>) => {
-      let nextReviewAt;
+      let receipt;
       try {
-        nextReviewAt = await submitRoomRecall(practice, recall, target);
+        receipt = await submitRoomRecall(practice, recall, target);
       } catch {
         if (mounted.current && accountId.current === savingAccount) setRecallError(true);
         return;
@@ -165,12 +168,13 @@ function WordListPalace() {
       if (!mounted.current || accountId.current !== savingAccount) return;
       await Promise.all([
         client.invalidateQueries({ queryKey: personalStudyKeys.course(savingAccount, courseId) }),
+        client.invalidateQueries({ queryKey: CURRENT_USER_KEYS.all }),
         client.invalidateQueries({ queryKey: PRACTICE_KEYS.all }),
         feedbackDone,
       ]);
       if (!existing) await store?.clear().catch(() => setDraftWarning(true));
       if (mounted.current && accountId.current === savingAccount) {
-        setSummary({ places: recallPlaces(practice, placements, recall, language), title: unit.title, memorySetId: target.id, sceneId, nextReviewAt,
+        setSummary({ places: recallPlaces(practice, placements, recall, language), title: unit.title, memorySetId: target.id, sceneId, ...receipt,
           correct: recall.responses.filter(answer => answer.isCorrect).length, total: recall.responses.length });
       }
     };

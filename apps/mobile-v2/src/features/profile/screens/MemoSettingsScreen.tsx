@@ -1,3 +1,5 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { ProfileHeading } from '../components/ProfilePanels';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -54,17 +56,23 @@ export default function MemoSettingsScreen() {
         <Text style={[appTextStyles.figmaBody, styles.body]}>{t('appVersion')} {Constants.expoConfig?.version}</Text>
       </View>
       <Text style={[appTextStyles.figmaBody, styles.body]}>{t('aboutBody')}</Text>
+      <ProfileHeading en="How to play" zh="学习玩法" />
       <View style={styles.features}>
-        {[t('aboutFeatureCourse'), t('aboutFeaturePalace'), t('aboutFeatureReview')].map((feature) =>
-          <Text key={feature} style={styles.feature}>{feature}</Text>)}
+        {[t('aboutFeatureCourse'), t('aboutFeaturePalace'), t('aboutFeatureReview')].map((feature, index) =>
+          <View key={feature} style={styles.step}>
+            <Text style={styles.number}>{index + 1}</Text><Text style={styles.feature}>{feature}</Text>
+          </View>)}
       </View>
       <MemoMenuRow title={t('settingsReplayStarter')} subtitle={t('settingsReplayStarterBody')} icon={RotateCcw} onPress={() => router.push('/guest-lesson?replay=1')} />
       <MemoMenuRow title={t('helpSupport')} icon={Headphones} tone={theme.skyTint} onPress={() => router.push('/support')} />
     </> : <>
+      <ProfileHeading en="Account & privacy" zh="账号与隐私" />
       <MemoMenuRow title={t('settingsPrivacy')} subtitle={t('settingsPrivacyBody')} icon={LockKeyhole} onPress={() => setView('privacy')} />
       <MemoMenuRow title={t('settingsAccount')} subtitle={t('settingsAccountBody')} icon={UserRound} tone={theme.skyTint} onPress={() => router.push('/profile-account')} />
+      <ProfileHeading en="Appearance & language" zh="外观与语言" />
       <MemoMenuRow title={t('language')} subtitle={languageLabel} icon={Languages} onPress={() => languageRef.current?.present()} />
       <MemoMenuRow title={t('theme')} subtitle={themeLabel} icon={Moon} tone={theme.skyTint} onPress={() => themeRef.current?.present()} />
+      <ProfileHeading en="More" zh="更多" />
       {user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow title={t('settingsInvite')} subtitle={t('settingsInviteBody')} icon={Gift} tone={theme.berryTint} onPress={() => router.push('/referral')} /> : null}
       <MemoMenuRow title={t('settingsAppTour')} subtitle={t('settingsAppTourBody')} icon={Compass} tone={theme.mintTint} onPress={() => startTour()} />
       <MemoMenuRow title={t('settingsHelpAbout')} subtitle="MemoPal" icon={BookOpen} tone={theme.peachTint} onPress={() => setView('about')} />
@@ -89,12 +97,14 @@ export default function MemoSettingsScreen() {
 function PrivacyDetails() {
   const { styles } = useStyles();
   const { t } = useTranslation('profile');
-  const { config, isLoading, isError, refetch } = usePrivacyPolicyConfig();
+  const { config, query } = usePrivacyPolicyConfig();
   return <>
-    <MemoStatus message={t('settingsPrivacyNoticeGuest')} />
-    <MemoStatus message={t('settingsPrivacyNoticeSpeech')} />
-    {isLoading ? <MemoStatus loading message={t('settingsPrivacyLoading')} /> : <>
-      {isError ? <MemoStatus message={t('settingsPrivacyError')} retry={() => void refetch()} /> : null}
+    <ProfileHeading en="Your trial" zh="体验课数据" />
+    <View style={styles.policy}><Text style={[appTextStyles.figmaBody, styles.body]}>{t('settingsPrivacyNoticeGuest')}</Text></View>
+    <ProfileHeading en="Microphone" zh="麦克风" />
+    <View style={styles.policy}><Text style={[appTextStyles.figmaBody, styles.body]}>{t('settingsPrivacyNoticeSpeech')}</Text></View>
+    <QueryNotice sources={[query]} loading={t('settingsPrivacyLoading')} error={t('settingsPrivacyError')} />
+    {query.data && <>
       <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.heading]}>{config.title}</Text>
       {config.sections.map((section, index) => <View key={index} style={styles.policy}>
         <Text style={[appTextStyles.figmaLabel, styles.label]}>{section.heading}</Text><Text style={[appTextStyles.figmaBody, styles.body]}>{section.body}</Text>
@@ -109,6 +119,8 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   body: { color: theme.inkSoft },
   about: { alignItems: 'center', gap: appSpacing.sm, backgroundColor: theme.mintTint, borderRadius: appRadii.r22, padding: appSpacing.lg },
   features: { gap: appSpacing.compact, backgroundColor: theme.paper, borderRadius: appRadii.largeControl, padding: appSpacing.comfortable },
-  feature: { ...appTextStyles.figmaBody, color: theme.ink },
+  step: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
+  number: { ...appTextStyles.figmaLabel, color: theme.violetDeep, backgroundColor: theme.mintTint, textAlign: 'center', padding: appSpacing.sm, borderRadius: appRadii.filterChip, width: 36 },
+  feature: { flex: 1, ...appTextStyles.figmaBody, color: theme.ink },
   policy: { gap: appSpacing.tight, backgroundColor: theme.paper, borderRadius: appRadii.largeControl, padding: appSpacing.comfortable },
 }));

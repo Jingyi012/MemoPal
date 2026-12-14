@@ -5,4 +5,4 @@ public sealed record GamificationRulesDto(
     int DueReviewXp,
     int ExtraPracticeXp,
     int ExtraPracticeDailyLimit,
-    int XpPerLevel);
+    int XpPerLevel, int PerfectRecallBonus = 0);

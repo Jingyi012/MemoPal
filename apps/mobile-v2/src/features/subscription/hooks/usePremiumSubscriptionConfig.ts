@@ -31,6 +31,7 @@ export function usePremiumSubscriptionConfig() {
   });
 
   return {
+    query,
     config: query.data,
     isLoading: query.isLoading,
     isError: query.isError,

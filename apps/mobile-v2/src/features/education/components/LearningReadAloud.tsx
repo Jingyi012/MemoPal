@@ -1,33 +1,16 @@
 import { Volume2, Square } from '@/core/icons/lucide';
 import { appIconSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useLearningVoice } from '../hooks/useLearningVoice';
 import { LearningIconButton } from './LearningIconButton';
-import { educationReadAloud } from '../services/educationReadAloud.service';
-import type { ReadingVoiceState } from '../utils/educationReadAloud';
 import { useLearningCopy, useLearningStyles } from './LearningUi';
 
-export function LearningReadAloud({ text, language, memo = false, prominent = false }: { text: string; language: string; memo?: boolean; prominent?: boolean }) {
+export function LearningReadAloud({ text, language, memo = false, autoPlay = false, prominent = false }: { text: string; language: string; memo?: boolean; autoPlay?: boolean; prominent?: boolean }) {
   const { styles: s, theme } = useLearningStyles();
   const { zh } = useLearningCopy();
-  const focused = useIsFocused();
-  const cancel = useRef<(() => void) | undefined>(undefined);
-  const [state, setState] = useState<ReadingVoiceState>('idle');
-  useEffect(() => {
-    const stop = () => { cancel.current?.(); cancel.current = undefined; setState('idle'); };
-    stop();
-    const subscription = AppState.addEventListener('change', value => { if (value !== 'active') stop(); });
-    return () => { subscription.remove(); cancel.current?.(); cancel.current = undefined; };
-  }, [focused, text, language]);
-  const playing = state === 'loading' || state === 'speaking';
+  const { state, playing, focused, play } = useLearningVoice(text, language, autoPlay);
   const label = playing ? (zh ? '停止朗读' : 'Stop reading') : (zh ? '听一听' : 'Listen');
-  const play = () => {
-    cancel.current?.(); cancel.current = undefined;
-    if (playing) { setState('idle'); return; }
-    cancel.current = educationReadAloud.play(text, language, setState);
-  };
   const Icon = playing ? Square : Volume2;
   return <View style={{ gap: appSpacing.tight, alignItems: 'center', flexShrink: 1 }}>
     {prominent ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={play} disabled={!focused}

@@ -66,8 +66,10 @@ test('course unit copy stays bilingual and formats counts through catalog helper
 });
 
 test('Education feature copy is registered in the shared bilingual catalog', () => {
-  assert.equal(translations.en.education.learningUiExploreWords, 'Tap the speaker, then say the word aloud.');
-  assert.equal(translations.zh.education.learningUiExploreWords, '点小喇叭听发音，再大声跟读。');
+  assert.equal(translations.en.education.learningUiExploreWords, 'Listen and repeat. Tap the speaker to hear it again.');
+  assert.equal(translations.zh.education.learningUiExploreWords, '听一听，再跟读。点喇叭可以重听。');
+  assert.equal(translations.en.profile.autoPlayWords, 'Play words automatically');
+  assert.equal(translations.zh.profile.autoPlayWords, '自动朗读单词');
   assert.equal(translations.en.education.draftUnitsUnitName(2), 'Unit 2 name');
   assert.equal(translations.zh.education.draftUnitsUnitName(2), '单元 2 名称');
 });

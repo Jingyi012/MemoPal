@@ -60,8 +60,8 @@ public sealed class EducationStarterCatalogSeederTests
         await new EducationStarterCatalogSeeder(verify).SeedAsync();
         Assert.Equal("Useful words for home, school and daily life.",
             (await verify.EducationCourses.SingleAsync(x => x.Id == "system-v2-everyday-english")).Description);
-        Assert.Equal(6, await verify.EducationCourses.CountAsync());
-        Assert.Equal(59, await verify.EducationQuestions.CountAsync());
+        Assert.Equal(9, await verify.EducationCourses.CountAsync());
+        Assert.Equal(131, await verify.EducationQuestions.CountAsync());
         Assert.False(await verify.EducationCourses.AnyAsync(x => x.Id == "system-v2-memory-foundations" || x.Id == "system-v2-school-science"));
         Assert.False(await verify.EducationCourses.AnyAsync(x => x.Id == "system-learn-fractions-v1" || x.Id == "system-learn-patterns-v1"));
     }
@@ -91,8 +91,8 @@ public sealed class EducationStarterCatalogSeederTests
         Assert.True(existing.IsModerationHidden);
         Assert.Equal("Withdrawn starter", existing.Title);
         Assert.Empty(await db.EducationAssessments.Where(x => x.CourseId == seedCourseId).ToListAsync());
-        Assert.Equal(6, await db.EducationCourses.CountAsync(x => !x.IsDeleted));
-        Assert.Equal(7, await db.EducationCourses.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(9, await db.EducationCourses.CountAsync(x => !x.IsDeleted));
+        Assert.Equal(10, await db.EducationCourses.IgnoreQueryFilters().CountAsync());
     }
 
     [Fact]
@@ -102,12 +102,12 @@ public sealed class EducationStarterCatalogSeederTests
         await using var db = CreateContext($"vocabulary-{Guid.NewGuid():N}", root);
         await new EducationStarterCatalogSeeder(db).SeedAsync();
         var courses = await db.EducationCourses.Where(x => x.Id.StartsWith("system-v2-")).ToListAsync();
-        Assert.Equal(6, courses.Count);
-        Assert.Equal(4, courses.Count(x => x.SubjectCode == "english"));
-        Assert.Single(courses, x => x.SubjectCode == "chinese");
-        Assert.Single(courses, x => x.SubjectCode == "malay");
-        Assert.Equal(12, await db.EducationAssessments.CountAsync());
-        Assert.Equal(59, await db.EducationObjectiveStudyItems.CountAsync());
+        Assert.Equal(9, courses.Count);
+        Assert.Equal(5, courses.Count(x => x.SubjectCode == "english"));
+        Assert.Equal(2, courses.Count(x => x.SubjectCode == "chinese"));
+        Assert.Equal(2, courses.Count(x => x.SubjectCode == "malay"));
+        Assert.Equal(30, await db.EducationAssessments.CountAsync());
+        Assert.Equal(131, await db.EducationObjectiveStudyItems.CountAsync());
         Assert.All(await db.EducationAssessments.Include(x => x.Questions).ToListAsync(), lesson => {
             Assert.True(lesson.IsPublicPractice);
             Assert.NotEmpty(lesson.Questions);

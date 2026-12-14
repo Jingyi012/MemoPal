@@ -85,7 +85,7 @@ export function MemoLessonDiscovery({ objective, reading, onReadingChange, finis
               {item.phonetic ? <Text style={styles.body}>{item.phonetic}</Text> : null}
               {item.secondary && item.secondary !== item.primary ? <Text style={styles.body}>{item.secondary}</Text> : null}
             </View>
-            {item.languageCode ? <LearningReadAloud text={item.primary} language={item.languageCode} memo={starterLesson} /> : null}
+            {item.languageCode ? <LearningReadAloud autoPlay text={item.primary} language={item.languageCode} memo={starterLesson} /> : null}
           </View>
           {item.extra && item.extra !== item.primary && item.extra !== item.secondary ? <Text style={styles.body}>{item.extra}</Text> : null}
         </View>

@@ -1,3 +1,4 @@
+import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton, MemoStatus } from '@/components/ui/MemoPage';
 import { mediaApi } from '@/core/api/media';
@@ -13,12 +14,14 @@ import { CourseCover } from './CourseCover';
 export function CourseCoverPicker({ wordImage, hideHeading, title, value, onChange, disabled, onBusy }: {
   wordImage?: boolean; hideHeading?: boolean; title: string; value?: string | null; onChange: (path?: string) => void; disabled?: boolean; onBusy: (busy: boolean) => void;
 }) {
+  const { limits } = useFeatureLimits();
   const { t, language } = useTranslation('wordImport');
   const { styles } = useStyles();
+  const locked = wordImage ? limits.wordPhotosLocked : limits.customCoverLocked;
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const pick = async () => {
-    if (busy || disabled) return;
+    if (busy || disabled || locked) return;
     setError(false);
     setBusy(true);
     onBusy(true);
@@ -42,9 +45,10 @@ export function CourseCoverPicker({ wordImage, hideHeading, title, value, onChan
           {path ? <CourseCover title={title} path={path} size={52} /> : <Text style={styles.auto}>{t('autoCover')}</Text>}
         </Pressable>)}
     </ScrollView>}
-    <Text style={styles.hint}>{t('coverHint')}</Text>
-    <MemoButton secondary label={wordImage && !busy ? (language === 'zh' ? '选择词语图片' : 'Choose word image') : t(busy ? 'uploadingCover' : 'customCover')} disabled={busy || disabled} onPress={() => void pick()} />
-    {error ? <MemoStatus message={t('coverError')} retry={() => void pick()} /> : null}
+    {!locked && <Text style={styles.hint}>{t('coverHint')}</Text>}
+    {locked ? <MemoStatus message={language === 'zh' ? '自选图片需要高级会员' : 'Custom photos require Premium'} /> :
+    <MemoButton secondary label={wordImage && !busy ? (language === 'zh' ? '选择词语图片' : 'Choose word image') : t(busy ? 'uploadingCover' : 'customCover')} disabled={busy || disabled} onPress={() => void pick()} />}
+    {error && !locked ? <MemoStatus message={t('coverError')} retry={() => void pick()} /> : null}
   </View>;
 }
 const useStyles = createThemedStyles(theme => StyleSheet.create({

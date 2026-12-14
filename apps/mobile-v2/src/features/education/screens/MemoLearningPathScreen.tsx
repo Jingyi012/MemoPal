@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { CourseCover } from '../components/CourseCover';
 import { usePersonalStudyCourses } from '../hooks/usePersonalStudy';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -23,6 +24,7 @@ function LearningPath() {
   const { courseId = '' } = useLocalSearchParams<{ courseId?: string }>();
   const course = useEducationGuidedCourseProgress(courseId);
   const home = useEducationGuidedHomeProgress(!courseId);
+  const personal = usePersonalStudyCourses();
   const progress = courseId ? course : home;
   const activeCourseId = progress.data?.courseId ?? courseId;
   const lessons = progress.data?.lessons ?? [];
@@ -30,9 +32,8 @@ function LearningPath() {
   const back = () => router.canGoBack() ? router.back() : router.replace('/(tabs)');
 
   return <MemoPage title={copy.learningPathTitle} eyebrow={copy.learningPathContinue} onBack={back}>
-    {progress.isLoading ? <MemoStatus loading message={copy.learningPathLoading} />
-      : progress.isError && !progress.data ? <MemoStatus message={copy.learningPathLoadError} retry={() => void progress.refetch()} />
-        : !progress.data || !lessons.length ? <>
+    <QueryNotice sources={courseId ? [progress] : [progress, personal]} loading={copy.learningPathLoading} error={copy.learningPathLoadError} />
+    {progress.data === undefined ? null : !progress.data || !lessons.length ? <>
           <MemoStatus message={progress.data ? copy.courseNoPublishedLessons : copy.learningPathChooseCourse} />
           <MemoButton label={copy.learningPathExploreCourses} onPress={() => router.push('/discover')} />
         </> : <>
@@ -60,17 +61,14 @@ function LearningPath() {
             </Pressable>
           </View>;
         })}</View></>}
-    {!courseId ? <PersonalPaths /> : null}
+    {!courseId ? <PersonalPaths courses={personal.data?.filter(item => item.readyToLearn) ?? []} /> : null}
   </MemoPage>;
 }
 
-function PersonalPaths() {
+function PersonalPaths({ courses }: { courses: NonNullable<ReturnType<typeof usePersonalStudyCourses>['data']> }) {
   const { theme } = useStyles();
   const copy = useEducationCopy();
   const router = useRouter();
-  const personal = usePersonalStudyCourses();
-  const courses = personal.data?.filter(item => item.readyToLearn) ?? [];
-  if (personal.isError) return <MemoStatus message={copy.learningPathLoadError} retry={() => void personal.refetch()} />;
   if (!courses.length) return null;
   return <>
     <Text style={[appTextStyles.sectionTitle, { color: theme.ink }]}>{copy.pathPersonal}</Text>

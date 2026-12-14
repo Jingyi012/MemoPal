@@ -1,8 +1,9 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
-import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoButton, MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
-import { LearningPreferencesCard } from '@/features/education/components/LearningPreferencesCard';
+import { MemoHero } from '@/components/ui/MemoHero';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { usePreventRemove } from '@react-navigation/native';
@@ -29,15 +30,20 @@ export default function MemoEditProfileScreen() {
 function EditProfileAccount({ sessionUser }: { sessionUser: User }) {
   const { t } = useTranslation('profile');
   const account = useCurrentUser();
-  if (account.isLoading) return <MemoPage title={t('editTitle')} eyebrow={t('editEyebrow')}><MemoStatus loading message={t('overviewLoading')} /></MemoPage>;
+
+  const router = useRouter();
+  if (account.query.isLoading) return <MemoPage title={t('editTitle')} eyebrow={t('editEyebrow')} onBack={() => router.back()}>
+    <QueryNotice sources={[account.query]} loading={t('overviewLoading')} />
+  </MemoPage>;
   const user = account.user?.id === sessionUser.id ? account.user : sessionUser;
-  return <EditProfile user={user} />;
+  return <EditProfile user={user} status={<QueryNotice sources={[account.query]} loading={t('overviewLoading')} />} />;
 }
 
-function EditProfile({ user }: { user: User }) {
+function EditProfile({ user, status }: { user: User; status: React.ReactNode }) {
   const { t } = useTranslation('profile');
   const { styles, theme } = useStyles();
   const router = useRouter();
+  const connected = useOnline();
   const update = useUpdateProfile();
   const [name, setName] = useState(user.displayName);
   const [photo, setPhoto] = useState<ImagePickerAsset>();
@@ -71,7 +77,7 @@ function EditProfile({ user }: { user: User }) {
   }
 
   async function save() {
-    if (!trimmed || !dirty || busyRef.current) return;
+    if (!connected || !trimmed || !dirty || busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setNotice(undefined);
@@ -94,7 +100,8 @@ function EditProfile({ user }: { user: User }) {
   }
 
   return <MemoPage title={t('editTitle')} eyebrow={t('editEyebrow')} onBack={back}>
-    <View style={styles.avatarPicker}>
+    {status}
+    <MemoHero colors={[theme.heroHalo, theme.sunTint]} style={styles.avatarPicker}>
       <MemoProfileAvatar name={name} photo={photo?.uri ?? profilePhoto(user)} large />
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} style={styles.change}
         onPress={() => void choosePhoto()}>
@@ -105,7 +112,8 @@ function EditProfile({ user }: { user: User }) {
         onPress={() => { uploaded.current = undefined; setPhoto(undefined); setNotice(undefined); }}>
         <Text style={styles.discardText}>{t('editDiscardPhoto')}</Text>
       </Pressable> : null}
-    </View>
+    </MemoHero>
+    <View style={styles.form}>
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{t('editDisplayName')}</Text>
       <AppTextInput accessibilityLabel={t('editDisplayName')} value={name} maxLength={80} editable={!busy}
@@ -116,19 +124,20 @@ function EditProfile({ user }: { user: User }) {
       <Text style={styles.fieldLabel}>{t('editEmail')}</Text>
       <View style={styles.email}><LockKeyhole size={appIconSizes.mediumPlus} color={theme.inkSoft} /><Text style={styles.emailText}>{user.email}</Text></View>
     </View>
+    </View>
     {notice ? <Text accessibilityRole={notice.error ? 'alert' : undefined} accessibilityLiveRegion="polite"
       style={[styles.body, notice.error && styles.error]}>{notice.text}</Text> : null}
-    <MemoButton label={busy ? t('editSaving') : t('editSave')} disabled={!trimmed || !dirty || busy} onPress={() => void save()} />
+    <MemoButton label={busy ? t('editSaving') : t('editSave')} disabled={!connected || !trimmed || !dirty || busy} onPress={() => void save()} />
     {!busy ? <>
-      <LearningPreferencesCard userId={user.id} />
       <MemoMenuRow title={t('customizeCompanion')} icon={Sparkles} onPress={() => router.push('/companion-closet')} />
     </> : null}
   </MemoPage>;
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  avatarPicker: { alignItems: 'center', gap: appSpacing.fine, marginTop: appSpacing.sm, marginBottom: appSpacing.sm },
-  change: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: appSpacing.smTight, paddingHorizontal: appSpacing.md },
+  form: { borderRadius: appRadii.r21, padding: appSpacing.md, backgroundColor: theme.paper, gap: appSpacing.md },
+  avatarPicker: { padding: appSpacing.lg, alignItems: 'center', gap: appSpacing.fine, marginTop: appSpacing.sm, marginBottom: appSpacing.sm },
+  change: { borderRadius: appRadii.pill, backgroundColor: theme.paper, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: appSpacing.smTight, paddingHorizontal: appSpacing.md },
   changeText: { ...appTextStyles.figmaLabel, color: theme.violetDeep },
   discardText: { ...appTextStyles.figmaCaption, color: theme.inkSoft },
   field: { gap: appSpacing.tight },

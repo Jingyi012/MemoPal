@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
 import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -32,7 +33,8 @@ function RoomCreator() {
   const router = useRouter();
   const { fromWordList, memoryFolderId, fromWordListRoom, courseId, unitId } = useLocalSearchParams<{ fromWordList?: string; memoryFolderId?: string; fromWordListRoom?: string; courseId?: string; unitId?: string }>();
   const scenes = usePalaceScenes();
-  const { user } = useCurrentUser();
+  const { user, query: account } = useCurrentUser();
+  const connected = useOnline();
   const { limits } = useFeatureLimits();
   const { language, t } = useTranslation('palace');
   const { createCustom } = usePalaceSceneMutations();
@@ -53,7 +55,7 @@ function RoomCreator() {
   const templates = (scenes.data ?? []).filter(scene => scene.isTemplate && scene.status === 'published' && scene.loci.length > 0);
   const available = (scene: PalaceScene) => !!user && !!scene.imageUrl && isPalaceSceneUnlocked(scene, user.level ?? 1, !!user.isPremium);
   const ordered = [...templates.filter(available), ...templates.filter(scene => !available(scene))];
-  const selected = ordered.find(scene => scene.id === selection) ?? ordered[0];
+  const selected = ordered.find(scene => scene.id === selection && available(scene)) ?? ordered.find(available);
   const canCreate = limits.customPalaces > 0;
   const back = () => {
     if (inFlight.current) return;
@@ -64,7 +66,7 @@ function RoomCreator() {
     else router.replace('/palaces');
   };
   function save() {
-    if (!preview || !user || !canCreate || !available(preview.template) || inFlight.current) return;
+    if (!connected || !preview || !user || !canCreate || !available(preview.template) || inFlight.current) return;
     inFlight.current = true;
     const userId = user.id;
     void createCustom.mutateAsync(preview.request).then(room => {
@@ -83,7 +85,7 @@ function RoomCreator() {
       {landmark ? <Text style={[appTextStyles.figmaLabel, styles.text]}>{getPalaceLocusName(preview.template.loci.find(locus => locus.id === landmark)!, language)}</Text> : null}
       <View style={styles.note}><Check size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomCreatorLandmarksReady', { count: preview.request.loci.length })}</Text></View>
       {createCustom.isError ? <MemoStatus message={getNumberPegErrorMessage(createCustom.error, t('roomCreatorSaveError'))} /> : null}
-      {canCreate ? <MemoButton disabled={createCustom.isPending} label={createCustom.isPending ? t('roomCreatorSaving') : t('roomCreatorSave')} onPress={save} /> : <>
+      {canCreate ? <MemoButton disabled={!connected || createCustom.isPending} label={!connected ? (language === 'zh' ? '联网后保存' : 'Connect to save') : createCustom.isPending ? t('roomCreatorSaving') : t('roomCreatorSave')} onPress={save} /> : <>
         <MemoStatus message={t('roomCreatorTemplateOnly')} />
         <MemoButton label={t('roomCreatorSeePremium')} onPress={() => router.push('/premium')} />
       </>}
@@ -91,16 +93,16 @@ function RoomCreator() {
     </> : <>
       <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.text]}>{t('roomChooseTemplateHeading')}</Text>
       <Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomTemplateHint')}</Text>
-      {scenes.isLoading ? <MemoStatus loading message={t('roomCreatorLoadingTemplates')} /> : scenes.isError ?
-        <MemoStatus message={t('roomCreatorTemplatesError')} retry={() => void scenes.refetch()} /> : !templates.length ?
+      <QueryNotice sources={[scenes, account]} loading={t('roomCreatorLoadingTemplates')} error={t('roomCreatorTemplatesError')} />
+      {scenes.isSuccess && !templates.length ?
           <MemoStatus message={t('roomCreatorNoTemplates')} /> : null}
       <View style={memoRoomGrid.grid}>{(showAll ? ordered : ordered.slice(0, 4)).map(scene => {
         const locked = !available(scene);
         const qualifier = roomQualifier(scene, ordered, language);
         const detail = locked ? (scene.isPremium && !user?.isPremium ? t('roomCreatorPremiumRoom') : t('roomCreatorUnlockLevel', { level: scene.unlockLevel })) : t('roomCreatorLandmarks', { count: scene.loci.length });
         return <MemoRoomCard key={scene.id} scene={scene} name={getPalaceSceneName(scene, language)} selected={selected?.id === scene.id} compact
-          detail={`${t(qualifier.key, { number: qualifier.number ?? 0 })} · ${detail}`}
-          locked={locked} onPress={() => setSelection(scene.id)} />;
+          detail={qualifier.key === 'roomCreatorStarterTemplate' && !locked ? t('roomCreatorStarterTemplate') + ' · ' + detail : qualifier.number ? `#${qualifier.number} · ${detail}` : detail}
+          locked={locked} disabled={locked} onPress={() => setSelection(scene.id)} />;
       })}</View>
       {ordered.length > 4 ? <MemoButton secondary label={showAll ? t('roomCreatorShowFewer') : t('roomCreatorMore')} onPress={() => {
         if (showAll && !ordered.slice(0, 4).some(scene => scene.id === selection)) setSelection('');

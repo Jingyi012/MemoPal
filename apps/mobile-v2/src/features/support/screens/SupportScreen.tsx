@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
@@ -17,11 +18,11 @@ export default function Support() {
   const { styles, theme } = useStyles();
   const router = useRouter();
   const { t } = useTranslation('support');
-  const { config } = useHelpFaqConfig();
+  const { config, query } = useHelpFaqConfig();
   const [subject, setSubject] = useState(() => t('defaultSubject'));
   const [message, setMessage] = useState('');
   const supportEmail = config.support.email;
-  const supportEnabled = config.support.showEmailSupport;
+  const supportEnabled = !!query.data && config.support.showEmailSupport;
   const supportButtonTitle = config.support.emailButtonTitle || t('contactSupport');
 
   const handleSend = async () => {
@@ -60,17 +61,18 @@ export default function Support() {
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <CommonHeader title={t('title')} showAiCredits={false} backAction={() => router.back()} />
+      <CommonHeader variant="hero" title={t('title')} showAiCredits={false} backAction={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <QueryNotice sources={[query]} />
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
             <Text style={styles.heroEmoji}>💬</Text>
           </View>
           <Text style={styles.heroTitle}>{t('stillNeedHelp')}</Text>
-          <Text style={styles.heroBody}>
+          {query.data && <Text style={styles.heroBody}>
             {supportEnabled ? `${t('needHelp')} ${supportEmail}.` : t('emailDisabled')}
-          </Text>
+          </Text>}
         </View>
 
         <TextInput

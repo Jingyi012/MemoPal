@@ -1,3 +1,5 @@
+import CompanionClosetScreen from './CompanionClosetScreen';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
@@ -5,7 +7,6 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { MemoryAvatar } from '@/components/MemoryAvatar';
 import { CompanionPortraitArtwork } from '../components/CompanionPortraitArtwork';
 import LoadingView from '@/components/LoadingView';
-import { ModuleNoticeCard } from '@/components/ModuleNoticeCard';
 import { CommonHeader } from '@/components/CommonHeader';
 import { getApprovedCompanionLayerSource, isApprovedCompanionLayer, isCompanionCompatible, CompanionCharacterArtwork } from '../components/CompanionCharacterArtwork';
 import { CompanionPresetsRail } from '../components/CompanionPresetsRail';
@@ -40,15 +41,20 @@ type WardrobeCategory = typeof OUTFITS_CATEGORY | (typeof CATEGORIES)[number];
 
 export function CompanionStudioRouteScreen() {
   const companion = useCompanion();
-  const { isLoading: avatarsLoading } = useAvatars();
+  const account = useCurrentUser().query;
+  const { avatars, query: portraits } = useAvatars();
+  const catalog = useAppearance().query;
+  const missing = [account.data ? companion : account, portraits, catalog].filter(source => source.data === undefined);
   const { t } = useTranslation('companion');
   const router = useRouter();
   const { styles } = useStyles();
-  if (companion.isLoading || avatarsLoading || companion.isError) return <View style={styles.safe}>
+  if (missing.length) return <View style={styles.safe}>
     <CommonHeader title={t('companionClosetTitle')} backAction={() => router.back()} />
-    {companion.isError ? <View style={styles.content}><ModuleNoticeCard title={t('wardrobeLoadingError')}
-      body={t('wardrobeRetry')} actionLabel={t('wardrobeRetry')} onAction={() => companion.refetch()} /></View> : <LoadingView />}
+    <View style={styles.content}><QueryNotice sources={missing} error={t('wardrobeLoadingError')} /></View>
   </View>;
+  // Portrait-only companions use frames and decor instead of full-body layers.
+  const avatar = avatars.find(item => item.id === companion.data?.avatarId);
+  if (!avatar?.companionCharacterImageUrl) return <CompanionClosetScreen />;
   return <CompanionStudioScreen />;
 }
 
@@ -64,6 +70,7 @@ function CompanionStudioScreen() {
   const { items, isLoading: itemsLoading } = useAppearance();
   const { avatars } = useAvatars();
   const { width } = useWindowDimensions();
+  const online = useOnline();
   const saveLook = useSaveCompanionLook();
   const levelInfo = useLevelByXp(user?.totalXp ?? 0, user?.level).levelInfo;
   const level = Math.max(1, levelInfo?.currentLevel ?? user?.level ?? 1);
@@ -174,7 +181,7 @@ function CompanionStudioScreen() {
   };
 
   const save = async () => {
-    if (!draft || !companion.data?.avatarId || !isDirty || hasUnavailableDraft || saveLook.isPending) return;
+    if (!draft || !companion.data?.avatarId || !isDirty || !online || hasUnavailableDraft || saveLook.isPending) return;
     try {
       await saveLook.mutateAsync({ avatarId: companion.data.avatarId, ...draft });
     } catch { /* The error is presented inline; preserve the unsaved preview. */ }
@@ -267,7 +274,7 @@ function CompanionStudioScreen() {
 
         </>}
 
-        {saveLook.isError ? <View accessibilityRole="alert" style={styles.errorCard}><Text style={styles.errorText}>{t('wardrobeSaveFailed')}</Text><AnimatedPressable onPress={() => { void save(); }} style={styles.retryButton}><Text style={styles.retryText}>{t('wardrobeRetrySave')}</Text></AnimatedPressable></View> : null}
+        {online && saveLook.isError ? <View accessibilityRole="alert" style={styles.errorCard}><Text style={styles.errorText}>{t('wardrobeSaveFailed')}</Text><AnimatedPressable onPress={() => { void save(); }} style={styles.retryButton}><Text style={styles.retryText}>{t('wardrobeRetrySave')}</Text></AnimatedPressable></View> : null}
       </ScrollView>
       <ConfirmModal
         visible={discardModalVisible}
@@ -285,7 +292,7 @@ function CompanionStudioScreen() {
           if (action) navigation.dispatch(action);
         }}
       />
-      {isDirty || saveLook.isPending ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}><AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled: hasUnavailableDraft || saveLook.isPending }} disabled={hasUnavailableDraft || saveLook.isPending} onPress={() => { void save(); }} style={[styles.saveButton, (hasUnavailableDraft || saveLook.isPending) && styles.disabled]}>{saveLook.isPending ? <ActivityIndicator color={theme.onAccent} /> : <Check size={appIconSizes.largePlus} color={theme.onAccent} />}<Text style={styles.saveText}>{saveLook.isPending ? t('wardrobeApplying') : t('wardrobeWearLook')}</Text></AnimatedPressable></View> : null}
+      {isDirty || saveLook.isPending ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}><AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled: !online || hasUnavailableDraft || saveLook.isPending }} disabled={!online || hasUnavailableDraft || saveLook.isPending} onPress={() => { void save(); }} style={[styles.saveButton, (!online || hasUnavailableDraft || saveLook.isPending) && styles.disabled]}>{saveLook.isPending ? <ActivityIndicator color={theme.onAccent} /> : <Check size={appIconSizes.largePlus} color={theme.onAccent} />}<Text style={styles.saveText}>{saveLook.isPending ? t('wardrobeApplying') : t('wardrobeWearLook')}</Text></AnimatedPressable></View> : null}
     </SafeAreaView>
   );
 }

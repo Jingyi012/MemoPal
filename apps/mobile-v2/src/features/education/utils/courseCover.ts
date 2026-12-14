@@ -5,7 +5,7 @@ export const coverPath = (name: CoverName) => `/assets/journey/${scenes.some(sce
 
 export function defaultCover(title: string) {
   const words = title.toLowerCase().split(/[^a-z]+/);
-  const defaults = new Map<string, CoverName>([['At the Café', 'kitchen'], ['Everyday English', 'memory-room'], ['Chinese Essentials', 'classroom'],
+  const defaults = new Map<string, CoverName>([['An Outdoor Adventure', 'garden'], ['我的一天', 'bedroom'], ['Jom ke Pasar', 'kitchen'], ['At the Café', 'kitchen'], ['Everyday English', 'memory-room'], ['Chinese Essentials', 'classroom'],
     ['English Around Town', 'castle'], ['English in Context', 'office'], ['Bahasa Basics', 'garden']]);
   const named = defaults.get(title) ?? coverNames.find(name => words.includes(name));
   if (named) return coverPath(named);

@@ -1,7 +1,8 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoTabs } from '@/components/ui/MemoTabs';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CalendarDays } from '@/core/icons/lucide';
-import { MemoMenuRow, MemoPage, MemoStat, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoMenuRow, MemoPage, MemoStat } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { usePracticeActivity, usePracticeStats } from '@/features/practice-attempts';
 import {appRadii, appShadows, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -40,11 +41,10 @@ function Statistics() {
 
   return <MemoPage title={t('statisticsTitle')} eyebrow={t('statisticsEyebrow')}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/achievements')}>
+    <QueryNotice sources={[stats, activity]} loading={t('statisticsLoading')} />
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>{t('statisticsPracticeResults')}</Text>
-      {stats.isError ? <MemoStatus message={t('statisticsLoadError')} retry={() => void stats.refetch()} />
-        : stats.isPending ? <MemoStatus loading={!stats.isPaused} message={stats.isPaused ? t('statisticsConnect') : t('statisticsLoading')} />
-          : stats.data ? <>
+      {stats.data ? <>
             <View style={styles.totals}>
               <MemoStat label={t('statisticsSessionsCompleted')} value={stats.data.sessionsCompleted} />
               <MemoStat label={t('statisticsMemoriesPracticed')} value={stats.data.wordsLearned} tone={theme.sunTint} />
@@ -60,8 +60,7 @@ function Statistics() {
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>{t('lastWeek')}</Text>
       <MemoTabs selected={kind} onChange={setKind} labels={labels} />
-      {activity.isError ? <MemoStatus message={t('statisticsReviewLoadError')} retry={() => void activity.refetch()} />
-        : activity.isPending ? <MemoStatus loading={!activity.isPaused} message={activity.isPaused ? t('statisticsReviewConnect') : t('statisticsReviewLoading')} /> : <>
+      {activity.data && <>
           <Text style={styles.label}>{labels[kind]} · {week.reduce((sum, day) => sum + day.total, 0)}   /   {t('activeDays')} · {week.filter(day => day.total).length}</Text>
           <View style={styles.chart}>
             {week.map(({ date, total }) => <View key={localDayKey(date)} accessible accessibilityRole="image"

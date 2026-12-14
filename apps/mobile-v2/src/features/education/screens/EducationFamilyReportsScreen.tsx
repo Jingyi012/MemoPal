@@ -1,3 +1,4 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { Momo } from '@/components/ui/Momo';
 import LoadingView from '@/components/LoadingView';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -29,6 +30,7 @@ function FamilyProfiles({ userId }: { userId: string }) {
   const { styles, theme } = useStyles();
   const router = useRouter();
   const copy = useEducationCopy();
+  const connected = useOnline();
   const children = useEducationFamilyChildren();
   const { create, decline, guardianLinks } = useEducationGuardianRequests();
   const [adding, setAdding] = useState(false);
@@ -41,11 +43,11 @@ function FamilyProfiles({ userId }: { userId: string }) {
 
   return <MemoPage eyebrow={copy.familyProfilesEyebrow} title={copy.familyProfilesTitle}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}>
-    {!adding && children.isFetchedAfterMount && !children.isError && children.data?.length ? <MemoMenuRow icon={BarChart3} title={copy.familyParentDashboard}
+    {!connected ? <MemoStatus message={zh ? '联网后可查看家庭档案和邀请。' : 'Connect to view family profiles and invitations.'} /> :
+      <QueryNotice sources={[children, guardianLinks]} loading={copy.familyReportLoading} error={copy.familyLoadError} />}
+    {connected && !adding && children.isFetchedAfterMount && !children.isError && children.data?.length ? <MemoMenuRow icon={BarChart3} title={copy.familyParentDashboard}
       subtitle={copy.familyReportsDescription} tone={theme.sunTint} onPress={() => router.push('/education/parent-dashboard')} /> : null}
-    {children.isError || children.isPaused ? <MemoStatus message={copy.familyLoadError} retry={() => void children.refetch()} />
-      : !children.isFetchedAfterMount ? <MemoStatus loading message={copy.familyReportLoading} />
-      : children.data?.length ? children.data.map(child => <MemoFamilyChildRow key={child.studentUserId} child={child}
+    {!connected || children.isError || !children.isFetchedAfterMount ? null : children.data?.length ? children.data.map(child => <MemoFamilyChildRow key={child.studentUserId} child={child}
         onPress={() => router.push({ pathname: '/education/family-reports/[studentId]', params: { studentId: child.studentUserId } })} />)
       : adding || pending.length ? null : <View style={styles.guide}>
         <View style={styles.intro}>
@@ -67,17 +69,17 @@ function FamilyProfiles({ userId }: { userId: string }) {
         value={studentId} onChangeText={setStudentId} editable={!create.isPending} style={styles.input} />
       <Text style={styles.body}>{copy.familyLinkInstructions}</Text>
       {create.isError ? <MemoStatus message={requestError} /> : null}
-      <MemoButton label={create.isPending ? copy.familySendingRequest : copy.familySendRequest} disabled={!targetId || targetId === userId || create.isPending}
+      <MemoButton label={create.isPending ? copy.familySendingRequest : copy.familySendRequest} disabled={!connected || !targetId || targetId === userId || create.isPending}
         onPress={() => create.mutate(targetId, { onSuccess: () => { setStudentId(''); setAdding(false); } })} />
       <MemoButton label={copy.cancel} secondary disabled={create.isPending} onPress={() => { create.reset(); setAdding(false); }} />
     </View> : <>
-      <MemoButton label={copy.familyAddChild} onPress={() => { create.reset(); setAdding(true); }} />
+      <MemoButton disabled={!connected} label={copy.familyAddChild} onPress={() => { create.reset(); setAdding(true); }} />
       {create.isSuccess ? <MemoStatus message={copy.familyRequestSent} /> : null}
     </>}
-    <EducationGuardianRequests links={guardianLinks.isFetchedAfterMount && !guardianUnavailable ? pending : []} userId={userId}
+    {connected && !guardianUnavailable && guardianLinks.isFetchedAfterMount && <EducationGuardianRequests links={guardianLinks.isFetchedAfterMount && !guardianUnavailable ? pending : []} userId={userId}
       isLoading={!guardianLinks.isFetchedAfterMount && !guardianUnavailable} isError={guardianUnavailable}
       confirmingId={undefined} confirmError={false} onConfirm={() => undefined} decliningId={decline.isPending ? decline.variables : undefined}
-      declineError={decline.isError} onDecline={id => decline.mutate(id)} onRetry={() => void guardianLinks.refetch()} />
+      declineError={decline.isError} onDecline={id => decline.mutate(id)} onRetry={() => void guardianLinks.refetch()} />}
     {adding || children.data?.length ? <View style={styles.privacy}><LockKeyhole size={appIconSizes.xlarge} color={theme.violetDeep} />
       <Text style={[styles.body, styles.flex]}>{copy.familyProfilesPrivacy}</Text></View> : null}
   </MemoPage>;
@@ -88,9 +90,10 @@ function FamilyProgress({ dashboard }: { dashboard: boolean }) {
   const router = useRouter();
   const copy = useEducationCopy();
   const { studentId } = useLocalSearchParams<{ studentId?: string }>();
+  const connected = useOnline();
   const children = useEducationFamilyChildren();
   const [selectedId, setSelectedId] = useState(studentId);
-  const child = children.isFetchedAfterMount && !children.isError
+  const child = connected && children.isFetchedAfterMount && !children.isError
     ? dashboard ? children.data?.find(item => item.studentUserId === selectedId) ?? children.data?.[0]
       : children.data?.find(item => item.studentUserId === studentId)
     : undefined;
@@ -101,7 +104,8 @@ function FamilyProgress({ dashboard }: { dashboard: boolean }) {
   const title = dashboard ? copy.familyParentDashboard : currentReport ? copy.familyChildProgress(currentReport.studentName) : copy.familyReportTitle;
   return <MemoPage eyebrow={dashboard ? copy.familyOverviewEyebrow : copy.familyChildEyebrow} title={title}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/education/family-reports')}>
-    {children.isError || children.isPaused ? <MemoStatus message={copy.familyLoadError} retry={() => void children.refetch()} />
+    {!connected ? <MemoStatus message={copy.locale.startsWith('zh') ? '联网后可查看家庭报告。' : 'Connect to view family reports.'} />
+      : children.isError || children.isPaused ? <QueryNotice sources={[children]} error={copy.familyLoadError} />
       : !children.isFetchedAfterMount ? <MemoStatus loading message={copy.familyReportLoading} />
       : !child ? <MemoStatus message={dashboard ? copy.familyNoChildren : copy.familyReportUnavailable} />
       : <>

@@ -1,3 +1,5 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
+import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { DraftSkills } from '../components/LessonSkills';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing } from '@/theme/designSystem';
@@ -22,7 +24,7 @@ import { LearningDraftUnits } from '../components/LearningDraftUnits';
 import { LearningDraftPreviewUnit } from '../components/LearningDraftPreviewUnit';
 import { LearningDraftWordSheet, type EditingDraftWord } from '../components/LearningDraftWordSheet';
 import { useDraftStyles } from '../components/learningDraftStyles';
-import { LearningButton, LearningSkeleton, useLearningStyles } from '../components/LearningUi';
+import { LearningButton, useLearningStyles } from '../components/LearningUi';
 import { createStudyCourseDraft, estimateStudyCourseGeneration, generateStudyCourseDraft, recoverStudyCourseGeneration, type EducationCourseAiInput, type EducationCourseContentType, type StudyCourseAiOutput, type StudyCourseGenerationResult } from '../api/educationCourseDraft.api';
 import { clearEducationCourseGenerationRecovery, getEducationCourseGenerationRecovery, saveEducationCourseGenerationRecovery } from '../services/educationCourseGenerationRecovery.service';
 import { usePersonalStudyCourse } from '../hooks/usePersonalStudy';
@@ -44,6 +46,8 @@ function CourseDraftEditor() {
   const params = useLocalSearchParams<{ ocrDraftId?: string | string[]; draftId?: string }>();
   const { styles: common } = useLearningStyles();
   const { styles: s, theme } = useDraftStyles();
+  const { limits } = useFeatureLimits();
+  const connected = useOnline();
   const zh = educationCopy.locale === 'zh-CN';
   const { draftEditorDefaultUnit, draftEditorRecoveryReadError, draftEditorGenerationNoCharge, draftEditorRecoveryWaiting } = educationCopy;
   const insets = useSafeAreaInsets();
@@ -238,12 +242,14 @@ function CourseDraftEditor() {
     setUnits(next); setInputs(previous => ({ ...previous, [id]: '' })); setNotice('');
   };
   const addUnit = () => {
+    if (limits.multiLessonLocked) { setNotice(zh ? '多课节课程需要高级会员。' : 'Multiple lessons require Premium.'); return null; }
     if (units.length >= 50) { setNotice(educationCopy.draftEditorMaxUnits); return null; }
     Keyboard.dismiss(); scroll.current?.scrollTo({ y: 0, animated: false });
     const unit = newDraftUnit(); setUnits(previous => [...previous, unit]); setActiveId(unit.id); setNotice('');
     return unit.id;
   };
   const addLesson = () => {
+    if (limits.multiLessonLocked) { setNotice(zh ? '多课节课程需要高级会员。' : 'Multiple lessons require Premium.'); return; }
     if (units.length >= 50) { setNotice(educationCopy.draftEditorMaxUnits); return; }
     const result = insertDraftLesson(units, activeId, zh);
     Keyboard.dismiss();
@@ -260,6 +266,7 @@ function CourseDraftEditor() {
   const steps = [educationCopy.draftEditorStepBasics, educationCopy.draftEditorStepCheck, educationCopy.draftEditorStepPreview];
   const back = () => { if (adapting && settingsOpen) { setSettingsOpen(false); return; } if (step > (adapting ? 1 : 0) && !mutation.data) { setStep(step === 2 ? previewOrigin.current : 0); setNotice(''); } else if (router.canGoBack()) router.back(); else router.replace('/(tabs)/learn' as Href); };
   const save = (startLearning: boolean) => {
+    if (!connected) return;
     setStartAfterSave(startLearning);
     mutation.mutate({ title: title.trim(), languageCode: language, meaningLanguageCode: meaningLanguage, difficulty,
       units: draftUnitsPayload(units, zh).map((unit, unitIndex) => ({ ...unit, stableId: units[unitIndex].id,
@@ -287,13 +294,13 @@ function CourseDraftEditor() {
     }
     save(true);
   };
-  if (params.draftId && (draft.isLoading || draft.isError)) return <View style={common.page}>
+  if (params.draftId && !draft.data && hydrated.current !== params.draftId) return <View style={common.page}>
     <CommonHeader title={educationCopy.draftEditorContinueEditingTitle} showAiCredits={false} />
-    {draft.isLoading ? <LearningSkeleton /> : <View style={s.card}><Text accessibilityRole="alert" style={s.error}>{educationCopy.draftEditorLoadError}</Text><LearningButton label={educationCopy.draftEditorRetry} onPress={() => void draft.refetch()} /></View>}
+    <QueryNotice sources={[draft]} error={educationCopy.draftEditorLoadError} />
   </View>;
   return <KeyboardAvoidingView style={common.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <CommonHeader title={step === 2 ? educationCopy.draftEditorReviewTitle : adapting ? educationCopy.draftEditorAdaptTitle : educationCopy.draftEditorCreateTitle} showAiCredits={false}
-      actions={step === 2 && !mutation.data ? [{ component: <LearningIconButton icon="save-outline" label={educationCopy.draftEditorSaveDraft} disabled={mutation.isPending || !draftUnitsReady(units)} onPress={() => save(false)} /> }] : []}
+      actions={step === 2 && !mutation.data ? [{ component: <LearningIconButton icon="save-outline" label={educationCopy.draftEditorSaveDraft} disabled={!connected || mutation.isPending || !draftUnitsReady(units)} onPress={() => save(false)} /> }] : []}
       titleAccessory={<LearningIconButton icon="help-circle-outline" variant="plain" label={educationCopy.draftEditorHelp} onPress={() => { Keyboard.dismiss(); help.current?.present(); }} />}
       backDisabled={mutation.isPending || generateMutation.isPending}
       backAction={back} />
@@ -390,7 +397,7 @@ function CourseDraftEditor() {
         : step === 1 && aiEnabled && needsClues && estimate.data?.available ? <LearningButton loading={generateMutation.isPending} disabled={!draftUnitsReady(units)}
         label={generateMutation.isPending ? educationCopy.draftEditorGenerating : recoveryPending ? educationCopy.draftEditorResume : educationCopy.draftEditorPreparePreview(estimate.data.maxCredits)} onPress={() => generateMutation.mutate()} />
         : step === 1 && aiEnabled && needsClues && estimate.data && !estimate.data.available ? <LearningButton label={educationCopy.draftEditorContinueNoAI} onPress={next} />
-        : step === 1 ? <LearningButton disabled={!draftUnitsReady(units)} label={educationCopy.draftEditorPreviewSave} onPress={next} /> : <LearningButton loading={mutation.isPending} disabled={draft.isLoading || !title.trim() || (step === 2 && !draftUnitsReady(units))}
+        : step === 1 ? <LearningButton disabled={!draftUnitsReady(units)} label={educationCopy.draftEditorPreviewSave} onPress={next} /> : <LearningButton loading={mutation.isPending} disabled={!connected || draft.isLoading || !title.trim() || (step === 2 && !draftUnitsReady(units))}
         label={step === 0 ? educationCopy.draftEditorContinue : adapting ? educationCopy.draftEditorSaveCopy : educationCopy.draftEditorSaveStartLearning} onPress={next} />}
     </View> : null}
     <LearningContentHelpSheet ref={help} onClose={() => help.current?.dismiss()} />
