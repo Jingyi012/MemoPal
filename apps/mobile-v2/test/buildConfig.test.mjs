@@ -57,7 +57,7 @@ test('MemoPal V2 has its own native identity and EAS association', () => {
   assert.equal(result.android.package, 'com.memopal.v2');
   assert.equal(result.ios.bundleIdentifier, 'com.memopal.v2');
   assert.equal(result.scheme, 'memopal-v2');
-  assert.equal(result.extra.eas, undefined);
+  assert.equal(result.extra.eas.projectId, '223d42ef-2284-4787-ac35-3f7e1d58a400');
 });
 
 test('V2 registers a Google iOS callback only for a complete configured client ID', () => {

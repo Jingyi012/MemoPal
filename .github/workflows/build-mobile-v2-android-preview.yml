@@ -14,7 +14,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     environment: uat
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       EXPO_NO_DOTENV: '1'
       EXPO_PUBLIC_BUILD_ENV: uat
@@ -23,8 +23,8 @@ jobs:
       EXPO_PUBLIC_API_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_API_BASE_URL || vars.MEMOPAL_MOBILE_API_BASE_URL || secrets.MEMOPAL_MOBILE_API_BASE_URL }}
       EXPO_PUBLIC_MEDIA_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_MEDIA_BASE_URL || vars.MEMOPAL_MOBILE_MEDIA_BASE_URL || secrets.MEMOPAL_MOBILE_MEDIA_BASE_URL }}
       EXPO_PUBLIC_ADMIN_PORTAL_URL: https://memopal-admin-uat.cheehong.cloud
-      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID }}
-      MEMOPAL_COMPACT_APK: '1'
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID || secrets.MEMOPAL_GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_HOSTED_DOMAIN: ${{ secrets.MEMOPAL_GOOGLE_HOSTED_DOMAIN }}
 
     steps:
       - name: Checkout
@@ -45,13 +45,16 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Validate the UAT API URL
+      - name: Validate the UAT API URL and Google client
         run: |
           node --input-type=module <<'JS'
           const value = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
           const url = value && URL.canParse(value) ? new URL(value) : null;
           if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
             throw new Error('Configure an HTTPS API base URL in the uat environment.');
+          }
+          if (!/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID ?? '')) {
+            throw new Error('Configure a valid Google Web client ID in the uat environment.');
           }
           JS
 
@@ -67,19 +70,42 @@ jobs:
       - name: Check the V2 workspace
         run: npm run check:mobile-v2
 
-      - name: Generate the V2 Android project
-        working-directory: apps/mobile-v2
-        run: npx expo prebuild --platform android --no-install
+      - name: Install EAS CLI
+        run: npm install --global eas-cli@22.2.0
 
-      - name: Assemble an installable APK
-        working-directory: apps/mobile-v2/android
-        run: >-
-          bash gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
-          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m"
-          --max-workers=4 --console=plain
+      - name: Build V2 preview APK with Expo EAS
+        working-directory: apps/mobile-v2
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          KEYSTORE_BASE64: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f credentials.json v2-uat.p12' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > v2-uat.p12
+          node <<'JS'
+          const fs = require('node:fs');
+          const profile = require('./eas.json');
+          for (const key of ['EXPO_PUBLIC_API_BASE_URL', 'EXPO_PUBLIC_MEDIA_BASE_URL',
+            'EXPO_PUBLIC_ADMIN_PORTAL_URL', 'EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID',
+            'EXPO_PUBLIC_GOOGLE_OAUTH_HOSTED_DOMAIN']) {
+            if (process.env[key]) profile.build.preview.env[key] = process.env[key];
+          }
+          fs.writeFileSync('eas.json', JSON.stringify(profile));
+          const password = process.env.KEYSTORE_PASSWORD;
+          const keystore = {
+            keystorePath: 'v2-uat.p12', keystorePassword: password,
+            keyAlias: 'memopal-v2-uat', keyPassword: password
+          };
+          fs.writeFileSync('credentials.json', JSON.stringify({ android: { keystore } }));
+          JS
+          unset KEYSTORE_BASE64 KEYSTORE_PASSWORD
+          eas build --platform android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          url=$(node -p "const result = require(process.env.RUNNER_TEMP + '/build.json'); (result[0] ?? result).artifacts.buildUrl")
+          curl --fail --location --retry 3 "$url" --output "$RUNNER_TEMP/eas.apk"
 
       - name: Sign the APK with the V2 UAT certificate
-        working-directory: apps/mobile-v2/android
         env:
           KEYSTORE_BASE64: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_PASSWORD }}
@@ -91,10 +117,9 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
             --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            --out "$RUNNER_TEMP/memopal-v2-uat.apk" app/build/outputs/apk/release/app-release.apk
+            --out "$RUNNER_TEMP/memopal-v2-uat.apk" "$RUNNER_TEMP/eas.apk"
 
       - name: Verify APK identity, signature, and bundle
-        working-directory: apps/mobile-v2/android
         run: |
           apk="$RUNNER_TEMP/memopal-v2-uat.apk"
           tools="$ANDROID_HOME/build-tools/36.0.0"
@@ -106,7 +131,11 @@ jobs:
             grep -E "^Verified using $scheme scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
           done
           grep -Fx "Signer #1 certificate SHA-256 digest: faec3a49626747148301236251086e639b7dd7e447e85cb7f532d86f64f60805" "$RUNNER_TEMP/signatures.txt"
-          unzip -p "$apk" assets/index.android.bundle > /dev/null
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/index.android.bundle"
+          grep -aFq "$EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID" "$RUNNER_TEMP/index.android.bundle" || {
+            echo "Google Web client ID missing from Android bundle."
+            exit 1
+          }
           unzip -p "$apk" lib/arm64-v8a/libhermes.so > /dev/null
           unzip -p "$apk" lib/x86_64/libhermes.so > /dev/null
 

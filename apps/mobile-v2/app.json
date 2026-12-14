@@ -102,7 +102,11 @@
       "reactCompiler": false
     },
     "extra": {
-      "router": {}
-    }
+      "router": {},
+      "eas": {
+        "projectId": "223d42ef-2284-4787-ac35-3f7e1d58a400"
+      }
+    },
+    "owner": "jingyi012"
   }
 }
