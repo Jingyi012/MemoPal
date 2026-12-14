@@ -18,7 +18,9 @@ The [V2 CI workflow](../../.github/workflows/mobile-v2-ci.yml) checks this works
 
 ## Android UAT preview
 
-The [Android UAT workflow](../../.github/workflows/build-mobile-v2-android-preview.yml) builds an APK with the JS bundle embedded for ARM64 devices and x86-64 emulators. It verifies the `com.memopal.v2` package and APK signature before uploading `memopal-v2-android-uat` as a workflow artifact. The preview uses the generated Expo debug certificate for internal testing.
+Download `memopal-v2-uat.apk` from the latest **MemoPal V2 Android UAT** prerelease in [GitHub Releases](https://github.com/Jingyi012/MemoPal/releases). The [Android UAT workflow](../../.github/workflows/build-mobile-v2-android-preview.yml) builds for ARM64 and x86-64, signs with the dedicated UAT certificate, then checks the package, bundled JS, native libraries, certificate fingerprint and v1/v2/v3 signatures. It also retains an Actions artifact for 14 days.
+
+The `uat` environment supplies `MEMOPAL_V2_UAT_KEYSTORE_BASE64` (base64 PKCS#12) and `MEMOPAL_V2_UAT_KEYSTORE_PASSWORD`. Keep the same signing key for updates. Earlier debug-signed installations of `com.memopal.v2` cannot be upgraded in place.
 
 The workflow reads the HTTPS API URL from `MEMOPAL_V2_UAT_API_BASE_URL` in the `uat` GitHub environment and can reuse `MEMOPAL_MOBILE_API_BASE_URL` when both apps share UAT. `MEMOPAL_V2_UAT_MEDIA_BASE_URL` similarly overrides the shared media environment value. Native Google Sign-In needs the V2 Google web client ID and the preview certificate registered for `com.memopal.v2`.
 

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: mobile-v2-android-uat
@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -76,24 +78,54 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m"
           --max-workers=4 --console=plain
 
+      - name: Sign the APK with the V2 UAT certificate
+        working-directory: apps/mobile-v2/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          keystore="$RUNNER_TEMP/v2-uat.p12"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$RUNNER_TEMP/memopal-v2-uat.apk" app/build/outputs/apk/release/app-release.apk
+
       - name: Verify APK identity, signature, and bundle
         working-directory: apps/mobile-v2/android
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
+          apk="$RUNNER_TEMP/memopal-v2-uat.apk"
           tools="$ANDROID_HOME/build-tools/36.0.0"
           package_name=$("$tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
           test "$package_name" = com.memopal.v2
-          "$tools/apksigner" verify "$apk"
+          # Include the JAR signature in verification even though the app requires API 24.
+          "$tools/apksigner" verify --min-sdk-version 23 --verbose --print-certs "$apk" > "$RUNNER_TEMP/signatures.txt"
+          for scheme in v1 v2 v3; do
+            grep -E "^Verified using $scheme scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
+          done
+          grep -Fx "Signer #1 certificate SHA-256 digest: faec3a49626747148301236251086e639b7dd7e447e85cb7f532d86f64f60805" "$RUNNER_TEMP/signatures.txt"
           unzip -p "$apk" assets/index.android.bundle > /dev/null
           unzip -p "$apk" lib/arm64-v8a/libhermes.so > /dev/null
           unzip -p "$apk" lib/x86_64/libhermes.so > /dev/null
-          cp "$apk" "$RUNNER_TEMP/memopal-v2-android-uat.apk"
 
       - name: Upload UAT APK
         uses: actions/upload-artifact@v4
         with:
           name: memopal-v2-android-uat
-          path: ${{ runner.temp }}/memopal-v2-android-uat.apk
+          path: ${{ runner.temp }}/memopal-v2-uat.apk
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v2-uat-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: MemoPal V2 Android UAT build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: ${{ runner.temp }}/memopal-v2-uat.apk
