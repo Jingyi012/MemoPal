@@ -12,7 +12,7 @@ npm run check:mobile-v2
 
 For a local Android development build, run `npm run android --workspace=memopal-v2`. Local development uses `http://localhost:5080` by default. Set `EXPO_PUBLIC_API_BASE_URL` in this app's own `.env.development.local` for another environment. See `.env.example` for supported variables. Use a separate web origin from V1 to keep browser session storage separate.
 
-Native Google Sign-In requires OAuth configuration for the V2 bundle/package and signing credentials. V2 has no association with V1's EAS project. App Store and Play Store release configuration is pending.
+V2 uses the [memopal-v2 Expo project](https://expo.dev/accounts/jingyi012/projects/memopal-v2). The Android workflow runs EAS Build with the internal `preview` profile and the V2 UAT signing key. App Store and Play Store release configuration is pending.
 
 The [V2 CI workflow](../../.github/workflows/mobile-v2-ci.yml) checks this workspace and the packaged Journey content mapping, then exports the Web, Android, and iOS bundles. Signed artifacts use the separate V2 app credentials when configured.
 
@@ -22,7 +22,7 @@ Download `memopal-v2-uat.apk` from the latest **MemoPal V2 Android UAT** prerele
 
 The `uat` environment supplies `MEMOPAL_V2_UAT_KEYSTORE_BASE64` (base64 PKCS#12) and `MEMOPAL_V2_UAT_KEYSTORE_PASSWORD`. Keep the same signing key for updates. Earlier debug-signed installations of `com.memopal.v2` cannot be upgraded in place.
 
-The workflow reads the HTTPS API URL from `MEMOPAL_V2_UAT_API_BASE_URL` in the `uat` GitHub environment and can reuse `MEMOPAL_MOBILE_API_BASE_URL` when both apps share UAT. `MEMOPAL_V2_UAT_MEDIA_BASE_URL` similarly overrides the shared media environment value. Native Google Sign-In needs the V2 Google web client ID and the preview certificate registered for `com.memopal.v2`.
+The workflow reads the HTTPS API URL from `MEMOPAL_V2_UAT_API_BASE_URL` in the `uat` GitHub environment and can reuse `MEMOPAL_MOBILE_API_BASE_URL` when both apps share UAT. `MEMOPAL_V2_UAT_MEDIA_BASE_URL` similarly overrides the shared media environment value. The workflow passes the public Web client ID from `MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID` or the shared `MEMOPAL_GOOGLE_WEB_CLIENT_ID` to EAS. Register the Android OAuth client for `com.memopal.v2` and the UAT certificate SHA-1 in the same Google Cloud project as the Web client.
 
 ## iOS Simulator preview
 
