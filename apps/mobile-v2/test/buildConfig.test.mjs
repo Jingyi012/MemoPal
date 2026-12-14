@@ -80,6 +80,7 @@ test('V2 registers a Google iOS callback only for a complete configured client I
 });
 
 test('V2 speech recognition declares focused microphone and recognition permissions', () => {
+  assert.ok(configure({ config }).android.permissions.includes('android.permission.RECORD_AUDIO'));
   const plugin = configure({ config }).plugins.find(
     (value) => Array.isArray(value) && value[0] === 'expo-speech-recognition'
   );

@@ -7,8 +7,31 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import { File } from 'expo-file-system';
 import { Mic, Pause, Play, Square } from '@/core/icons/lucide';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { speechLanguage, speechErrorKey, spokenVerdict } from '../utils/spokenWord';
+
+async function requestMicrophone() {
+  if (Platform.OS !== 'android') return (await requestRecordingPermissionsAsync()).granted;
+  const mic = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
+  if (await PermissionsAndroid.check(mic)) return true;
+  return (await PermissionsAndroid.request(mic)) === PermissionsAndroid.RESULTS.GRANTED;
+}
+
+// Android may deliver the permission result before the activity resumes.
+async function waitForForeground() {
+  if (AppState.currentState === 'active') return true;
+  return new Promise<boolean>(resolve => {
+    const complete = (ready: boolean) => {
+      subscription.remove();
+      clearTimeout(timeout);
+      resolve(ready);
+    };
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') complete(true);
+    });
+    const timeout = setTimeout(() => complete(false), 2000);
+  });
+}
 
 function discardRecording(uri: string | null) {
   if (!uri) return;
@@ -41,6 +64,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   const [hasClip, setHasClip] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [showSettings, setShowSettings] = useState(false);
   const started = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const finishing = useRef(false);
@@ -90,6 +114,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     const elapsed = Date.now() - started.current;
     // Android can emit nomatch before error. Retry a failed local engine with the system default.
     if (offline.current && (elapsed < 900 || error === 'language-not-supported')) offline.current = false;
+    if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
     finish(t(speechErrorKey(error, elapsed)));
   };
   useSpeechRecognitionEvent('error', event => recognitionFailed(event.error));
@@ -131,6 +156,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     pending.current = true;
     setBusy(true);
     setNotice('');
+    setShowSettings(false);
     try {
       if (recording.current) {
         recording.current = false;
@@ -147,14 +173,30 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
         onListening(false);
         setNotice(t('guestSpeechPlaybackOnly'));
       } else {
-        if (ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
-          const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+        setNotice(t('guestSpeechPreparing'));
+        const granted = await requestMicrophone();
+        if (!active.current) return;
+        if (!granted) {
+          setShowSettings(true);
+          setNotice(t('guestMicrophoneOff'));
+          return;
+        }
+        if (Platform.OS === 'ios') {
+          const permission = await ExpoSpeechRecognitionModule.requestSpeechRecognizerPermissionsAsync();
           if (!active.current) return;
-          if (!permission.granted) { setNotice(t('guestMicrophoneOff')); return; }
+          if (!permission.granted) {
+            setShowSettings(true);
+            setNotice(t('guestSpeechPermissionOff'));
+            return;
+          }
+        }
+        const ready = await waitForForeground();
+        if (!active.current) return;
+        if (!ready) { setNotice(t('guestRecordingUnavailable')); return; }
+        if (ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
           const lang = speechLanguage(language);
           player.pause();
           onListening(true);
-          setNotice(t('guestSpeechPreparing'));
           if (offline.current === undefined && Platform.OS === 'android' && Number(Platform.Version) >= 33
               && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
             const installed = await Promise.race([
@@ -180,12 +222,6 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
             },
             iosTaskHint: 'confirmation',
           });
-          return;
-        }
-        const permission = await requestRecordingPermissionsAsync();
-        if (!active.current) return;
-        if (!permission.granted) {
-          setNotice(t('guestMicrophoneOff'));
           return;
         }
         player.pause();
@@ -232,6 +268,10 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
       }}>
       {playback.playing ? <Pause color={theme.violetDeep} size={appIconSizes.largePlus} /> : <Play color={theme.violetDeep} size={appIconSizes.largePlus} />}
       <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>{playback.playing ? t('guestPauseRecording') : t('guestPlayRecording')}</Text>
+    </Pressable> : null}
+    {showSettings && Platform.OS !== 'web' ? <Pressable accessibilityRole="button" style={styles.replay}
+      onPress={() => void Linking.openSettings().catch(() => setNotice(t('guestMicrophoneOff')))}>
+      <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestSpeechSettings')}</Text>
     </Pressable> : null}
     {notice ? <Text accessibilityRole="alert" style={styles.note}>{notice}</Text> : <Text style={styles.note}>
       {isRecording ? t('guestListeningHint') : t('guestSpeakHint')}
