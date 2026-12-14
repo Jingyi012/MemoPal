@@ -53,8 +53,11 @@ jobs:
           }
           JS
 
-      - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: 'false'
+          packages: 'platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006'
 
       - name: Install dependencies
         run: npm ci

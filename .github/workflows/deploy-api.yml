@@ -178,7 +178,8 @@ jobs:
           fi
 
           api_base="http://127.0.0.1:${API_HOST_PORT}"
-          if ! curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --retry-max-time 60 \
+          # Docker can reset connections while the API is still initializing.
+          if ! curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 --retry-max-time 60 --max-time 5 \
               "${api_base}/health" -o /dev/null; then
             echo "API health check failed after deployment."
             docker compose logs api --tail 200 || true
