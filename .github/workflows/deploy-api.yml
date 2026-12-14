@@ -194,7 +194,12 @@ jobs:
 
           if [ "${DEPLOY_ENV}" = "uat" ]; then
             starter_check_sql="SELECT
-              (SELECT COUNT(*) FROM \"EducationCourses\" WHERE \"Id\" LIKE 'system-v2-%' AND NOT \"IsDeleted\") >= 7
+              (SELECT COUNT(*) FROM \"EducationCourses\"
+                WHERE \"Id\" IN (
+                  'system-v2-cafe-english', 'system-v2-everyday-english',
+                  'system-v2-english-around-town', 'system-v2-english-in-context',
+                  'system-v2-chinese-essentials', 'system-v2-bahasa-basics'
+                ) AND NOT \"IsDeleted\") = 6
               AND EXISTS (
                 SELECT 1 FROM \"PalaceScenes\"
                 WHERE \"Id\" = 'palace-guest-living-room'
@@ -208,7 +213,7 @@ jobs:
             starter_content_ready="$(docker compose exec -T db psql -X -A -t -v ON_ERROR_STOP=1 \
               -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c "${starter_check_sql}")"
             if [ "${starter_content_ready}" != "t" ]; then
-              echo "UAT starter content check failed: expected seven V2 courses and the ten-locus guest Palace scene."
+              echo "UAT starter content check failed: expected all six V2 vocabulary courses and the ten-locus guest Palace scene."
               docker compose logs api --tail 200 || true
               exit 1
             fi
