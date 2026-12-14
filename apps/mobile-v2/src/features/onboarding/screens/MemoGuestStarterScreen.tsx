@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -30,10 +31,10 @@ const catalog = starterCurriculum as GuestStarterCatalog;
 export default function MemoGuestStarterScreen() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { replay } = useLocalSearchParams<{ replay?: string }>();
-  const client = useQueryClient();
+  const focused = useIsFocused();
   if (isLoading) return null;
-  const pending = client.getQueryData(GUEST_LESSON_SAVE_KEY);
-  return isAuthenticated && replay !== '1' && !pending ? <Redirect href="/" /> :
+
+  return isAuthenticated && replay !== '1' && focused ? <Redirect href="/" /> :
     <GuestStarterOnboarding signedIn={isAuthenticated} canSave={user?.accountMode !== 'RestrictedLearner'} />;
 }
 

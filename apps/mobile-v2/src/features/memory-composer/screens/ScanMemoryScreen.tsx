@@ -1,6 +1,6 @@
 import { CommonHeader } from '@/components/CommonHeader';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import { Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePreventRemove } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
@@ -27,7 +27,7 @@ export default function ScanMemoryScreen() {
   } = scan;
   const [sourceDraft, setSourceDraft] = useState<OcrDraft | null>(null);
   const consumedSourceId = useRef<string | undefined>(undefined);
-  const [exitRoute, setExitRoute] = useState<Href | null>(null);
+  const [exitRoute, setExitRoute] = useState<`/education/${'word-list-import' | 'create-course'}${'' | `?${string}`}` | null>(null);
   usePreventRemove(!exitRoute, () => handleBack());
   useEffect(() => {
     if (!exitRoute) return;
@@ -66,7 +66,7 @@ export default function ScanMemoryScreen() {
     const target = wordListDestination ? '/education/word-list-import' : '/education/create-course';
     const roomId = firstParam(params.roomId);
     const folderId = firstParam(params.memoryFolderId);
-    const route = `${target}?ocrDraftId=${encodeURIComponent(draftId)}${wordListDestination && params.auto === '0' ? '&auto=0' : ''}${wordListDestination && roomId ? `&roomId=${encodeURIComponent(roomId)}` : ''}${wordListDestination && folderId ? `&memoryFolderId=${encodeURIComponent(folderId)}` : ''}` as Href;
+    const route = `${target}?ocrDraftId=${encodeURIComponent(draftId)}${wordListDestination && params.auto === '0' ? '&auto=0' : ''}${wordListDestination && roomId ? `&roomId=${encodeURIComponent(roomId)}` : ''}${wordListDestination && folderId ? `&memoryFolderId=${encodeURIComponent(folderId)}` : ''}` as const;
     setExitRoute(route);
   };
 
@@ -82,14 +82,14 @@ export default function ScanMemoryScreen() {
       const search = new URLSearchParams();
       if (roomId) search.set('roomId', roomId);
       if (folderId) search.set('memoryFolderId', folderId);
-      setExitRoute((search.size ? `/education/word-list-import?${search}` : '/education/word-list-import') as Href);
+      setExitRoute(search.size ? `/education/word-list-import?${search}` : '/education/word-list-import');
       return;
     }
 
     const draftId = saveOcrDraft(sourceDraft?.items ?? [], {
       title: sourceDraft?.title, languageCode: sourceDraft?.languageCode, groupSize: sourceDraft?.groupSize, studyEditor: sourceDraft?.studyEditor,
     });
-    setExitRoute(`/education/create-course?ocrDraftId=${encodeURIComponent(draftId)}` as Href);
+    setExitRoute(`/education/create-course?ocrDraftId=${encodeURIComponent(draftId)}`);
   };
 
   return (

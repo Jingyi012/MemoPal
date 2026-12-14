@@ -106,6 +106,8 @@ export default function EducationPersonalCourseScreen() {
   const guidedProgress = progress.data;
   const assessmentIds = new Set(units.flatMap(item => item.assessmentId ? [item.assessmentId] : []));
   const currentLessons = guidedProgress?.lessons.filter(lesson => assessmentIds.has(lesson.assessmentId)) ?? [];
+  const scheduledWords = new Set(course.data?.memorySources?.flatMap(source =>
+    source.reviews.filter(review => review.dueAt).map(review => review.studyItemId))).size;
   const completedAssessments = currentLessons.filter(lesson => lesson.isComplete).length;
   const courseProgress = assessmentIds.size === units.length
     ? courseProgressPercent([...assessmentIds], guidedProgress?.lessons) : '—';
@@ -299,7 +301,9 @@ export default function EducationPersonalCourseScreen() {
         label={sync.cursor?.contentCurrent || lastActivity?.sectionId || currentLessons.some(lesson => lesson.isStarted) ? copy.personalCourseContinueLearning : copy.personalCourseStartLearning}
         onPress={() => { setReplaying(false); openStudy(continueIndex, true); }} /> : undefined}>
       <MemoCourseSummary title={course.data.title} coverImagePath={course.data.coverImagePath} eyebrow={copy.personalCourseHeroSubtitle}
-        description={courseProgress === '—' ? copy.personalCourseStudyIntro : copy.pathCount(completedAssessments, units.length)}
+        description={scheduledWords && !completedAssessments
+          ? (zh ? `已有 ${scheduledWords} 个词加入复习计划` : `${scheduledWords} ${scheduledWords === 1 ? 'word' : 'words'} scheduled for review`)
+          : courseProgress === '—' ? copy.personalCourseStudyIntro : copy.pathCount(completedAssessments, units.length)}
         stats={[{ value: groups.length, label: groups.length === 1 ? copy.courseUnitStat : copy.courseUnitsStat }, { value: cardCount, label: cardCount === 1 ? copy.courseStudyCardStat : copy.courseStudyCardsStat }, { value: courseProgress, label: copy.courseProgressStat }]} />
       {progress.isError || progress.isPaused ? <View style={s.card}><Text accessibilityRole="alert" style={s.small}>{copy.personalCourseProgressLoadError}</Text><LearningButton secondary label={copy.personalCourseRetryProgress} onPress={() => void progress.refetch()} /></View> : null}
       {reviewObjectiveId && launchIndex < 0 ? <Text accessibilityRole="alert" style={s.small}>{copy.publicCourseLessonUnavailable}</Text> : null}

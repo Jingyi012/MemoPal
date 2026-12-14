@@ -1,4 +1,3 @@
-import { LearningFeedback } from '@/features/education/components/LearningFeedback';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -7,9 +6,9 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder } from 'expo-audio';
 import { File } from 'expo-file-system';
 import { Mic, Pause, Play, Square } from '@/core/icons/lucide';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { matchesSpokenWord } from '../utils/spokenWord';
+import { speechLanguage, speechErrorKey, spokenVerdict } from '../utils/spokenWord';
 
 function discardRecording(uri: string | null) {
   if (!uri) return;
@@ -23,14 +22,11 @@ function discardRecording(uri: string | null) {
 
 const restorePlayback = () => setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
 
-function speechLanguage(language: string): string {
-  const value = language.toLocaleLowerCase();
-  if (value.startsWith('zh') || value.includes('chinese')) return 'zh-CN';
-  if (value.startsWith('ms') || value.includes('malay')) return 'ms-MY';
-  return 'en-US';
-}
-
-export function GuestSpeakingPractice({ word, language }: { word: string; language: string }) {
+export function GuestSpeakingPractice({ word, language, onResult, onListening }: {
+  word: string; language: string;
+  onResult: (correct: boolean, heard: string) => void;
+  onListening: (listening: boolean) => void;
+}) {
   const { theme, styles } = useStyles();
   const { t } = useTranslation('onboarding');
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -45,40 +41,60 @@ export function GuestSpeakingPractice({ word, language }: { word: string; langua
   const [hasClip, setHasClip] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [recognition, setRecognition] = useState<boolean>();
+  const started = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const finishing = useRef(false);
+  const offline = useRef<boolean | undefined>(undefined);
+  const finish = useCallback((message: string, abort = false) => {
+    if (!speechRecognitionActive.current) return;
+    speechRecognitionActive.current = false;
+    clearTimeout(timer.current);
+    if (abort) ExpoSpeechRecognitionModule.abort();
+    void restorePlayback();
+    if (!active.current) return;
+    setNotice(message);
+    setIsRecording(false);
+    setBusy(false);
+    onListening(false);
+  }, [onListening]);
+  const waitForResult = () => {
+    if (!speechRecognitionActive.current || finishing.current) return;
+    finishing.current = true;
+    setBusy(true);
+    setNotice(t('guestSpeechChecking'));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => finish(t('guestSpeechUnavailable'), true), 5000);
+  };
+  const stop = () => {
+    if (!speechRecognitionActive.current || finishing.current) return;
+    waitForResult();
+    ExpoSpeechRecognitionModule.stop();
+  };
 
   useSpeechRecognitionEvent('start', () => {
-    if (!active.current) return;
-    speechRecognitionActive.current = true;
+    if (!speechRecognitionActive.current || finishing.current) return;
+    setBusy(false);
     setIsRecording(true);
     setNotice(t('guestListening'));
   });
+  useSpeechRecognitionEvent('speechend', waitForResult);
   useSpeechRecognitionEvent('result', event => {
-    if (!active.current) return;
-    const heard = event.results[0]?.transcript.trim() ?? '';
-    if (!heard) {
-      setNotice(t('guestCouldNotHear'));
-      return;
-    }
-    const matches = matchesSpokenWord(heard, word);
-    setRecognition(matches);
-    setNotice(matches ? t('guestHeardWord', { word }) : t('guestHeardTryAgain', { heard }));
+    if (!speechRecognitionActive.current || !active.current) return;
+    const result = spokenVerdict(event, word);
+    if (!result) return;
+    finish('');
+    onResult(result.correct, result.heard);
   });
-  useSpeechRecognitionEvent('error', event => {
-    if (!active.current) return;
-    setRecognition(undefined);
-    setNotice(event.error === 'not-allowed'
-      ? t('guestMicrophoneOff')
-      : t('guestCouldNotHear'));
-  });
-  useSpeechRecognitionEvent('end', () => {
-    speechRecognitionActive.current = false;
-    void restorePlayback();
-    if (active.current) setIsRecording(false);
-  });
-  useSpeechRecognitionEvent('nomatch', () => {
-    if (active.current) setNotice(t('guestCouldNotHear'));
-  });
+  const recognitionFailed = (error: string) => {
+    if (!speechRecognitionActive.current) return;
+    const elapsed = Date.now() - started.current;
+    // Android can emit nomatch before error. Retry a failed local engine with the system default.
+    if (offline.current && (elapsed < 900 || error === 'language-not-supported')) offline.current = false;
+    finish(t(speechErrorKey(error, elapsed)));
+  };
+  useSpeechRecognitionEvent('error', event => recognitionFailed(event.error));
+  useSpeechRecognitionEvent('nomatch', () => recognitionFailed('no-speech'));
+  useSpeechRecognitionEvent('end', () => recognitionFailed('no-speech'));
 
   useEffect(() => {
     active.current = true;
@@ -89,33 +105,31 @@ export function GuestSpeakingPractice({ word, language }: { word: string; langua
     };
     const subscription = AppState.addEventListener('change', status => {
       if (status === 'active') return;
-      if (speechRecognitionActive.current) {
-        ExpoSpeechRecognitionModule.abort();
-        speechRecognitionActive.current = false;
-      }
+      finish('', true);
       stopAndDiscard();
+      onListening(false);
       setIsRecording(false);
     });
     return () => {
       active.current = false;
       subscription.remove();
+      clearTimeout(timer.current);
       if (speechRecognitionActive.current) ExpoSpeechRecognitionModule.abort();
       speechRecognitionActive.current = false;
       stopAndDiscard();
       discardRecording(currentClip.current);
       currentClip.current = null;
     };
-  }, [recorder]);
+  }, [recorder, onListening, finish]);
 
   async function toggleRecording() {
     if (pending.current) return;
     if (speechRecognitionActive.current) {
-      ExpoSpeechRecognitionModule.stop();
+      stop();
       return;
     }
     pending.current = true;
     setBusy(true);
-    setRecognition(undefined);
     setNotice('');
     try {
       if (recording.current) {
@@ -130,20 +144,40 @@ export function GuestSpeakingPractice({ word, language }: { word: string; langua
         discardRecording(currentClip.current);
         currentClip.current = uri;
         setHasClip(true);
+        onListening(false);
+        setNotice(t('guestSpeechPlaybackOnly'));
       } else {
         if (ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
           const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
           if (!active.current) return;
-          if (!permission.granted) {
-        setNotice(t('guestMicrophoneOff'));
+          if (!permission.granted) { setNotice(t('guestMicrophoneOff')); return; }
+          const lang = speechLanguage(language);
+          player.pause();
+          onListening(true);
+          setNotice(t('guestSpeechPreparing'));
+          if (offline.current === undefined && Platform.OS === 'android' && Number(Platform.Version) >= 33
+              && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
+            const installed = await Promise.race([
+              ExpoSpeechRecognitionModule.getSupportedLocales({}).then(value => value.installedLocales).catch(() => []),
+              new Promise<string[]>(resolve => setTimeout(() => resolve([]), 900)),
+            ]);
+            offline.current = installed.some(value => value.toLowerCase().replace('_', '-') === lang.toLowerCase());
+          }
+          if (!active.current || AppState.currentState !== 'active') {
+            if (active.current) { onListening(false); setNotice(''); }
             return;
           }
           speechRecognitionActive.current = true;
+          finishing.current = false;
+          started.current = Date.now();
+          timer.current = setTimeout(stop, 9000);
           ExpoSpeechRecognitionModule.start({
-            lang: speechLanguage(language),
-            interimResults: false,
-            continuous: false,
-            contextualStrings: [word],
+            lang, interimResults: false, continuous: false, maxAlternatives: 1,
+            requiresOnDeviceRecognition: offline.current === true,
+            androidIntentOptions: {
+              EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS: 1600,
+              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 1400,
+            },
             iosTaskHint: 'confirmation',
           });
           return;
@@ -163,6 +197,8 @@ export function GuestSpeakingPractice({ word, language }: { word: string; langua
           await restorePlayback();
           return;
         }
+        onListening(true);
+        setNotice(t('guestSpeechPlaybackOnly'));
         recorder.record();
         recording.current = true;
         setIsRecording(true);
@@ -173,12 +209,14 @@ export function GuestSpeakingPractice({ word, language }: { word: string; langua
       recording.current = false;
       if (active.current) {
         setIsRecording(false);
+        clearTimeout(timer.current);
+        onListening(false);
         setNotice(t('guestRecordingUnavailable'));
       }
       await restorePlayback();
     } finally {
       pending.current = false;
-      if (active.current) setBusy(false);
+      if (active.current && !speechRecognitionActive.current) setBusy(false);
     }
   }
   return <View style={styles.group}>
@@ -195,17 +233,13 @@ export function GuestSpeakingPractice({ word, language }: { word: string; langua
       {playback.playing ? <Pause color={theme.violetDeep} size={appIconSizes.largePlus} /> : <Play color={theme.violetDeep} size={appIconSizes.largePlus} />}
       <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>{playback.playing ? t('guestPauseRecording') : t('guestPlayRecording')}</Text>
     </Pressable> : null}
-    {recognition !== undefined && !isRecording ? <View style={styles.recognition}>
-      <LearningFeedback sequence={0} correct={recognition} title={t(recognition ? 'guestClearSpeech' : 'guestAlmost')}
-        explanation={recognition ? word : notice} />
-    </View> : notice ? <Text accessibilityRole="alert" style={styles.note}>{notice}</Text> : <Text style={styles.note}>
+    {notice ? <Text accessibilityRole="alert" style={styles.note}>{notice}</Text> : <Text style={styles.note}>
       {isRecording ? t('guestListeningHint') : t('guestSpeakHint')}
     </Text>}
   </View>;
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
-  recognition: { alignSelf: 'stretch' },
   group: { gap: appSpacing.sm, alignItems: 'center' },
   mic: { width: 70, height: 70, borderRadius: appRadii.pill, backgroundColor: theme.violetDeep, alignItems: 'center', justifyContent: 'center' },
   recording: { backgroundColor: theme.berryDeep },

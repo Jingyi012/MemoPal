@@ -223,7 +223,7 @@ test('guest listening, speaking, and spelling activity copy is translated in bot
     'guestNext', 'guestStepOf', 'guestPreviousWord', 'guestStartGame', 'guestNextWord', 'guestDiscoverWord',
     'guestListenFind', 'guestSayWord', 'guestBuildWord', 'guestMatchPicture', 'guestChooseMeaning', 'guestListen',
     'guestSpeak', 'guestWordPlay', 'guestTapToHear', 'guestTapLetters', 'guestRepeatAloud', 'guestPlayWord',
-    'guestAudioUnavailable', 'guestISaidIt', 'guestSkipSpeaking', 'guestCheckWord', 'guestTryAgain',
+    'guestAudioUnavailable', 'guestSpeechChecking', 'guestSpeechNetwork', 'guestSpeechUnavailable', 'guestLoginAndSave', 'guestSkipSpeaking', 'guestCheckWord', 'guestTryAgain',
     'guestSkipListening', 'guestRemoveTile', 'guestSkipWriting', 'guestStartSpeaking', 'guestStopRecording', 'guestPauseRecording',
     'guestPlayRecording', 'guestListening', 'guestCouldNotHear', 'guestHeardWord', 'guestHeardTryAgain',
     'guestMicrophoneOff', 'guestRecordingUnavailable', 'guestListeningHint', 'guestSpeakHint',

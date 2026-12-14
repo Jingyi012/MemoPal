@@ -118,7 +118,7 @@ function CourseDraftEditor() {
   }, [mutation.data, router, startAfterSave, editorSnapshot, user?.id]);
   const [pendingExit, setPendingExit] = useState<NavigationAction | null>(null);
   const [discardConfirmed, setDiscardConfirmed] = useState(false);
-  const [scanRoute, setScanRoute] = useState<Href | null>(null);
+  const [scanRoute, setScanRoute] = useState<`/scan-memory?destination=study&sourceDraftId=${string}` | null>(null);
   const hasUnsavedContent = !mutation.data && editorSnapshot !== savedSnapshot && !!(title.trim() || units.some(unit => unit.title.trim() || unit.words.length) || Object.values(inputs).some(value => value.trim()));
   usePreventRemove((hasUnsavedContent || mutation.isPending || generationRunning) && !discardConfirmed && !scanRoute,
     ({ data }) => { if (!mutation.isPending && !generationRunning) setPendingExit(data.action); });
@@ -224,7 +224,7 @@ function CourseDraftEditor() {
   const scan = (targetId: string) => {
     Keyboard.dismiss();
     const id = saveOcrDraft([], { title, languageCode: language, studyEditor: { units, targetUnitId: targetId, inputs, mode, contentType } });
-    setScanRoute(`/scan-memory?destination=study&sourceDraftId=${encodeURIComponent(id)}` as Href);
+    setScanRoute(`/scan-memory?destination=study&sourceDraftId=${encodeURIComponent(id)}`);
   };
   const detachGeneration = () => {
     setGeneratedOutput(null);

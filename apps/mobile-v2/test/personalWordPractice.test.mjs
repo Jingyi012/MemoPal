@@ -3,7 +3,7 @@ import { reviewLearningRoute } from '../src/features/practice-attempts/utils/rev
 import test from 'node:test';
 import { integratesAllPersonalQuestions, personalWordGameRevision, personalWordPractice, personalWordQuestionPrompt, supportsPersonalWordPractice } from '../src/features/education/utils/personalWordPractice.ts';
 import { normalizeWrittenWord } from '../src/features/onboarding/utils/writtenWord.ts';
-import { matchesSpokenWord } from '../src/features/onboarding/utils/spokenWord.ts';
+import { matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
 import { shuffleLetterTiles } from '../src/features/onboarding/utils/shuffleLetterTiles.ts';
 import { checkPersonalWordAnswer, parsePendingPersonalWordCheck } from '../src/features/education/utils/personalWordCheck.ts';
 import { nextPublicStudyStep, restorePublicGameStep, shouldShowPublicStudyPrelude } from '../src/features/education/utils/publicWordStudyFlow.ts';
@@ -303,4 +303,22 @@ test('an uploaded word picture enables the same activity before and after saving
   assert.equal(saved.words[0].image, preview.words[0].image);
   assert.equal(saved.activities.find(activity => activity.kind === 'picture').wordId, 'saved-a');
   assert.deepEqual(saved.activities.map(activity => activity.kind), preview.activities.map(activity => activity.kind));
+});
+
+test('speaking waits for a nonempty final transcript and checks the top result', () => {
+  const results = [{ transcript: 'star' }, { transcript: 'sun' }];
+  assert.equal(spokenVerdict({ isFinal: false, results }, 'star'), undefined);
+  assert.equal(spokenVerdict({ isFinal: true, results: [] }, 'star'), undefined);
+  assert.equal(spokenVerdict({ isFinal: true, results }, 'sun').correct, false);
+  assert.equal(spokenVerdict({ isFinal: true, results }, 'Star!').correct, true);
+  assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: '猫。' }] }, '猫').correct, true);
+  assert.deepEqual(['en', 'ms-MY', 'zh-Hans', 'zh-Hant'].map(speechLanguage), ['en-US', 'ms-MY', 'zh-CN', 'zh-TW']);
+});
+
+test('instant recognition failure and network errors are distinct from silence', () => {
+  assert.equal(speechErrorKey('no-speech', 100), 'guestSpeechUnavailable');
+  assert.equal(speechErrorKey('no-speech', 3200), 'guestCouldNotHear');
+  assert.equal(speechErrorKey('network', 5000), 'guestSpeechNetwork');
+  assert.equal(speechErrorKey('language-not-supported', 200), 'guestSpeechLanguage');
+  assert.equal(speechErrorKey('not-allowed', 200), 'guestMicrophoneOff');
 });

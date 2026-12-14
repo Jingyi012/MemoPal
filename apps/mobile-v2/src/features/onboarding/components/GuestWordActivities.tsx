@@ -124,6 +124,8 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
 }) {
   const { styles } = useStyles();
   const { t, language: interfaceLanguage } = useTranslation('onboarding');
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState('');
   const [selected, setSelected] = useState<string>();
   const [retries, setRetries] = useState(0);
   const [feedback, setFeedback] = useState<boolean>();
@@ -178,10 +180,11 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
     finally { checkingRef.current = false; setChecking(false); }
   };
   const retrySlots = spell && feedback === false ? spellingRetrySlots(built, letters, word.name) : undefined;
-  const successTitle = retries ? t('guestGotItNow') : t(listen ? 'guestGreatEar' : spell || write ? 'guestSpelledIt' : 'guestCorrect');
+  const successTitle = speak ? t('guestClearSpeech') : retries ? t('guestGotItNow') : t(listen ? 'guestGreatEar' : spell || write ? 'guestSpelledIt' : 'guestCorrect');
   const wordPair = [word.name, word.meaning !== word.name && word.meaning].filter(Boolean).join(' · ');
   const clue = write && feedback === false ? writingClue(typed, word.name) : undefined;
-  const hint = feedback ? wordPair
+  const hint = speak ? (feedback ? t('guestHeardWord', { word: heard }) : t('guestHeardTryAgain', { heard }))
+    : feedback ? wordPair
     : retries > 0 ? t('guestModelAnswer', { word: kind === 'meaning' ? word.meaning : word.name })
     : spell ? t('guestFixTiles') : clue ? (clue.letter
       ? t('guestWritingClue', { letter: clue.letter, position: clue.position })
@@ -221,7 +224,6 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
         setFeedback(undefined);
       }
     }} />{!feedback && skipWriting}</> : speak ? <>
-      <MemoButton label={t('guestISaidIt')} onPress={onNext} />
       <MemoButton secondary label={t('guestSkipSpeaking')} onPress={onNext} />
     </> : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
       onPress={() => { const answer = built.map(id => letters[id]).join(''); void submit(answer, answer.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase()); }} />
@@ -234,9 +236,10 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       <GuestWordArt word={word} language={language} size={134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && word.meaning !== word.name ? <Text style={styles.body}>{word.meaning}</Text> : null}
-      {speak || spell || write ? <LearningReadAloud text={word.name} language={language} prominent /> : null}
+      {listening ? <View style={styles.listenSpace} /> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} prominent /> : null}
     </View>}
-    {speak ? <GuestSpeakingPractice word={word.name} language={language} /> : null}
+    {speak && feedback === undefined ? <GuestSpeakingPractice word={word.name} language={language} onListening={setListening}
+      onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
     {spell ? <>
       <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} accessibilityRole="button"
         accessibilityLabel={tile < 0 ? String(slot + 1) : t('guestRemoveTile', { letter: letters[tile], slot: slot + 1 })}
@@ -273,6 +276,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   wave: { width: 4, borderRadius: appRadii.r4, backgroundColor: theme.violetDeep },
   orb: { flexDirection: 'row', gap: appSpacing.xs, width: 224, height: 124, borderRadius: appRadii.pill, backgroundColor: theme.mintTint, alignItems: 'center', justifyContent: 'center' },
   volume: { position: 'absolute', right: 5, bottom: 0, borderRadius: appRadii.r30, width: 43, height: 43, backgroundColor: theme.violetDeep, alignItems: 'center', justifyContent: 'center' },
+  listenSpace: { height: 48 },
   gameArt: { minHeight: 140, backgroundColor: theme.peachTint, borderRadius: appRadii.r25, alignItems: 'center', justifyContent: 'center', padding: appSpacing.md, gap: appSpacing.sm },
   letters: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: appSpacing.tight },
   letter: { minWidth: 44, minHeight: 46, padding: appSpacing.fine, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderRadius: appRadii.filterChip, borderWidth: 1, borderColor: theme.line },

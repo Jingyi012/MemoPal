@@ -7,7 +7,7 @@ import { displayStarterRoom, starterCue } from '@/features/palace-scenes/utils/r
 import { AppText as Text } from '@/components/ui/AppText';
 import { RoomPlacementRecap } from './RoomPlacementRecap';
 import { MemoButton, MemoStatus } from '@/components/ui/MemoPage';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import { appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

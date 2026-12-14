@@ -10,3 +10,32 @@ export function matchesSpokenWord(transcript: string, target: string): boolean {
   if (!expected.length || expected.length > heard.length) return false;
   return heard.some((_, start) => expected.every((token, offset) => heard[start + offset] === token));
 }
+
+export function speechLanguage(language: string): string {
+  const value = language.toLowerCase();
+  if (value.startsWith('zh') || value.includes('chinese')) return value.includes('hant') || value === 'zh-tw' ? 'zh-TW' : 'zh-CN';
+  if (value.startsWith('ms') || value.includes('malay')) return 'ms-MY';
+  return 'en-US';
+}
+
+// Partial hypotheses and empty results never count as a spoken answer.
+export function spokenVerdict(event: { isFinal: boolean; results: readonly { transcript: string }[] }, target: string) {
+  const heard = event.results[0]?.transcript.trim();
+  if (!event.isFinal || !heard) return undefined;
+  return { heard, correct: matchesSpokenWord(heard, target) };
+}
+
+export function speechErrorKey(error: string, elapsed: number) {
+  switch (error) {
+    case 'not-allowed':
+    case 'service-not-allowed': return 'guestMicrophoneOff';
+    case 'network': return 'guestSpeechNetwork';
+    case 'language-not-supported': return 'guestSpeechLanguage';
+    case 'audio-capture':
+    case 'busy':
+    case 'interrupted': return 'guestSpeechBusy';
+    case 'no-speech':
+    case 'speech-timeout': return elapsed < 900 ? 'guestSpeechUnavailable' : 'guestCouldNotHear';
+    default: return 'guestSpeechUnavailable';
+  }
+}
