@@ -32,7 +32,9 @@ export default function MemoProfileScreen() {
   const badgeCount = milestones.filter((milestone) => Boolean(milestone.achievedAt)).length;
 
   return <MemoPage title={t('overviewTitle')} eyebrow={t('overviewEyebrow')}
-    actions={<HeaderIconButton icon={Settings} accessibilityLabel={t('overviewSettings')} onPress={() => router.push('/profile-settings')} />}>
+    actions={<View style={{ flexDirection: 'row', gap: appSpacing.xs }}>
+      <HeaderIconButton icon={Bell} accessibilityLabel={t('remindersInbox')} onPress={() => router.push('/notifications')} />
+      <HeaderIconButton icon={Settings} accessibilityLabel={t('overviewSettings')} onPress={() => router.push('/profile-settings')} /></View>}>
     <QueryNotice sources={[account.query, level.query, badges]} loading={t('overviewLoading')} />
     {user ? <>
       <MemoHero colors={[theme.heroHalo, theme.sunTint]} style={styles.card}>

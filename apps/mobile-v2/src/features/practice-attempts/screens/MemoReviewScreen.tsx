@@ -9,14 +9,14 @@ import { useEducationPublicCourses } from '@/features/education/hooks/useEducati
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
 import { AppButton } from '@/components/ui/AppButton';
-import { MemoButton, MemoMenuRow, MemoPage, MemoStat, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import {appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { Redirect, useRouter } from 'expo-router';
-import { ArrowRight, BookOpen, RotateCw } from '@/core/icons/lucide';
+import { ArrowRight, BookOpen, Layers, RotateCw } from '@/core/icons/lucide';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReviewDashboard } from '../hooks/useReviewDashboard';
@@ -34,7 +34,6 @@ function ReviewDashboard() {
   const { t, language } = useTranslation('reviewDashboard');
   const router = useRouter();
   const { due, upcoming, summary } = useReviewDashboard();
-  const [showSchedule, setShowSchedule] = useState(false);
   const [memoryQueuesOpen, setMemoryQueuesOpen] = useState(false);
   const personal = usePersonalStudyCourses();
   const catalog = useEducationPublicCourses('');
@@ -54,7 +53,7 @@ function ReviewDashboard() {
   const planned = groupMemoryReviews([...(upcoming.data ?? [])].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)));
   const dueIds = new Set(rounds.map(item => item.review.memorySetId));
   const later = planned.filter(item => !dueIds.has(item.review.memorySetId));
-  const schedule = later.slice(first || !due.data ? 0 : 1);
+  const schedule = later.slice(first || !due.data ? 0 : 1, first ? 3 : 4);
   const next = planned[0]?.review;
   const formatTime = (value: string) => formatReviewTime(value, language === 'zh');
   const nextTime = next && formatTime(next.dueAt);
@@ -65,23 +64,23 @@ function ReviewDashboard() {
   const weakCount = summary?.weak.length;
 
   return <MemoPage title={t('title')} eyebrow={t('eyebrow')}>
-    <View style={styles.statRow}>
-      <MemoShortcut icon={BookOpen} title={t('vocabulary')} tone={theme.skyTint} onPress={() => router.push('/vocabulary')} />
-      <MemoShortcut icon={RotateCw} title={t('reviewByMemory')} tone={theme.mintTint} onPress={() => setMemoryQueuesOpen(true)} />
-    </View>
     {notice}
-    {ready && <MemoHero colors={[theme.sunTint, theme.sunLine]} style={styles.hero}>
+    {ready && <MemoHero colors={first ? [theme.sunTint, theme.sunLine] : [theme.mintTint, theme.skyTint]} style={styles.hero}>
       <View style={styles.heroCopy}>
         {first ? <>
-          <Text style={styles.number}>{due.data?.length}</Text>
-          <Text style={styles.heroLabel}>{due.data?.length === 1 ? t('dueOne') : t('dueMany')}</Text>
-          <Text style={styles.next}>{reviewTitle(first.review)}</Text>
-        </> : due.data && upcoming.data ? <>
-          <Text style={styles.heroLabel}>{next ? t('caughtUp') : t('firstLesson')}</Text>
-          {next && nextTime ? <Text style={styles.next}>{t('nextAt', { time: nextTime })}{'\n'}{reviewTitle(next)}</Text> : null}
-        </> : null}
+          <Text style={styles.kicker}>{due.data?.length} {due.data?.length === 1 ? t('dueOne') : t('dueMany')}</Text>
+          <Text style={styles.heroLabel}>{reviewTitle(first.review)}</Text>
+          <Text style={styles.next}>{t('dueCount', { count: first.itemCount })}</Text>
+        </> : next ? <>
+          <Text style={styles.kicker}>{t('caughtUp')}</Text>
+          <Text style={styles.heroLabel}>{reviewTitle(next)}</Text>
+          {nextTime && <Text style={styles.next}>{t('nextAt', { time: nextTime })}</Text>}
+        </> : <>
+          <Text style={styles.heroLabel}>{t('firstReviewTitle')}</Text>
+          <Text style={styles.next}>{t('firstLesson')}</Text>
+        </>}
       </View>
-      <Momo size={86} />
+      <Momo size={90} mood={first ? 'happy' : 'excited'} />
     </MemoHero>}
     {ready && reviewUnavailable && (first || next) ? <AppButton fullWidth disabled
       label={online ? (language === 'zh' ? '请先刷新复习计划' : 'Refresh your plan to start')
@@ -95,26 +94,19 @@ function ReviewDashboard() {
       />
     ) : next ? <AppButton fullWidth trailingIcon={ArrowRight} label={t('early')} onPress={() => start(next)} />
       : <AppButton fullWidth trailingIcon={ArrowRight} label={t('explore')} onPress={() => router.push('/discover')} />)}
-    {first || next ? <View style={styles.stats}>
-      <View style={styles.statRow}>
-        <MemoStat value={due.data?.length ?? '—'} label={t('dueToday')} tone={theme.sunTint} variant="progress" />
-        <MemoStat value={upcoming.data?.length ?? '—'} label={t('upcoming')} tone={theme.skyTint} variant="progress" />
-      </View>
-      <View style={styles.statRow}>
-        <MemoStat value={weakCount ?? '—'} label={t('needsPractice')} tone={theme.peachTint} variant="progress" />
-        <MemoStat value={summary?.recentlyRecalled ?? '—'} label={t('recentlyRecalled')} variant="progress" />
-      </View>
-    </View> : null}
-    {weakCount ? <MemoMenuRow icon={RotateCw} title={t('weakWords')} subtitle={weakCount === undefined ? undefined : t('weakCount', { count: weakCount })}
+    <View style={styles.statRow}>
+      <MemoShortcut icon={BookOpen} title={t('vocabulary')} tone={theme.skyTint} onPress={() => router.push('/vocabulary')} />
+      {(first || next) && <MemoShortcut icon={Layers} title={t('reviewByMemory')} tone={theme.mintTint} onPress={() => setMemoryQueuesOpen(true)} />}
+    </View>
+    {weakCount ? <MemoMenuRow icon={RotateCw} title={t('weakWords')} subtitle={t('weakCount', { count: weakCount })}
       tone={theme.peachTint} onPress={() => router.push('/weak-words')} /> : null}
     {schedule.length ? <View style={styles.memoryReviewItems}>
       <MemoSectionHeading title={t('upcoming')} />
-      {(showSchedule ? schedule : schedule.slice(0, 3)).map(({ review }) => (
+      {schedule.map(({ review }) => (
         <MemoMenuRow key={review.memorySetId} disabled={reviewUnavailable} icon={RotateCw} leading={cover(review)} title={reviewTitle(review)}
           subtitle={formatTime(review.dueAt)} onPress={() => start(review)} />
       ))}
-      {schedule.length > 3 ? <MemoButton secondary label={showSchedule ? t('collapseSchedule') : t('showSchedule')}
-        onPress={() => setShowSchedule(open => !open)} /> : null}
+
     </View> : null}
     <AppBottomSheet scrollable visible={memoryQueuesOpen} onClose={() => setMemoryQueuesOpen(false)}>
       <View style={styles.memoryReviewItems}>
@@ -138,11 +130,10 @@ function ReviewDashboard() {
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   hero: { minHeight: 150, padding: appSpacing.lgPlus, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', gap: appSpacing.compact },
-  heroCopy: { flexShrink: 1 },
-  number: { ...appTextStyles.reviewNumber, color: theme.ink },
+  heroCopy: { flex: 1 },
+  kicker: { ...appTextStyles.eyebrow, color: theme.violetDeep, marginBottom: appSpacing.sm },
   next: { ...appTextStyles.figmaBody, color: theme.inkSoft, marginTop: appSpacing.sm },
   heroLabel: { ...appTextStyles.sectionTitle, color: theme.ink },
-  stats: { gap: appSpacing.md, marginTop: appSpacing.xs },
   statRow: { flexDirection: 'row', gap: appSpacing.md },
   memoryReviewItems: { gap: appSpacing.md },
 }));

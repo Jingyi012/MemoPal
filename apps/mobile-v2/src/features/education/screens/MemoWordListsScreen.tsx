@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { CourseCover } from '../components/CourseCover';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -16,7 +17,7 @@ import type { PersonalStudySummary } from '../api/personalStudy.api';
 
 export default function MemoWordListsScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   if (user.accountMode === 'RestrictedLearner') {
     return <Redirect href="/education/assignments" />;

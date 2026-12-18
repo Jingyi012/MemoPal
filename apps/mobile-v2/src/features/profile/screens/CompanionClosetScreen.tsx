@@ -1,3 +1,4 @@
+import { AppButton } from '@/components/ui/AppButton';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -5,14 +6,14 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppearanceItemPreview, MemoryAvatar } from '@/components/MemoryAvatar';
 import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { CommonHeader } from '@/components/CommonHeader';
-import { Camera, Check, Crown, Image as ImageIcon, Layers, LockKeyhole, Sparkles, Star, X } from '@/core/icons';
+import { Camera, Check, Image as ImageIcon, Layers, LockKeyhole, Sparkles, Star, X } from '@/core/icons';
 import type { LucideIcon } from '@/core/icons';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { getEquippedAvatar, useAvatars } from '@/features/avatars/hooks/useAvatars';
 import type { AvatarDefinition } from '@/features/avatars/types/avatar';
 import { getEquippedAppearance, useAppearance } from '@/features/appearance/hooks/useAppearance';
 import { useSaveAvatarAppearance } from '@/features/appearance/hooks/useSaveAvatarAppearance';
-import type { AppearanceDefinition, AppearanceItemType, EquippedAppearance } from '@/features/appearance/types/appearance';
+import type { AppearanceDefinition, EquippedAppearance } from '@/features/appearance/types/appearance';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { pickAvatarPhoto, uploadAvatarPhoto } from '@/features/profile/services/avatar.service';
 import { useLevelByXp } from '@/features/gamification/shared/hooks/useLevelConfigs';
@@ -22,11 +23,11 @@ import type { ImagePickerAsset } from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 
-type WardrobeTab = 'companion' | AppearanceItemType | 'photo';
+type WardrobeTab = 'companion' | 'frame' | 'decoration' | 'photo';
 
 interface AppearanceDraft {
   source: 'companion' | 'photo';
@@ -34,7 +35,6 @@ interface AppearanceDraft {
   photo: ImagePickerAsset | null;
   frameId: string | null;
   decorationId: string | null;
-  outfitId: string | null;
 }
 
 export default function CompanionClosetScreen() {
@@ -68,9 +68,8 @@ export default function CompanionClosetScreen() {
       photo: null,
       frameId: equippedAppearance.frame?.id ?? null,
       decorationId: equippedAppearance.decoration?.id ?? null,
-      outfitId: equippedAppearance.outfit?.id ?? null,
     }),
-    [avatars, currentSource, user?.selectedAvatarId, equippedAppearance.decoration?.id, equippedAppearance.frame?.id, equippedAppearance.outfit?.id],
+    [avatars, currentSource, user?.selectedAvatarId, equippedAppearance.decoration?.id, equippedAppearance.frame?.id],
   );
   const [tab, setTab] = useState<WardrobeTab>('companion');
   const [draft, setDraft] = useState<AppearanceDraft>(initialDraft);
@@ -99,16 +98,14 @@ export default function CompanionClosetScreen() {
   const previewAppearance = useMemo<EquippedAppearance>(() => ({
     frame: appearanceItems.find((item) => item.id === draft.frameId),
     decoration: appearanceItems.find((item) => item.id === draft.decorationId),
-    outfit: appearanceItems.find((item) => item.id === draft.outfitId),
-  }), [appearanceItems, draft.decorationId, draft.frameId, draft.outfitId]);
+  }), [appearanceItems, draft.decorationId, draft.frameId]);
   const isDirty = !sameDraft(draft, initialDraft);
-  const appearanceTab = tab === 'frame' || tab === 'decoration' || tab === 'outfit' ? tab : null;
+  const appearanceTab = tab === 'frame' || tab === 'decoration' ? tab : null;
   const visibleItems = appearanceTab ? appearanceItems.filter((item) => item.itemType === appearanceTab && item.isActive) : [];
   const tabs: readonly [WardrobeTab, string, LucideIcon][] = [
     ['companion', t('companionTab'), Sparkles],
     ['frame', t('frameTab'), Layers],
     ['decoration', t('decorationTab'), Sparkles],
-    ['outfit', t('outfitTab'), Crown],
     ['photo', t('photoTab'), ImageIcon],
   ];
 
@@ -124,7 +121,7 @@ export default function CompanionClosetScreen() {
   };
 
   const save = async () => {
-    if (saving || !isDirty) return;
+    if (!online || saving || !isDirty) return;
     setSaving(true);
     try {
       let avatarUrl = user?.avatarUrl ?? null;
@@ -137,7 +134,7 @@ export default function CompanionClosetScreen() {
         avatarUrl: draft.source === 'photo' ? avatarUrl : null,
         frameId: draft.frameId,
         decorationId: draft.decorationId,
-        outfitId: draft.outfitId,
+        outfitId: user?.selectedAvatarOutfitId ?? null,
       });
       Toast.show({ type: 'success', text1: t('appearanceUpdated') });
       router.back();
@@ -149,11 +146,11 @@ export default function CompanionClosetScreen() {
   };
 
   const missing = [account, portraits, catalog].filter(source => source.data === undefined);
-  if (missing.length) return <View style={styles.page}><CommonHeader title={t('customizeAppearance')} backAction={() => router.back()} /><QueryNotice sources={missing} /></View>;
+  if (missing.length) return <View style={styles.page}><CommonHeader variant="hero" showAiCredits={false} title={t('customizeAppearance')} backAction={() => router.back()} /><QueryNotice inset sources={missing} /></View>;
 
   return (
     <View style={styles.page}>
-      <CommonHeader
+      <CommonHeader variant="hero"
         title={t('customizeAppearance')}
         backAction={() => router.back()}
         showAiCredits={false}
@@ -173,7 +170,7 @@ export default function CompanionClosetScreen() {
           <Text style={styles.heroName}>{draft.source === 'photo' ? t('photoTab') : previewAvatar ? getName(previewAvatar, language) : t('companionTab')}</Text>
         </View>
 
-        <ScrollView horizontal contentContainerStyle={styles.tabs} showsHorizontalScrollIndicator={false}>
+        <View style={styles.tabs}>
           {tabs.map(([value, label, Icon]) => (
             <AnimatedPressable
               accessibilityRole="tab"
@@ -186,13 +183,13 @@ export default function CompanionClosetScreen() {
               <Text style={[styles.tabText, tab === value && styles.tabTextActive]}>{label}</Text>
             </AnimatedPressable>
           ))}
-        </ScrollView>
+        </View>
 
         <View style={styles.catalogHeader}>
           <View>
-            <Text style={styles.catalogTitle}>{tab === 'photo' ? t('photoTab') : tab === 'companion' ? t('companionTab') : tab === 'frame' ? t('frameTab') : tab === 'decoration' ? t('decorationTab') : t('outfitTab')}</Text>
+            <Text style={styles.catalogTitle}>{tabs.find(([key]) => key === tab)?.[1]}</Text>
           </View>
-          {appearanceTab ? <Text style={styles.catalogCount}>{visibleItems.length} {t('appearanceItems')}</Text> : null}
+          {appearanceTab ? <Text style={styles.catalogCount}>{visibleItems.length} {t(visibleItems.length === 1 ? 'appearanceItem' : 'appearanceItems')}</Text> : null}
         </View>
 
         {tab === 'photo' ? (
@@ -222,9 +219,9 @@ export default function CompanionClosetScreen() {
             <NoneCard selected={selectedAppearanceId(draft, appearanceTab ?? 'frame') === null} label={t('appearanceNone')} equippedLabel={t('avatarSelected')} onPress={() => updateDraft({ [`${appearanceTab ?? 'frame'}Id`]: null } as Partial<AppearanceDraft>)} />
             {visibleItems.map((item) => {
               const unlocked = item.requiredLevel <= level;
-              const selected = selectedAppearanceId(draft, item.itemType) === item.id;
+              const selected = selectedAppearanceId(draft, appearanceTab ?? 'frame') === item.id;
               const itemAppearance = { ...previewAppearance, [item.itemType]: item } as EquippedAppearance;
-              return <WardrobeCard key={item.id} item={item} avatar={previewAvatar} appearance={itemAppearance} language={language} unlocked={unlocked} selected={selected} level={level} labels={{ locked: t('avatarLocked'), selected: t('avatarSelected') }} onPress={() => updateDraft(item.itemType === 'frame' ? { frameId: item.id } : item.itemType === 'decoration' ? { decorationId: item.id } : { outfitId: item.id })} />;
+              return <WardrobeCard key={item.id} item={item} avatar={previewAvatar} appearance={itemAppearance} language={language} unlocked={unlocked} selected={selected} level={level} labels={{ locked: t('avatarLocked'), selected: t('avatarSelected') }} onPress={() => updateDraft(item.itemType === 'frame' ? { frameId: item.id } : { decorationId: item.id })} />;
             })}
           </View>
         )}
@@ -232,11 +229,9 @@ export default function CompanionClosetScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <AnimatedPressable accessibilityRole="button" accessibilityLabel={saving ? t('saving') : t('saveAppearance')}
-          accessibilityState={{ disabled: !online || !isDirty || saving }} disabled={!online || !isDirty || saving} onPress={() => { void save(); }} style={[styles.saveButton, (!online || !isDirty || saving) && styles.disabledButton]}>
-          {saving ? <ActivityIndicator color={theme.onAccent} size="small" /> : <Check color={theme.onAccent} size={appIconSizes.large} strokeWidth={3} />}
-          <Text style={styles.saveButtonText}>{saving ? t('saving') : t('saveAppearance')}</Text>
-        </AnimatedPressable>
+        <AppButton fullWidth size="large" icon={Check} loading={saving}
+          label={saving ? t('saving') : t('saveAppearance')}
+          disabled={!online || !isDirty || saving} onPress={() => void save()} />
       </View>
     </View>
   );
@@ -304,7 +299,7 @@ function NoneCard({ selected, label, equippedLabel, onPress }: { selected: boole
     <AnimatedPressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} containerStyle={styles.cardContainer} onPress={onPress} style={[styles.wardrobeCard, styles.noneCard, selected && styles.wardrobeCardSelected]}>
       <View style={styles.noneVisual}><X color={theme.inkSoft} size={appIconSizes.hero} /></View>
       <Text numberOfLines={1} style={styles.cardTitle}>{label}</Text>
-      <Text style={[styles.cardMeta, selected && styles.cardMetaUnlocked]}>{selected ? equippedLabel : label}</Text>
+      <Text style={[styles.cardMeta, selected && styles.cardMetaUnlocked]}>{selected ? equippedLabel : null}</Text>
       {selected ? <View style={styles.selectedMark}><Check color={theme.onAccent} size={appIconSizes.small} strokeWidth={3} /></View> : null}
     </AnimatedPressable>
   );
@@ -314,14 +309,12 @@ function getName(item: AvatarDefinition | AppearanceDefinition, language: string
   return language === 'zh' ? item.titleZh : item.titleEn;
 }
 
-function selectedAppearanceId(draft: AppearanceDraft, type: AppearanceItemType) {
-  if (type === 'frame') return draft.frameId;
-  if (type === 'decoration') return draft.decorationId;
-  return draft.outfitId;
+function selectedAppearanceId(draft: AppearanceDraft, type: 'frame' | 'decoration') {
+  return type === 'frame' ? draft.frameId : draft.decorationId;
 }
 
 function sameDraft(left: AppearanceDraft, right: AppearanceDraft) {
-  return left.source === right.source && left.avatarId === right.avatarId && left.photo?.uri === right.photo?.uri && left.frameId === right.frameId && left.decorationId === right.decorationId && left.outfitId === right.outfitId;
+  return left.source === right.source && left.avatarId === right.avatarId && left.photo?.uri === right.photo?.uri && left.frameId === right.frameId && left.decorationId === right.decorationId;
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
@@ -340,10 +333,10 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   liveBadgeText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   heroAvatar: { marginTop: appSpacing.microPlus, zIndex: 3 },
   heroName: { color: theme.onAccent, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginTop: appSpacing.micro, zIndex: 5 },
-  tabs: { gap: appSpacing.sm, paddingVertical: appSpacing.lgMedium, paddingRight: appSpacing.xs },
-  tab: { minWidth: 88, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: appSpacing.fine, borderRadius: appRadii.control, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, paddingHorizontal: appSpacing.mdTight },
+  tabs: { flexDirection: 'row', gap: appSpacing.fine, paddingVertical: appSpacing.lgMedium, paddingRight: appSpacing.xs },
+  tab: { flex: 1, minHeight: 64, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: appSpacing.fine, borderRadius: appRadii.control, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, padding: appSpacing.fine },
   tabActive: { borderColor: theme.violetDeep, backgroundColor: theme.violetDeep },
-  tabText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.tabLabel.fontSize },
+  tabText: { textAlign: 'center', color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.tabLabel.fontSize },
   tabTextActive: { color: theme.onAccent },
   catalogHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: appSpacing.md, marginBottom: appSpacing.compact },
   catalogTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaBody.fontSize },
@@ -372,7 +365,4 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   primaryAction: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: appSpacing.tight, borderRadius: appRadii.control, backgroundColor: theme.violetDeep, paddingHorizontal: appSpacing.mdPlus, marginTop: appSpacing.md },
   primaryActionText: { color: theme.onAccent, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   footer: { borderTopWidth: 1.5, borderTopColor: theme.line, backgroundColor: theme.canvas, paddingHorizontal: appSpacing.lg, paddingTop: appSpacing.compact },
-  saveButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: appSpacing.smTight, borderRadius: appRadii.control, backgroundColor: theme.violetDeep },
-  saveButtonText: { color: theme.onAccent, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.small.fontSize },
-  disabledButton: { opacity: 0.45 },
 }));

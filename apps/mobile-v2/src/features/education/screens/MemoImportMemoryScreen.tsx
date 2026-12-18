@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as Input } from '@/components/ui/AppTextInput';
@@ -17,7 +18,7 @@ import { repairMemoryRequest } from '../utils/repairMemoryRequest';
 
 export default function MemoImportMemoryScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   if (user.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
   return <ImportMemory userId={user.id} />;
@@ -73,7 +74,9 @@ function ImportMemory({ userId }: { userId: string }) {
     if (batchLanguage) { setBatchLanguage(false); return; }
     if (router.canGoBack()) router.back(); else router.replace('/education/word-lists');
   };
-  return <MemoPage title={zh ? '导入原有记忆' : 'Import existing memories'} eyebrow={zh ? '我的词表' : 'MY WORD LISTS'} onBack={back}>
+  return <MemoPage title={zh ? '导入原有记忆' : 'Import existing memories'} eyebrow={zh ? '我的词表' : 'MY WORD LISTS'} onBack={back}
+    paging={!memorySetId && connected && memories.hasNextPage && !memories.isFetching && !memories.isError
+      ? { cursor: memories.data?.pages.length ?? 0, next: () => void memories.fetchNextPage() } : undefined}>
     {memorySetId && !selected ? <QueryNotice sources={[requestedMemory]} /> : selected ? <>
       <Text accessibilityRole="header" style={styles.heading}>{selected.title}</Text>
       {needsRepair ? <>
@@ -122,7 +125,7 @@ function ImportMemory({ userId }: { userId: string }) {
               <Text style={styles.body}>{zh ? `${memory.items.length} 条内容` : `${memory.items.length} items`}</Text></View>
           </Pressable>;
         })}</View>}
-      {memories.hasNextPage ? <MemoButton secondary disabled={memories.isFetchingNextPage} label={zh ? '加载更多' : 'Load more'} onPress={() => void memories.fetchNextPage()} /> : null}
+      {memories.isFetchingNextPage && <MemoStatus loading message={zh ? '正在加载…' : 'Loading…'} />}
       {memories.isSuccess && !memories.hasNextPage && !memories.data.pages.some(page => page.items.some(memory => !memory.courseLink)) ?
         <MemoStatus message={zh ? '没有需要导入的记忆。' : 'No memories are waiting to be imported.'} /> : null}
       {selectedIds.length ? <MemoButton label={zh ? `为 ${selectedIds.length} 条记忆选择语言` : `Choose language for ${selectedIds.length}`} onPress={() => setBatchLanguage(true)} /> : null}

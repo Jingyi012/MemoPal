@@ -1,3 +1,4 @@
+import { useActiveDraft } from '../hooks/useActiveDraft';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { MemoTabs } from '@/components/ui/MemoTabs';
 import { MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -6,9 +7,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { EducationGuardianRequests } from '../components/EducationGuardianRequests';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
-import AnimatedPressable from '@/components/AnimatedPressable';
-import { LinearGradient } from 'expo-linear-gradient';
-import { LearningButton } from '../components/LearningUi';
+import { MemoCourseSummary } from '../components/MemoCourseSummary';
+import { AppButton } from '@/components/ui/AppButton';
 import { getPendingEducationInvitations } from '../utils/classroomInvitations';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -32,7 +32,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Switch, View } from 'react-native';
 
 export default function EducationAssignmentsScreen() {
   const { assignmentId, attemptId, practiceType, connections } = useLocalSearchParams<{ assignmentId?: string; attemptId?: string; practiceType?: string; connections?: string }>();
@@ -41,7 +41,7 @@ export default function EducationAssignmentsScreen() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const copy = useEducationCopy();
-  const { styles, theme } = useStyles();
+  const { styles } = useStyles();
   const connected = useOnline();
   const assignmentsQuery = useMyEducationAssignments();
   const classroomInvitations = useEducationClassroomInvitations();
@@ -65,6 +65,12 @@ export default function EducationAssignmentsScreen() {
   const pendingInvitations = getPendingEducationInvitations(classroomInvitations.memberships.data ?? []).length + (guardians.guardianLinks.data ?? []).filter(link => link.status !== 'revoked' && (!link.studentConfirmed || !link.adminVerified)).length;
   const detailAssignmentId = assignmentId ?? attemptQuery.data?.assignmentId;
   const assignment = assignments.find((item) => item.id === detailAssignmentId);
+  const activeDraft = useActiveDraft(
+    JSON.stringify([user?.id, detailAssignmentId, attemptId]),
+    !!assignment && assignmentsQuery.isSuccess && attemptQuery.isSuccess && attemptQuery.isFetchedAfterMount,
+    assignmentsQuery.error, attemptQuery.error,
+  );
+  const keepPlayer = activeDraft && !!assignment && !!attemptQuery.data;
   const handleSketchWorkChange = useCallback((hasWork: boolean, processing: boolean) => {
     setHasUnsavedSketch(hasWork);
     setIsSketchProcessing(processing);
@@ -107,7 +113,7 @@ export default function EducationAssignmentsScreen() {
   }, [queryClient, user?.id]);
 
   const handleStart = async (selectedAssignment: MyEducationAssignment) => {
-    if (!user?.id || getEducationAssignmentStatus(selectedAssignment) !== 'open') return;
+    if (!connected || !user?.id || getEducationAssignmentStatus(selectedAssignment) !== 'open') return;
     setStartError(false);
     try {
       const attempt = await startAttempt.mutateAsync(selectedAssignment.id);
@@ -124,11 +130,6 @@ export default function EducationAssignmentsScreen() {
     pathname: '/education/assignments',
     params: { assignmentId: selectedAssignment.id },
   } as Href);
-
-  const retryRestore = () => {
-    if (attemptId) void attemptQuery.refetch();
-    else void assignmentsQuery.refetch();
-  };
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -171,28 +172,18 @@ export default function EducationAssignmentsScreen() {
             />}
           </>
         ) : null : checkingSavedAttempt ? (
-          <View style={styles.state}>
-            <ActivityIndicator color={theme.violetDeep} />
-            <Text style={styles.body}>{copy.loading}</Text>
-          </View>
-        ) : assignmentsQuery.isLoading ? (
-          <View style={styles.state}>
-            <ActivityIndicator color={theme.violetDeep} />
-            <Text style={styles.body}>{copy.loading}</Text>
-          </View>
-        ) : assignmentsQuery.isError ? (
-          renderNotice({ title: copy.loadErrorTitle, body: copy.loadErrorBody, action: copy.retry, onAction: retryRestore })
+          <MemoStatus loading message={copy.loading} />
+        ) : (!connected && !attemptQuery.data) || (!assignmentsQuery.isSuccess && !keepPlayer) ? (
+          <QueryNotice requireFresh sources={[assignmentsQuery]} error={copy.loadErrorBody} />
         ) : !assignment ? (
-          renderNotice({ title: copy.notFoundTitle, body: copy.notFoundBody })
-        ) : attemptId && attemptQuery.isLoading ? (
-          <View style={styles.state}>
-            <ActivityIndicator color={theme.violetDeep} />
-            <Text style={styles.body}>{copy.loading}</Text>
-          </View>
-        ) : attemptId && attemptQuery.isError ? (
-          renderNotice({ title: copy.attemptLoadError, body: copy.loadErrorBody, action: copy.attemptLoadRetry, onAction: retryRestore })
+          <MemoStatus message={copy.notFoundBody} />
+        ) : attemptId && !attemptQuery.isSuccess && !keepPlayer ? (
+          <QueryNotice requireFresh sources={[attemptQuery]} error={copy.attemptLoadError} />
         ) : attemptId && attemptQuery.data ? (
-          <EducationAssignmentPlayer attempt={attemptQuery.data} classroomAssignment={assignment.scope === 'classroom'} initialPracticeType={practiceType} onAttemptUpdated={updateAttempt} onSketchWorkChange={handleSketchWorkChange} />
+          <>
+            <QueryNotice sources={[assignmentsQuery, attemptQuery]} />
+            <EducationAssignmentPlayer key={attemptId} timed={assignment.timeLimitMinutes != null} attempt={attemptQuery.data} classroomAssignment={assignment.scope === 'classroom'} initialPracticeType={practiceType} onAttemptUpdated={updateAttempt} onSketchWorkChange={handleSketchWorkChange} />
+          </>
         ) : (
           renderAssignmentStartCard({
             assignment,
@@ -205,12 +196,11 @@ export default function EducationAssignmentsScreen() {
           })
         )}
         {!detailAssignmentId && connected && tab === 'classes' ? <View style={{ gap: appSpacing.comfortable }}>
-        <EducationClassroomLearningList
-          memberships={classroomInvitations.memberships.data ?? []}
-          isLoading={classroomInvitations.memberships.isLoading}
-          isError={classroomInvitations.memberships.isError}
+        <QueryNotice sources={[classroomInvitations.memberships]} error={copy.classroomLearningLoadError} />
+        {classroomInvitations.memberships.isSuccess && <EducationClassroomLearningList
+          memberships={classroomInvitations.memberships.data}
           onRetry={() => { void classroomInvitations.memberships.refetch(); }}
-        />
+        />}
         </View> : null}
       </MemoPage>
       <ConfirmModal visible={discardSketchVisible}
@@ -228,20 +218,6 @@ export default function EducationAssignmentsScreen() {
         }} />
     </KeyboardAvoidingView>
   );
-
-  function renderNotice({ title, body, action, onAction }: { title: string; body: string; action?: string; onAction?: () => void }) {
-    return (
-      <View style={styles.notice}>
-        <Text accessibilityRole="header" style={styles.noticeTitle}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
-        {action && onAction ? (
-          <AnimatedPressable accessibilityRole="button" onPress={onAction} style={styles.action}>
-            <Text style={styles.actionText}>{action}</Text>
-          </AnimatedPressable>
-        ) : null}
-      </View>
-    );
-  }
 
   function renderAssignmentStartCard({
     assignment: selectedAssignment,
@@ -265,17 +241,16 @@ export default function EducationAssignmentsScreen() {
     const formatDate = (date: string) => new Intl.DateTimeFormat(locale, dateOptions).format(new Date(date));
     const availability = getEducationAssignmentStatus(selectedAssignment);
     return (
-      <View style={styles.detailCard}>
-        <LinearGradient colors={theme.hero as [string, string]} start={[0, 0]} end={[1, 1]} style={{ padding: appSpacing.xl, borderRadius: appRadii.card, gap: appSpacing.md, marginBottom: appSpacing.sm }}>
-          <Text style={[styles.body, { color: theme.heroInk }]}>{selectedAssignment.courseTitle ?? copy.title}</Text>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.heroInk }]}>{selectedAssignment.title}</Text>
-          <Text style={[styles.status, styles[availability]]}>{statusLabel}</Text>
-        </LinearGradient>
+      <>
+        <MemoCourseSummary title={selectedAssignment.title} eyebrow={selectedAssignment.courseTitle ?? copy.title} />
+        <View style={styles.detailCard}>
+        <Text style={[styles.status, styles[availability]]}>{statusLabel}</Text>
         <Text style={styles.body}>{copy.opensAt}: {formatDate(selectedAssignment.opensAt)}</Text>
         <Text style={styles.body}>{copy.dueAt}: {formatDate(selectedAssignment.dueAt)}</Text>
         <Text style={styles.body}>
           {selectedAssignment.timeLimitMinutes == null ? copy.noTimeLimit : copy.timeLimit(selectedAssignment.timeLimitMinutes)}
         </Text>
+        </View>
         {selectedAssignment.scope === 'classroom' && selectedAssignment.studentLeaderboardEnabled && !selectedAssignment.resultsPublishedAt ? (
           <View style={styles.preference}>
             <View style={styles.preferenceCopy}>
@@ -285,7 +260,7 @@ export default function EducationAssignmentsScreen() {
             <Switch
               accessibilityLabel={copy.includeInClassLeaderboard}
               value={selectedAssignment.includeInStudentLeaderboard}
-              disabled={leaderboardPreference.isPending}
+              disabled={!connected || leaderboardPreference.isPending}
               onValueChange={(include) => leaderboardPreference.mutate({ id: selectedAssignment.id, include })}
             />
           </View>
@@ -295,33 +270,27 @@ export default function EducationAssignmentsScreen() {
           key={`${user?.id}:${selectedAssignment.id}`} assignmentId={selectedAssignment.id}
           disabled={isStarting || checkingSavedAttempt} /> : null}
         {isOpen ? (
-          <LearningButton label={startLabel} disabled={isStarting} loading={isStarting} onPress={onStart} />
+          <AppButton fullWidth size="large" label={startLabel} disabled={!connected || isStarting} loading={isStarting} onPress={onStart} />
         ) : (
           <Text style={styles.body}>{copy.notOpen}</Text>
         )}
         {hasStartError ? <Text accessibilityRole="alert" style={styles.error}>{copy.startError}</Text> : null}
-      </View>
+      </>
     );
   }
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { backgroundColor: theme.canvas, flex: 1 },
-  detailCard: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 6, gap: appSpacing.comfortable, padding: appSpacing.lg },
+  detailCard: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 1, gap: appSpacing.comfortable, padding: appSpacing.lg },
   preference: { alignItems: 'center', borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, flexDirection: 'row', gap: appSpacing.compact, justifyContent: 'space-between', padding: appSpacing.md },
   preferenceCopy: { flex: 1, gap: appSpacing.microPlus },
   preferenceTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize, lineHeight: appTextStyles.screenTitle.lineHeight },
   status: { alignSelf: 'flex-start', borderRadius: appRadii.pill, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, overflow: 'hidden', paddingHorizontal: appSpacing.smPlus, paddingVertical: appSpacing.xs },
   upcoming: { backgroundColor: theme.skyTint, color: theme.link },
   open: { backgroundColor: theme.mintTint, color: theme.successText },
   pastDue: { backgroundColor: theme.peachTint, color: theme.berryDeep },
   body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
-  state: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.compact, minHeight: 60 },
-  notice: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: appSpacing.fine, padding: appSpacing.lgTight },
-  noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize },
-  action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.control, justifyContent: 'center', marginTop: appSpacing.sm, minHeight: 48, paddingHorizontal: appSpacing.lg },
-  actionText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
   error: { color: theme.berryDeep, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
   disabledAction: { opacity: 0.55 },
 }));

@@ -1,3 +1,4 @@
+import { useScrollPaging, type ScrollPage } from './useScrollPaging';
 import type { ReactNode, RefObject, ComponentProps } from 'react';
 import { RefreshCw, ChevronRight, type LucideIcon } from '@/core/icons/lucide';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -6,6 +7,7 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import { CommonHeader } from '@/components/CommonHeader';
 import {appIconSizes, appLayout, appRadii, appShadows, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
+import { Momo } from './Momo';
 import { AppButton } from './AppButton';
 import { AppText as Text } from './AppText';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -16,6 +18,7 @@ export function MemoPage({
   onBack,
   actions,
   footer,
+  paging,
   refreshControl,
   headerVariant = 'hero',
   children,
@@ -25,16 +28,19 @@ export function MemoPage({
   onBack?: () => void;
   actions?: ReactNode;
   footer?: ReactNode;
+  paging?: ScrollPage;
   refreshControl?: ComponentProps<typeof ScrollView>['refreshControl'];
   headerVariant?: 'standard' | 'hero';
   children: ReactNode;
 }) {
   const { styles } = useStyles();
   const insets = useSafeAreaInsets();
+  const scroll = useScrollPaging(paging);
 
   return (
     <View style={styles.page}>
       <ScrollView
+        {...(paging ? scroll : {})}
         style={styles.scroll}
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
@@ -62,6 +68,7 @@ export function MemoMenuRow({
   iconColor,
   tone,
   onPress,
+  embedded = false,
   expanded,
   disabled = false,
   ref,
@@ -73,6 +80,7 @@ export function MemoMenuRow({
   iconColor?: string;
   tone?: string;
   onPress: () => void;
+  embedded?: boolean;
   expanded?: boolean;
   disabled?: boolean;
   ref?: RefObject<View | null>;
@@ -85,7 +93,7 @@ export function MemoMenuRow({
       onPress={onPress}
       disabled={disabled}
       accessibilityState={{ ...(expanded === undefined ? {} : { expanded }), disabled }}
-      style={styles.menu}>
+      style={[styles.menu, embedded && styles.embedded]}>
       {leading ?? <View style={[styles.symbol, { backgroundColor: tone ?? theme.mintTint }]}>
         <Icon size={appIconSizes.xxlarge} color={iconColor ?? theme.violetDeep} />
       </View>}
@@ -93,7 +101,7 @@ export function MemoMenuRow({
         <Text style={styles.label}>{title}</Text>
         {subtitle ? <Text style={styles.caption}>{subtitle}</Text> : null}
       </View>
-      <ChevronRight size={appIconSizes.xlarge} color={theme.inkSoft} style={expanded ? styles.expandedChevron : undefined} />
+      {!disabled && <ChevronRight size={appIconSizes.xlarge} color={theme.inkSoft} style={expanded ? styles.expandedChevron : undefined} />}
     </AnimatedPressable>
   );
 }
@@ -115,10 +123,12 @@ export function MemoButton({
 }
 
 export function MemoStatus({
+  illustrated,
   message,
   loading,
   retry,
 }: {
+  illustrated?: boolean;
   message: string;
   loading?: boolean;
   retry?: () => void;
@@ -128,6 +138,7 @@ export function MemoStatus({
 
   return (
     <View style={[styles.status, !!retry && { backgroundColor: theme.peachTint, borderColor: theme.peachLine }]} accessibilityLiveRegion="polite">
+      {illustrated && !loading ? <Momo size={54} mood="curious" /> : null}
       {loading ? <ActivityIndicator color={theme.link} /> : null}
       <Text style={[styles.body, { flex: 1 }]}>{message}</Text>
       {retry ? (
@@ -195,6 +206,7 @@ const useStyles = createThemedStyles((theme) =>
       gap: appSpacing.md,
       ...appShadows.menu,
     },
+    embedded: { boxShadow: 'none', elevation: 0, borderRadius: 0, minHeight: 68, backgroundColor: 'transparent' },
     menuCopy: { flex: 1, gap: appSpacing.xs },
     expandedChevron: { transform: [{ rotate: '90deg' }] },
     symbol: {

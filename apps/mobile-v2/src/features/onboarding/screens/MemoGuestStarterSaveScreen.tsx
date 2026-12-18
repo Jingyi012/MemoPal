@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -67,7 +68,7 @@ export default function MemoGuestStarterSaveScreen() {
     started.current = true;
     save();
   }, [draft, isLoading, save, user]));
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href={{ pathname: '/login', params: { returnTo: GUEST_LESSON_SAVE_PATH } }} />;
   if (user.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
 

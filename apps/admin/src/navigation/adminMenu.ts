@@ -50,7 +50,7 @@ export const adminMenuItems: AdminMenuItem[] = [
       { path: adminPaths.configLimits, name: "Feature Limits" },
       { path: adminPaths.configXp, name: "XP Configs" },
       { path: adminPaths.configLevels, name: "Level Configs" },
-      { path: adminPaths.configMilestones, name: "Milestone Definitions" },
+      { path: adminPaths.configMilestones, name: "Achievements" },
       { path: adminPaths.configAvatars, name: "Avatar Gallery" },
       { path: adminPaths.configAppearance, name: "Appearance Studio" },
       { path: adminPaths.configLeaderboards, name: "Leaderboards" },

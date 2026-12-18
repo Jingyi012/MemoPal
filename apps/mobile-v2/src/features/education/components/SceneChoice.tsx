@@ -1,5 +1,6 @@
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppText as Text } from '@/components/ui/AppText';
+import { BookOpen, Home, Pencil, Sparkles } from '@/core/icons';
 import { ChevronRight } from '@/core/icons/lucide';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { appIconSizes, appRadii, appShadows, appSpacing, appTextStyles } from '@/theme/designSystem';
@@ -12,8 +13,10 @@ export function SceneChoice({ scene, title, detail, stacked, gold, onPress }: {
   stacked: boolean; gold?: boolean; onPress: () => void;
 }) {
   const { styles, theme } = useStyles();
+  const Icon = { classroom: BookOpen, garden: Pencil, bedroom: Home, castle: Sparkles }[scene];
   return <AnimatedPressable accessibilityRole="button" onPress={onPress} style={[styles.tile, stacked && styles.stacked, gold && styles.gold]}>
-    <CourseCover title={title} path={coverPath(scene)} size={80} wide={!stacked} />
+    <CourseCover title={title} path={coverPath(scene)} size={80} wide={!stacked}
+      fallback={<Icon size={36} color={theme.violetDeep} />} />
     <View style={styles.copy}>
       <Text style={styles.label}>{title}</Text>
       {detail ? <View style={styles.row}>

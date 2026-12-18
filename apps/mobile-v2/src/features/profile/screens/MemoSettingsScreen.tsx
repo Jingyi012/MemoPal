@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { ProfileHeading } from '../components/ProfilePanels';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -43,14 +44,14 @@ export default function MemoSettingsScreen() {
     ? `${languageT('followSystem')} · ${languageT('english')}/${languageT('chinese')}`
     : selectedLanguage === 'zh' ? languageT('chinese') : languageT('english');
   const themeLabel = selectedTheme === 'dark' ? t('dark') : selectedTheme === 'auto' ? t('systemTheme') : t('light');
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
 
   return <MemoPage title={view === 'privacy' ? t('settingsPrivacy') : view === 'about' ? t('settingsHelpAbout') : t('settings')}
     onBack={() => view ? setView(undefined) : router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}>
     {view === 'privacy' ? <PrivacyDetails /> : view === 'about' ? <>
       <View style={styles.about}>
-        <Momo size={90} mood="happy" />
+        <Momo size={90} />
         <Text style={[appTextStyles.figmaHeading, styles.heading]}>MemoPal</Text>
         <Text style={[appTextStyles.figmaLabel, styles.label]}>{t('aboutTagline')}</Text>
         <Text style={[appTextStyles.figmaBody, styles.body]}>{t('appVersion')} {Constants.expoConfig?.version}</Text>

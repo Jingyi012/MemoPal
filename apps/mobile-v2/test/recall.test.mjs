@@ -1,4 +1,4 @@
-import { queryNotice } from '../src/core/network/queryNotice.ts';
+import { canRetainDraft, queryNotice } from '../src/core/network/queryNotice.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getNumberPegStoryHint, maskNumberPegAnswer } from '../src/features/number-peg/utils/numberPegHints.ts';
@@ -7,21 +7,18 @@ import { isReviewOverdue } from '../src/features/practice-attempts/utils/reviewD
 import { selectReviewSessionItems, getReviewTiming, shouldStartReviewInRecall } from '../src/features/practice-attempts/utils/reviewSession.ts';
 import { summarizeScheduledReviews } from '../src/features/practice-attempts/utils/reviewDashboard.ts';
 
-test('review dashboard uses the latest schedule and the seven-day successful recall window', () => {
-  const now = Date.parse('2026-10-10T12:00:00Z');
+test('review dashboard keeps the latest schedule when a word crosses the due boundary', () => {
   const row = (memoryItemId, updatedAt, intervalDays, lastResultCorrect = true) =>
     ({ memoryItemId, updatedAt, intervalDays, lastResultCorrect });
   const stale = row('apple', '2026-10-08T12:00:00Z', 0, false);
   const corrected = row('apple', '2026-10-09T12:00:00Z', 1);
   const assisted = row('pear', '2026-10-03T12:00:00Z', 0);
   const missed = row('plum', '2026-10-09T12:00:00Z', 0, false);
-  const old = row('peach', '2026-10-03T11:59:59Z', 14);
-  const future = row('berry', '2026-10-10T12:00:01Z', 1);
   assert.deepEqual(
-    summarizeScheduledReviews([stale, missed], [corrected, assisted, old, future], now),
-    { weak: [missed, assisted], recentlyRecalled: 2 },
+    summarizeScheduledReviews([stale, missed], [corrected, assisted, missed]),
+    { weak: [missed, assisted] },
   );
-  assert.deepEqual(summarizeScheduledReviews([], [], now), { weak: [], recentlyRecalled: 0 });
+  assert.deepEqual(summarizeScheduledReviews([], []), { weak: [] });
 });
 
 test('review subsets use server eligibility and preserve original peg positions', () => {
@@ -459,6 +456,26 @@ test('resolves configurable level titles from the nearest configured level', () 
   assert.equal(getLevelTitleForLevel(12, titles).titleEn, 'Mind Pilot');
 });
 
+test('a cold screen distinguishes disconnection, failure, retry and a valid empty result', () => {
+  const request = { isPending: true, isError: false, isPaused: true };
+  const failed = { isPending: false, isError: true, isPaused: false };
+  assert.equal(queryNotice([], false), 'none');
+  assert.equal(queryNotice([request], false), 'unavailable');
+  assert.equal(queryNotice([{ ...request, isPaused: false }], true), 'loading');
+  assert.equal(queryNotice([failed], true), 'error');
+  assert.equal(queryNotice([failed], false), 'unavailable');
+  assert.equal(queryNotice([{ ...failed, isFetching: true }], true), 'loading');
+  assert.equal(queryNotice([{ ...failed, isError: false, data: [] }], true), 'none');
+});
+
+test('protected course details require a successful access check even with cached content', () => {
+  const cached = { isFetchedAfterMount: false, isPending: false, isError: false, data: [] };
+  assert.equal(queryNotice([cached], false, true), 'unavailable');
+  assert.equal(queryNotice([cached], true, true), 'loading');
+  assert.equal(queryNotice([{ ...cached, isError: true }], true, true), 'error');
+  assert.equal(queryNotice([{ ...cached, isFetchedAfterMount: true }], true, true), 'none');
+});
+
 test('grouped queries keep cached results and avoid offline errors or indefinite spinners', () => {
   const pending = { isPending: true, isError: false, isPaused: false };
   const cached = { ...pending, data: [], isPending: false };
@@ -469,4 +486,14 @@ test('grouped queries keep cached results and avoid offline errors or indefinite
   assert.equal(queryNotice([{ ...failed, isFetching: true }], true), 'loading');
   assert.equal(queryNotice([{ ...pending, isPaused: true }], false), 'unavailable');
   assert.equal(queryNotice([cached], true), 'none');
+});
+
+test('only an already open draft survives a transient refresh failure', () => {
+  const disconnected = { isAxiosError: true };
+  assert.equal(canRetainDraft(false, [disconnected]), false);
+  assert.equal(canRetainDraft(true, [null, disconnected]), true);
+  assert.equal(canRetainDraft(true, [{ response: { status: 503 } }]), true);
+  for (const status of [401, 403, 404, 410]) {
+    assert.equal(canRetainDraft(true, [disconnected, { response: { status } }]), false);
+  }
 });

@@ -41,6 +41,17 @@ public sealed class CreateMilestoneDefinitionCommandHandler : IRequestHandler<Cr
         if (request.Request.ConditionValue < 1)
             throw new ValidationAppException("conditionValue must be at least 1.");
 
+        var image = request.Request.ImagePath?.Trim();
+        if (!string.IsNullOrEmpty(image))
+        {
+            if (Uri.TryCreate(image, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+                image = uri.AbsolutePath;
+            if (image.StartsWith("/files/content/", StringComparison.Ordinal))
+                image = image["/files".Length..];
+            if (!System.Text.RegularExpressions.Regex.IsMatch(image, @"\A/content/achievement/[a-z0-9]{1,10}_[0-9a-f]{16}\.(?:jpg|jpeg|png|webp)\z"))
+                throw new ValidationAppException("Choose an uploaded achievement image.");
+        }
+
         var now = DateTime.UtcNow;
         var id = string.IsNullOrWhiteSpace(request.Request.Id) ? Guid.NewGuid().ToString("D") : request.Request.Id!;
 
@@ -55,6 +66,7 @@ public sealed class CreateMilestoneDefinitionCommandHandler : IRequestHandler<Cr
             await _db.MilestoneDefinitions.AddAsync(entity, cancellationToken);
         }
 
+        if (image is not null) entity.ImagePath = image.Length == 0 ? null : image;
         entity.Key = request.Request.Key.Trim();
         entity.Title = request.Request.Title.Trim();
         entity.Description = request.Request.Description;

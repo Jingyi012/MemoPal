@@ -86,7 +86,7 @@ function RoomDetail({ sceneId, initialMemoryId, initialLocus, courseView, varian
     {scene && sceneId ? <>
       {courseView && sets.length < 2 && memory ? <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.headingText]}>{memory.title}</Text> : null}
       {(!courseView || sets.length > 1) && <RoomWordSwitcher placeNames={new Map(getPalaceLoci(scene).map(locus => [locus.id, getPalaceLocusName(locus, language)]))} sets={sets} current={memory} onSelect={setChosenMemoryId}
-        more={memories.hasNextPage} loading={memories.isFetchingNextPage} onMore={() => void memories.fetchNextPage()} />}
+        pages={courseView ? undefined : memories} />}
       {selection.state === 'loading' ? <QueryNotice sources={[chosen]} loading={t('roomDetailSelectedLoading')} /> : selection.state === 'unavailable' ? <>
         <MemoStatus message={t('roomDetailSelectedUnavailable')} retry={chosen.isError ? () => void chosen.refetch() : undefined} />
         <MemoButton secondary label={t(courseView ? 'roomDetailBack' : 'roomDetailShowRoom')} onPress={() => courseView ? router.back() : setChosenMemoryId('')} />

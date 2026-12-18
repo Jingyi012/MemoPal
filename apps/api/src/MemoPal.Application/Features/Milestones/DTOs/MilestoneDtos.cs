@@ -14,7 +14,8 @@ public sealed record MilestoneDto(
     string? UpdatedBy,
     bool IsDeleted,
     DateTime? DeletedAt,
-    string? DeletedBy
+    string? DeletedBy,
+    string? ImagePath = null
 );
 
 public sealed record MilestoneDefinitionDto(
@@ -30,12 +31,14 @@ public sealed record MilestoneDefinitionDto(
     DateTime? DeletedAt,
     string? CreatedBy,
     string? UpdatedBy,
-    string? DeletedBy
+    string? DeletedBy,
+    string? ImagePath = null
 );
 
 public sealed class MilestoneDefinitionUpsertRequest
 {
     public string? Id { get; set; }
+    public string? ImagePath { get; set; }
     public string? Key { get; set; }
     public string? Title { get; set; }
     public string? Description { get; set; }

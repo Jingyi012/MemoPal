@@ -9,7 +9,7 @@ import { AppImage } from '@/components/AppImage';
 import { CommonHeader } from '@/components/CommonHeader';
 import { LearningIconButton } from '@/features/education/components/LearningIconButton';
 import CustomBottomSheetModal from '@/components/CustomBottomSheetModal';
-import LoadingView from '@/components/LoadingView';
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
 import { useTranslation, type TranslationFunction, type TranslationKey } from '@/core/i18n/useTranslation';
 import { useCommunityMemorySets, useSetCommunityMemorySetBookmark } from '@/features/memory-sets';
@@ -31,7 +31,7 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
   const { t, language } = useTranslation('library');
   const router = useRouter();
   const authoringPortalUrl = getEducationAuthoringPortalUrl();
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
+  const { isOffline } = useNetworkStatus();
   const filtersSheetRef = useRef<BottomSheetModal>(null);
   const bookmarkMutation = useSetCommunityMemorySetBookmark();
   const [search, setSearch] = useState('');
@@ -128,13 +128,18 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
             <View style={styles.headingRow}>
               <Text style={styles.sectionTitle}>{sort === 'featured' ? t('sortFeatured') : sort === 'popular' ? t('sortPopular') : t('sortNewest')}</Text>
               <Text numberOfLines={1} style={styles.sectionSubtitle}>{t('communityFeedSubtitle')}</Text>
-              <Text style={styles.resultCount}>{query.data?.pages[0]?.totalCount ?? items.length}</Text>
+              {!!query.data && <Text style={styles.resultCount}>{query.data.pages[0]?.totalCount ?? items.length}</Text>}
             </View>
+            <QueryNotice sources={[query]} loading={t('discoverLoading')} error={t('discoverUnavailable')} />
           </View>
         }
         renderItem={({ item }) => <CommunityMemoryCard item={item} onPress={() => router.push(`/community/memory-sets/${item.id}` as Href)} onToggleBookmark={() => toggleBookmark(item)} bookmarkPending={bookmarkMutation.isPending} t={t} />}
-        ListEmptyComponent={!isOffline && query.isLoading ? <View style={styles.loading}><LoadingView description={t('discoverLoading')} /></View> : canShowRequestErrors && query.isError ? <View style={styles.empty}><Text style={styles.emptyEmoji}>🫧</Text><Text style={styles.emptyTitle}>{t('discoverUnavailable')}</Text><Text style={styles.emptyBody}>{t('connectionRetry')}</Text><AppButton label={t('retry')} size="compact" onPress={() => void query.refetch()} style={styles.retry} /></View> : !isOffline ? <View style={styles.empty}><Text style={styles.emptyEmoji}>🌱</Text><Text style={styles.emptyTitle}>{t('discoverEmpty')}</Text><Text style={styles.emptyBody}>{t('discoverEmptyBody')}</Text></View> : null}
-        ListFooterComponent={<View>{!isOffline && query.hasNextPage ? <AppButton label={t('loadMore')} variant="secondary" size="compact" loading={query.isFetchingNextPage} disabled={query.isFetchingNextPage} trailingIcon={query.isFetchingNextPage ? undefined : ArrowRight} onPress={() => void query.fetchNextPage()} style={styles.loadMore} /> : <View style={styles.footerSpace} />}{authoringPortalUrl ? <AnimatedPressable accessibilityRole="link" onPress={() => { void Linking.openURL(authoringPortalUrl).catch(() => Alert.alert(t('educationAuthoringUnavailableTitle'), t('educationAuthoringUnavailableBody'))); }} style={styles.creatorLink}><Pencil size={appIconSizes.smallPlus} color={theme.inkSoft} /><Text style={styles.creatorLinkText}>{t('educationAuthoringTitle')}</Text><ArrowRight size={appIconSizes.small} color={theme.inkSoft} /></AnimatedPressable> : null}</View>}
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (!isOffline && query.hasNextPage && !query.isFetching && !query.isError) void query.fetchNextPage({ cancelRefetch: false });
+        }}
+        ListEmptyComponent={query.isSuccess ? <View style={styles.empty}><Text style={styles.emptyEmoji}>🌱</Text><Text style={styles.emptyTitle}>{t('discoverEmpty')}</Text><Text style={styles.emptyBody}>{t('discoverEmptyBody')}</Text></View> : null}
+        ListFooterComponent={<View>{query.isFetchingNextPage ? <Text style={styles.emptyBody}>{t('loading')}</Text> : <View style={styles.footerSpace} />}{authoringPortalUrl ? <AnimatedPressable accessibilityRole="link" onPress={() => { void Linking.openURL(authoringPortalUrl).catch(() => Alert.alert(t('educationAuthoringUnavailableTitle'), t('educationAuthoringUnavailableBody'))); }} style={styles.creatorLink}><Pencil size={appIconSizes.smallPlus} color={theme.inkSoft} /><Text style={styles.creatorLinkText}>{t('educationAuthoringTitle')}</Text><ArrowRight size={appIconSizes.small} color={theme.inkSoft} /></AnimatedPressable> : null}</View>}
       />
       <DiscoverFiltersSheet
         ref={filtersSheetRef}
@@ -363,5 +368,5 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   cardItemCount: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
   bookmarkButton: { alignItems: 'center', backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, height: 44, justifyContent: 'center', position: 'absolute', right: 10, top: 10, width: 44 },
   bookmarkButtonSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetLine },
-  loading: { height: 200, overflow: 'hidden' }, empty: { alignItems: 'center', paddingHorizontal: 25, paddingVertical: 64 }, emptyEmoji: { fontSize: appArtworkSizes.medium }, emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginTop: appSpacing.mdTight, textAlign: 'center' }, emptyBody: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' }, retry: { alignSelf: 'center', marginTop: appSpacing.lgTight }, loadMore: { alignSelf: 'center', marginTop: appSpacing.lgMedium }, footerSpace: { height: 10 },
+  empty: { alignItems: 'center', paddingHorizontal: 25, paddingVertical: 64 }, emptyEmoji: { fontSize: appArtworkSizes.medium }, emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginTop: appSpacing.mdTight, textAlign: 'center' }, emptyBody: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' }, footerSpace: { height: 10 },
 }));

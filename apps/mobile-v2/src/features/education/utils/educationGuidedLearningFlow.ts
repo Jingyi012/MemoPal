@@ -8,8 +8,11 @@ export type EducationGuidedCheckPayload = Readonly<{
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
 
 export function guidedSummaryCourseTarget(courseId: string, classroomId: string | undefined, personalCourse: boolean) {
+  if (classroomId) return {
+    publicCourseId: '', classroomId, nextPath: '/education/classrooms/[classroomId]/courses/[courseId]' as const,
+  };
   return {
-    publicCourseId: classroomId || personalCourse ? '' : courseId,
+    publicCourseId: personalCourse ? '' : courseId,
     nextPath: personalCourse ? '/education/my-courses/[courseId]' as const : '/community/education/[courseId]' as const,
   };
 }

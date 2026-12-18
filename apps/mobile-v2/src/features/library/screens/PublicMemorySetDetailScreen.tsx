@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -8,7 +9,6 @@ import { createThemedStyles } from '@/theme/createThemedStyles';
 import { AppButton } from '@/components/ui/AppButton';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { CommonHeader } from '@/components/CommonHeader';
-import LoadingView from '@/components/LoadingView';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { useTranslation, type TranslationFunction, type TranslationKey } from '@/core/i18n/useTranslation';
 import { useCommunityMemorySet, useCopyCommunityMemorySet, useReportCommunityMemorySet, useSetCommunityMemorySetHelpful, useSetCommunityMemorySetBookmark } from '@/features/memory-sets';
@@ -19,7 +19,7 @@ import { getNumberPegErrorMessage } from '@/features/number-peg/utils/numberPegE
 import { AppImage } from '@/components/AppImage';
 import { Href, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { MoreHorizontal, Bookmark, Copy, Flag, RefreshCcw, Share2, Star } from '@/core/icons';
+import { MoreHorizontal, Bookmark, Copy, Flag, Share2, Star } from '@/core/icons';
 import { useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -33,7 +33,7 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
   const { colorScheme } = useColorScheme();
   const activeTheme = memopalThemes[colorScheme ?? 'light'];
   const router = useRouter();
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
+  const { isOffline } = useNetworkStatus();
   const query = useCommunityMemorySet(memorySetId);
   const copyMutation = useCopyCommunityMemorySet();
   const reportMutation = useReportCommunityMemorySet();
@@ -46,8 +46,10 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
   const [sharing, setSharing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (!isOffline && query.isLoading) return <LoadingView description={t('discoverLoading')} />;
-  if (!query.data) return <View style={styles.page}><CommonHeader title={canShowRequestErrors ? t('discoverUnavailable') : t('discoverEyebrow')} backAction={() => router.back()} />{canShowRequestErrors ? <View style={styles.error}><Text style={styles.emptyEmoji}>🫧</Text><Text style={styles.emptyTitle}>{t('discoverUnavailable')}</Text><Text style={styles.emptyBody}>{t('connectionRetry')}</Text><AppButton icon={RefreshCcw} label={t('retry')} onPress={() => void query.refetch()} size="compact" style={styles.retry} variant="secondary" /></View> : null}</View>;
+  if (!query.data) return <View style={styles.page}>
+    <CommonHeader title={t('discoverEyebrow')} backAction={() => router.back()} />
+    <QueryNotice inset sources={[query]} loading={t('discoverLoading')} error={t('discoverUnavailable')} />
+  </View>;
 
   const memorySet = query.data;
   const isAuthor = memorySet.existingCopyId === memorySet.id;
@@ -106,7 +108,7 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
       <Text style={[styles.sectionTitle, { color: activeTheme.ink }]}>{t('previewItems')}</Text>
       <View style={styles.items}>{memorySet.items.map((item) => <View key={item.id} style={styles.itemRow}><View style={styles.itemNumber}><Text style={styles.itemNumberText}>{item.position}</Text></View><View style={styles.itemCopy}><Text style={styles.itemPrompt}>{localizeItemPrompt(item.prompt, item.position, memoryDetailsT)}</Text><Text numberOfLines={2} style={styles.itemAnswer}>{item.answer}</Text></View></View>)}</View>
     </ScrollView>
-    <ScreenActionDock><AppButton disabled={copyMutation.isPending} fullWidth icon={Copy} label={copyMutation.isPending ? t('copying') : memorySet.existingCopyId ? t('openOwnCopy') : t('copyToLibrary')} loading={copyMutation.isPending} onPress={() => memorySet.existingCopyId ? router.push(`/memory-details/${memorySet.existingCopyId}` as Href) : setConfirmCopy(true)} size="large" /></ScreenActionDock>
+    <ScreenActionDock><AppButton disabled={copyMutation.isPending || (isOffline && !memorySet.existingCopyId)} fullWidth icon={Copy} label={copyMutation.isPending ? t('copying') : memorySet.existingCopyId ? t('openOwnCopy') : t('copyToLibrary')} loading={copyMutation.isPending} onPress={() => memorySet.existingCopyId ? router.push(`/memory-details/${memorySet.existingCopyId}` as Href) : setConfirmCopy(true)} size="large" /></ScreenActionDock>
     <ActionMenuSheet visible={menuOpen} title={memorySet.title} onClose={() => setMenuOpen(false)} actions={[
       { label: t('shareCommunityMemory'), icon: Share2, disabled: sharing, onPress: () => void shareMemorySet() },
       ...(!isAuthor ? [{ label: t('reportMemory'), icon: Flag, onPress: () => setConfirmReport(true) }] : []),

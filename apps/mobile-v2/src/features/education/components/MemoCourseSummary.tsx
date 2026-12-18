@@ -9,12 +9,12 @@ import { useLearningStyles } from './LearningUi';
 
 const statIcons = [BookOpen, Layers, Target];
 
-export function MemoCourseSummary({ title, eyebrow, description, stats, coverImagePath }: {
+export function MemoCourseSummary({ title, eyebrow, description, stats = [], coverImagePath }: {
   title: string;
   coverImagePath?: string | null;
   eyebrow?: string;
   description?: string;
-  stats: { label: string; value: string | number }[];
+  stats?: { label: string; value: string | number }[];
 }) {
   const { theme } = useLearningStyles();
   const { width, fontScale } = useWindowDimensions();
@@ -31,10 +31,10 @@ export function MemoCourseSummary({ title, eyebrow, description, stats, coverIma
         <CourseCover path={coverImagePath} title={title} size={compact ? 68 : 104} />
       </View>
     </MemoHero>
-    <View style={[styles.stats, compact && styles.wrapped]}>
+    {stats.length > 0 && <View style={[styles.stats, compact && styles.wrapped]}>
       {stats.map((stat, index) => <MemoStat icon={compact || width / fontScale >= 390 ? statIcons[index] : undefined} key={stat.label} {...stat} tone={tones[index % tones.length]}
         style={compact && (stats.length % 2 === 1 && index === stats.length - 1 ? styles.full : styles.half)} />)}
-    </View>
+    </View>}
   </>;
 }
 

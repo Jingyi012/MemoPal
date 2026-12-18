@@ -4,14 +4,14 @@ import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from
 import { LearningLibraryCardSurface } from '@/features/education/components/LearningLibraryCard';
 import { CommonHeader } from '@/components/CommonHeader';
 import { MemoryLearningCard } from '@/features/memory-hub/components/MemoryLearningCard';
-import { ModuleNoticeCard } from '@/components/ModuleNoticeCard';
-import { useNetworkStatus } from '@/core/hooks/useNetworkStatus';
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { MemoStatus } from '@/components/ui/MemoPage';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { usePredefinedMemoryLessons } from '@/features/predefined-memory-lessons';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { Href, useRouter } from 'expo-router';
-import { RefreshCcw, Search } from '@/core/icons';
+import { Search } from '@/core/icons';
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useMemoryCollections } from '@/features/predefined-memory-lessons/hooks/useMemoryCollections';
@@ -27,7 +27,6 @@ export default function PredefinedLessonsScreen({ embedded = false }: { embedded
   const { width, fontScale } = useWindowDimensions();
   const router = useRouter();
   const { language, t } = useTranslation('practice');
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
   const lessonsQuery = usePredefinedMemoryLessons();
   const collectionsQuery = useMemoryCollections();
   const [search, setSearch] = useState('');
@@ -93,17 +92,8 @@ export default function PredefinedLessonsScreen({ embedded = false }: { embedded
           />
         </View>
 
-        {!isOffline && (lessonsQuery.isLoading || collectionsQuery.isLoading) ? (
-          <View style={styles.stateCard}><Text style={styles.stateText}>{t('loadingLessons')}</Text></View>
-        ) : canShowRequestErrors && (lessonsQuery.isError || collectionsQuery.isError) ? (
-          <ModuleNoticeCard
-            icon={<RefreshCcw size={appIconSizes.xxlarge} color={theme.inkSoft} />}
-            title={t('lessonsUnavailable')}
-            body={t('lessonsUnavailableBody')}
-            actionLabel={t('tryAgain')}
-            onAction={() => Promise.all([lessonsQuery.refetch(), collectionsQuery.refetch()])}
-          />
-        ) : isOffline && !lessonsQuery.data && !collectionsQuery.data ? null : entries.length ? (
+        <QueryNotice sources={[lessonsQuery, collectionsQuery]} loading={t('loadingLessons')} error={t('lessonsUnavailableBody')} />
+        {entries.length ? (
           <View style={styles.grid}>
             {columns.map((column, columnIndex) => (
               <View key={columnIndex} style={styles.gridColumn}>
@@ -135,9 +125,7 @@ export default function PredefinedLessonsScreen({ embedded = false }: { embedded
               </View>
             ))}
           </View>
-        ) : (
-          <View style={styles.stateCard}><Text style={styles.stateText}>{t('noCollections')}</Text></View>
-        )}
+        ) : lessonsQuery.isSuccess && collectionsQuery.isSuccess ? <MemoStatus message={t('noCollections')} /> : null}
       </ScrollView>
     </View>
   );
@@ -152,6 +140,4 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   gridColumn: { flex: 1, gap: appSpacing.md },
   artwork: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: appArtworkSizes.medium },
-  stateCard: { minHeight: 120, borderRadius: appRadii.card, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, alignItems: 'center', justifyContent: 'center', padding: appSpacing.xl },
-  stateText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, textAlign: 'center' },
 }));

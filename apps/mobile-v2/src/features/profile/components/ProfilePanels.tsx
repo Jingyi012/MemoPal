@@ -12,11 +12,11 @@ export function ProfileHeading({ en, zh }: { en: string; zh: string }) {
   return <Text accessibilityRole="header" style={styles.heading}>{language === 'zh' ? zh : en}</Text>;
 }
 
-export function ReminderPreview({ title, detail, level }: { title: string; detail: string; level: number }) {
+export function ReminderPreview({ title, detail }: { title: string; detail: string }) {
   const { styles, theme } = useStyles();
   return <MemoHero colors={[theme.skyTint, theme.mintTint]} style={styles.hero}>
     <View style={styles.copy}><Text style={styles.title}>{title}</Text><Text style={styles.detail}>{detail}</Text></View>
-    <Momo level={level} size={85} mood="curious" />
+    <Momo size={85} />
   </MemoHero>;
 }
 

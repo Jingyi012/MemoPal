@@ -309,9 +309,9 @@ export default function EducationPublicCourseScreen() {
     onDone={() => { setSummary(undefined); exitLesson(); }} />;
   return <LearningThemeContext.Provider value={subjectTheme}><View style={ls.page}>
     <Stack.Screen options={{ animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
-    {autoLaunch || (preview && course.isLoading) || (resume === '1' && (resumingGame || startGuided.isPending)) ? <MemoStatus loading message={copy.publicCourseOpening} /> :
+    {autoLaunch || (resume === '1' && (resumingGame || startGuided.isPending)) ? <MemoStatus loading message={copy.publicCourseOpening} /> :
     <MemoPage key={assessment?.id ?? 'overview'} title={assessment?.title ?? course.data?.title ?? copy.publicCourseFallbackTitle}
-      eyebrow={assessment ? (lessonIndex < 0 ? copy.publicCoursePreviewEyebrow : copy.publicCourseLessonEyebrow(lessonIndex + 1))
+      eyebrow={preview && !assessment ? copy.publicCoursePreviewEyebrow : assessment ? (lessonIndex < 0 ? copy.publicCoursePreviewEyebrow : copy.publicCourseLessonEyebrow(lessonIndex + 1))
         : copy.publicCourseOverviewEyebrow} onBack={back}
       footer={multipleUnits && !preview && !unit && guidedProgress.isSuccess && recommendedAssessment ? <LearningButton
         label={started ? copy.courseContinueLearning : copy.personalCourseStartLearning}
@@ -331,7 +331,7 @@ export default function EducationPublicCourseScreen() {
           {startGuided.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.guidedLessonSessionError}</Text> : null}
           {assessment ? <MemoLessonPreview course={course.data} assessment={assessment} lesson={previewLesson}
             starterPractice={previewPractice} integratedGames={!!previewIntegratedPractice}
-            ready={online && guidedProgress.isSuccess && !activity.isPending} pending={startGuided.isPending || resumingGame} onStart={() => void openGuidedLesson(assessment.id, false, undefined, !!previewLesson?.isComplete)} onMemory={openMemory} />
+            ready={online && course.isSuccess && guidedProgress.isSuccess && !activity.isPending} pending={startGuided.isPending || resumingGame} onStart={() => void openGuidedLesson(assessment.id, false, undefined, !!previewLesson?.isComplete)} onMemory={openMemory} />
             : preview ? <MemoStatus message={copy.publicCourseLessonUnavailable} />
             : <>
               <MemoCourseOverview course={course.data} progress={guidedProgress.data} expandedUnit={unit}
@@ -362,12 +362,12 @@ export default function EducationPublicCourseScreen() {
             {roomSave.data ? <Text accessibilityLiveRegion="polite" style={ls.body}>{restored ? (ui.zh ? '本次回想已保存' : 'Recall saved') : copy.publicCourseRoomSaved}</Text> : null}
             {starterRoom.room.palaceSceneId && !roomSave.isSuccess ? <MemoButton
               label={roomSave.isPending ? copy.publicCourseSaving : copy.publicCourseRetrySave}
-              disabled={roomSave.isPending || startGuided.isPending} onPress={() => void saveRoom(recall, score)} /> : null}
+              disabled={!online || roomSave.isPending || startGuided.isPending} onPress={() => void saveRoom(recall, score)} /> : null}
             <MemoButton secondary={!!starterRoom.room.palaceSceneId && !roomSave.isSuccess}
               label={startGuided.isPending ? copy.publicCourseOpening : starterRoom.room.palaceSceneId && !roomSave.isSuccess
                 ? restored ? (ui.zh ? '不保存本次回想' : 'Skip saving this recall') : (ui.zh ? '跳过保存房间' : 'Skip saving this room')
                 : gameComplete ? (ui.zh ? '查看学习结果' : 'See learning results') : copy.publicCourseStartPractice}
-              disabled={roomSave.isPending || startGuided.isPending}
+              disabled={!online || roomSave.isPending || startGuided.isPending}
               onPress={() => startAssessment(studyPrelude.assessmentId, {
                 wordCount: starterRoom.lesson.words.length, recallCorrect: score, recallCount: starterRoom.recallCount,
                 savedRoom: roomSave.data,

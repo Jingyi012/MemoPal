@@ -1,4 +1,4 @@
-import { QueryNotice } from '@/components/ui/QueryNotice';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import { appIconSizes } from '@/theme/designSystem';
@@ -26,7 +26,8 @@ export default function AiCreditPurchaseScreen() {
   const { styles, theme } = useStyles();
   const purchaseConfig = balance.data?.purchaseConfig;
   const purchasesEnabled = balance.data?.purchasesEnabled === true;
-  const checkoutAvailable = purchasesEnabled && CHECKOUT_INTEGRATION_CONNECTED;
+  const online = useOnline();
+  const checkoutAvailable = online && purchasesEnabled && CHECKOUT_INTEGRATION_CONNECTED;
   const [customAmount, setCustomAmount] = useState('');
   const [selectedPackKey, setSelectedPackKey] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -78,8 +79,9 @@ export default function AiCreditPurchaseScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} />}>
-        <QueryNotice sources={[balance, premium.query]} error={t('aiPurchaseLoadError')} />
+        refreshControl={<RefreshControl enabled={online} refreshing={isRefreshing} onRefresh={() => void refresh()} />}>
+        <QueryNotice sources={balance.data ? [balance, premium.query] : [balance]} error={t('aiPurchaseLoadError')} />
+        {balance.data && <>
         <LinearGradient
           colors={[theme.night, theme.nightDeep]}
           start={[0, 0]}
@@ -208,7 +210,7 @@ export default function AiCreditPurchaseScreen() {
           <ArrowRight size={appIconSizes.largePlus} color={theme.onAccent} strokeWidth={2.5} />
         </AnimatedPressable>
 
-        <View style={styles.premiumCard}>
+        {premium.query.data && <View style={styles.premiumCard}>
           <View style={styles.premiumTop}>
             <View style={styles.sparkleBadge}>
               <Sparkles size={appIconSizes.mediumPlus} color={theme.sunDeep} />
@@ -229,11 +231,12 @@ export default function AiCreditPurchaseScreen() {
             </Text>
             <ArrowRight size={appIconSizes.mediumPlus} color={theme.onAccent} strokeWidth={2.5} />
           </AnimatedPressable>
-        </View>
+        </View>}
 
         <Text style={styles.footnote}>
           {t('aiPurchaseFootnote')}
         </Text>
+        </>}
       </ScrollView>
     </View>
   );

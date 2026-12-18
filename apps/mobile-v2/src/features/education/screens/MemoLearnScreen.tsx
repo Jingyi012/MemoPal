@@ -1,3 +1,4 @@
+import { MemoHero } from '@/components/ui/MemoHero';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { XpProgressCard } from '@/features/gamification/shared/components/XpProgressCard';
 import { MemoSectionHeading } from '@/components/ui/MemoSectionHeading';
@@ -6,7 +7,7 @@ import { useLearningActivity } from '../hooks/useLearningActivity';
 import { SceneChoice } from '../components/SceneChoice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
-import { MemoMenuRow, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoMenuRow } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useGamificationRules } from '@/features/gamification/shared/hooks/useGamificationRules';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
@@ -77,14 +78,21 @@ function LearnDashboard() {
     lists.refetch(),
     ...(firstCourse ? [firstProgress.refetch()] : []),
   ]);
+  const isFirstVisit = home.isSuccess && !home.data && !latest && activity.isSuccess &&
+    lists.isSuccess && !lists.data.some(item => item.readyToLearn) && learner?.totalXp === 0;
+  const previewFirst = isFirstVisit && courseId && recommended;
   const openCourse = () => {
+    if (previewFirst && courseId) return router.push({
+      pathname: '/community/education/[courseId]/preview/[assessmentId]',
+      params: { courseId, assessmentId: previewFirst.lesson.assessmentId },
+    });
     if (personal) return router.push({ pathname: '/education/my-courses/[courseId]', params: { courseId: personal.id } });
     if (!courseId) router.push('/discover');
     else router.push({ pathname: '/community/education/[courseId]', params: { courseId } });
   };
   const courseSources = [home, catalog, lists, ...(firstCourse ? [firstProgress] : [])];
   const ready = personal || activeCourse || (home.data !== undefined && catalog.data && preferences.query.isSuccess && (!firstCourse || firstProgress.data !== undefined));
-  const action = personal || courseId ? t('dashboardOpenCourse') : t('dashboardActionExplore');
+  const action = previewFirst ? t('dashboardPreviewFirst') : t('dashboardOpenCourse');
   const lessonNumber = recommended ? t('dashboardLessonNumber', { number: recommended.number }) : undefined;
   const continueStatus = recommended?.lesson.isComplete ? t('dashboardReviewLearning')
     : activeCourse ? t('dashboardContinueLearning') : t('dashboardNextLesson');
@@ -101,29 +109,31 @@ function LearnDashboard() {
         <View pointerEvents="none" style={styles.headerDecoration}><View style={styles.headerRing} /></View>
         <View style={styles.copy}>
           <Text style={text.eyebrow}>{t('dashboardWelcomeBackEyebrow')}</Text>
-          <Text accessibilityRole="header" style={text.title}>{t('dashboardWelcomeBack')}</Text>
+          <Text accessibilityRole="header" style={text.title}>{t(isFirstVisit ? 'dashboardWelcomeFirst' : 'dashboardWelcomeBack')}</Text>
         </View>
         <Momo size={70} />
       </LinearGradient>
-      {learner ? <View style={styles.xpStrip}>
+      {learner && !isFirstVisit ? <View style={styles.xpStrip}>
         <XpProgressCard xp={learner.totalXp} model={level} />
       </View> : null}
       <View style={styles.content}>
-        <QueryNotice sources={[...courseSources, profile.query, level.query]} loading={t('dashboardLoadingLesson')} />
-        {preferences.query.isError && <MemoStatus message={t('dashboardCourseLoadError')} retry={() => void preferences.query.refetch()} />}
-        {ready && (
+        <QueryNotice sources={[...courseSources, profile.query, level.query, ...(preferences.query.isError ? [preferences.query] : [])]} loading={t('dashboardLoadingLesson')} />
+        {ready && (courseId || personal) && (
           <Pressable accessibilityRole="button" accessibilityLabel={`${action} · ${personal ? personal.title : continueTitle}`}
-            onPress={openCourse} style={styles.lesson} android_ripple={{ color: theme.mintTint }}>
+            onPress={openCourse}>
+            <MemoHero colors={[theme.mintTint, theme.sunTint]} style={styles.lesson}>
             {heroCourse && !stacked ? <CourseCover title={heroCourse.title} path={heroCourse.coverImagePath} size={96} /> : null}
             <View style={styles.copy}>
-              <Text style={text.eyebrow}>{personal ? t('personalCourses') : continueEyebrow}</Text>
+              <Text style={text.eyebrow}>{isFirstVisit ? t('dashboardFirstLesson') : personal ? t('personalCourses') : continueEyebrow}</Text>
               <Text numberOfLines={2} style={text.lessonTitle}>{personal ? personal.title : continueTitle}</Text>
               {!personal && recommended && courseTitle && courseTitle !== continueTitle ? <Text numberOfLines={1} style={text.caption}>{courseTitle}</Text> : null}
+              {isFirstVisit && <Text style={text.caption}>{t('dashboardFirstHint')}</Text>}
               <View style={styles.lessonAction}>
                 <Text style={text.link}>{action}</Text>
                 <ChevronRight size={appIconSizes.large} color={theme.violetDeep} />
               </View>
             </View>
+            </MemoHero>
           </Pressable>
         )}
         <MemoSectionHeading eyebrow={t('dashboardChooseMethods')} title={t('dashboardChooseHow')} />
@@ -155,7 +165,6 @@ const useLearnStyles = createThemedStyles((theme) => ({
     label: [{ ...appTextStyles.figmaLabel, color: theme.ink }],
     caption: [{ ...appTextStyles.figmaCaption, color: theme.inkSoft }],
     lessonTitle: [{ ...appTextStyles.lessonTitle, color: theme.ink }],
-    onAccentCaption: [{ ...appTextStyles.figmaCaption, color: theme.onAccent }],
   },
   styles: StyleSheet.create({
     page: { flex: 1, backgroundColor: theme.canvas },
@@ -168,10 +177,9 @@ const useLearnStyles = createThemedStyles((theme) => ({
     copy: { flex: 1, minWidth: 0, gap: appSpacing.micro },
     xpStrip: { marginHorizontal: appSpacing.xlPlus, marginTop: -25 },
     content: { paddingHorizontal: appSpacing.xlPlus, paddingTop: appSpacing.lgPlus, paddingBottom: appSpacing.xl, gap: appSpacing.lg },
-    lesson: { ...appShadows.panel, backgroundColor: theme.paper, flexDirection: 'row', alignItems: 'center',
+    lesson: { flexDirection: 'row', alignItems: 'center',
       borderRadius: appRadii.hero, padding: appSpacing.comfortable, gap: appSpacing.lg },
     lessonAction: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs, marginTop: appSpacing.sm },
     list: { ...appShadows.menu, minHeight: 76, padding: appSpacing.md, gap: appSpacing.compact, borderRadius: appRadii.card, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.paper },
-    reviewDate: { minWidth: 46, minHeight: 46, padding: appSpacing.fine, borderRadius: appRadii.filterChip, backgroundColor: theme.sunTint, alignItems: 'center', justifyContent: 'center' },
   }),
 }));

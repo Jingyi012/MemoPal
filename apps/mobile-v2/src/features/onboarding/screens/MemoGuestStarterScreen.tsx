@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { useIsFocused } from '@react-navigation/native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
@@ -32,7 +33,7 @@ export default function MemoGuestStarterScreen() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { replay } = useLocalSearchParams<{ replay?: string }>();
   const focused = useIsFocused();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
 
   return isAuthenticated && replay !== '1' && focused ? <Redirect href="/" /> :
     <GuestStarterOnboarding signedIn={isAuthenticated} canSave={user?.accountMode !== 'RestrictedLearner'} />;

@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { useOnline } from '@/components/ui/QueryNotice';
 import { useAiCredits } from '@/features/ai-credits/hooks/useAiCredits';
 import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
@@ -39,7 +40,7 @@ type ImportDefaults = { initialWords?: string; initialTitle?: string; initialRoo
 
 export default function MemoWordImportScreen(defaults: ImportDefaults = {}) {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   return user.accountMode === 'RestrictedLearner' ? <Redirect href="/education/assignments" /> : <ImportList {...defaults} key={user.id} userId={user.id} />;
 }

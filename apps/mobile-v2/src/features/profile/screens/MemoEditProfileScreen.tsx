@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
@@ -21,7 +22,7 @@ import { useTranslation } from '@/core/i18n/useTranslation';
 
 export default function MemoEditProfileScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   if (user.accountMode === 'RestrictedLearner') return <Redirect href="/(tabs)/profile" />;
   return <EditProfileAccount key={user.id} sessionUser={user} />;

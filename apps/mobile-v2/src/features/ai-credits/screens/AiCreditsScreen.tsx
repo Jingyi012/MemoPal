@@ -1,10 +1,10 @@
-import { QueryNotice } from '@/components/ui/QueryNotice';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
-import { useEffect, useState } from 'react';
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
 import { LinearGradient } from 'expo-linear-gradient';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { History, Plus, Sparkles, WalletCards } from '@/core/icons';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -14,32 +14,31 @@ import AnimatedPressable from '@/components/AnimatedPressable';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { useAiCredits, useAiGenerations } from '../hooks/useAiCredits';
-import { aiCreditsApi, type AiCreditEntry } from '../api/aiCredits.api';
+import { aiCreditsApi } from '../api/aiCredits.api';
 import { AiCreditToken } from '../components/AiCreditToken';
 
 export default function AiCreditsScreen() {
   const { user } = useAuth();
   const { t, language } = useTranslation('numberPeg');
   const router = useRouter();
+  const online = useOnline();
   const balance = useAiCredits();
   const generations = useAiGenerations();
-  const [skip, setSkip] = useState(0);
-  const [historyEntries, setHistoryEntries] = useState<AiCreditEntry[]>([]);
-  const [historyHasMore, setHistoryHasMore] = useState(false);
   const { styles, theme } = useStyles();
   const dateLocale = language === 'zh' ? 'zh-CN' : 'en-MY';
   const formatDate = (date: string) => new Date(date).toLocaleDateString(dateLocale);
-  const history = useQuery({ queryKey: ['ai-credits', user?.id, 'history', skip], queryFn: () => aiCreditsApi.history(skip), enabled: Boolean(user), staleTime: 0 });
-  useEffect(() => {
-    if (!history.data) return;
-    setHistoryEntries((current) => {
-      if (skip === 0) return history.data;
-      const known = new Set(current.map((entry) => entry.id));
-      return [...current, ...history.data.filter((entry) => !known.has(entry.id))];
-    });
-    setHistoryHasMore(history.data.length === 50);
-  }, [history.data, skip]);
-  const refresh = () => { setSkip(0); setHistoryEntries([]); setHistoryHasMore(false); void balance.refetch(); void generations.refetch(); void history.refetch(); };
+  const history = useInfiniteQuery({
+    queryKey: ['ai-credits', user?.id, 'history', 'pages'],
+    queryFn: ({ pageParam }) => aiCreditsApi.history(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (page, _pages, skip) => page.length === 50 ? skip + 50 : undefined,
+    enabled: Boolean(user),
+    staleTime: 0,
+  });
+  const historyEntries = [...new Map(history.data?.pages.flat().map(entry => [entry.id, entry])).values()];
+  const paging = useScrollPaging(online && history.hasNextPage && !history.isFetching && !history.isError
+    ? { cursor: history.data?.pages.length ?? 0, next: () => void history.fetchNextPage() } : undefined);
+  const refresh = () => { if (online) void Promise.allSettled([balance.refetch(), generations.refetch(), history.refetch()]); };
   const entryLabels: Record<string, string> = {
     grant: t('aiCreditsEntryGrant'),
     'referral-reward': t('aiCreditsEntryReferral'),
@@ -66,7 +65,9 @@ export default function AiCreditsScreen() {
   const visibleHistory = historyEntries.filter((entry) => ['grant', 'referral-reward', 'leaderboard-reward', 'charge', 'expire'].includes(entry.kind));
   return <View style={styles.page}>
     <CommonHeader variant="hero" title={t('aiCreditsTitle')} showAiCredits={false} />
-    <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={balance.isRefetching || generations.isRefetching || history.isRefetching} onRefresh={refresh} />} contentContainerStyle={styles.content}>
+    <ScrollView {...paging} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl enabled={online} refreshing={balance.isRefetching || generations.isRefetching || history.isRefetching} onRefresh={refresh} />} contentContainerStyle={styles.content}>
+      <QueryNotice sources={[balance, history, generations]} error={t('aiCreditsLoadError')} />
+      {balance.data && <>
       <LinearGradient colors={[theme.night, theme.nightDeep]} start={[0, 0]} end={[1, 1]} style={styles.hero}>
         <View pointerEvents="none" style={styles.heroGlow} />
         <View style={styles.heroTop}><Text style={styles.heroBadgeText}>{t('aiCreditsHeroBadge')}</Text><Sparkles size={appIconSizes.largePlus} color={theme.sun} /></View>
@@ -92,16 +93,16 @@ export default function AiCreditsScreen() {
       </AnimatedPressable>
       {balance.data?.nextExpiry && <View style={styles.notice}><WalletCards size={appIconSizes.medium} color={theme.ink} /><Text style={styles.noticeText}>{t('aiCreditsExpiryNotice', { date: formatDate(balance.data.nextExpiry) })}</Text></View>}
       <View style={styles.infoCard}><Text style={styles.sectionTitle}>{t('aiCreditsHowTitle')}</Text><Text style={styles.body}>{t('aiCreditsHowBody')}{balance.data && !balance.data.purchasesEnabled ? ` ${t('aiCreditsUnavailableNote')}` : ''}</Text></View>
-      <QueryNotice sources={[balance, history, generations]} error={t('aiCreditsLoadError')} />
-      <View style={styles.sectionHeader}><History size={appIconSizes.mediumPlus} color={theme.violetDeep} /><Text style={styles.sectionTitle}>{t('aiCreditsRecentGenerations')}</Text></View>
+      </>}
+      {generations.data && <View style={styles.sectionHeader}><History size={appIconSizes.mediumPlus} color={theme.violetDeep} /><Text style={styles.sectionTitle}>{t('aiCreditsRecentGenerations')}</Text></View>}
       {generations.isSuccess && visibleGenerations.length === 0 && <Text style={styles.empty}>{failedGenerationCount > 0
         ? t('aiCreditsRecentFailed', { count: failedGenerationCount })
         : t('aiCreditsNoGenerations')}</Text>}
       {visibleGenerations.map((job) => <View key={job.id} style={styles.job}><View style={styles.jobTop}><View style={styles.jobStatusPill}><Text style={styles.jobStatus}>{generationStates[job.status] ?? job.status}</Text></View><Text style={styles.jobCost}>{job.charged} {t('aiCreditsCost')}</Text></View><View style={styles.jobMeta}><Text style={styles.jobKind}>{generationLabels[job.kind] ?? t('aiCreditsUnknownGeneration')}</Text><Text style={styles.jobDate}>{formatDate(job.createdAt)}</Text></View></View>)}
-      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t('aiCreditsHistory')}</Text></View>
+      {(history.data || historyEntries.length > 0) && <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t('aiCreditsHistory')}</Text></View>}
       {visibleHistory.map((entry) => <View key={entry.id} style={styles.historyRow}><Text style={styles.historyKind}>{entryLabels[entry.kind] ?? entry.kind}</Text><Text numberOfLines={1} style={[styles.historyAmount, entry.amount < 0 && styles.negative]}>{entry.amount > 0 ? '+' : ''}{entry.amount}</Text><Text style={styles.historyDate}>{formatDate(entry.createdAt)}</Text></View>)}
       {history.isSuccess && visibleHistory.length === 0 && <Text style={styles.empty}>{t('aiCreditsNoHistory')}</Text>}
-      {historyEntries.length > 0 && historyHasMore && <AnimatedPressable disabled={history.isFetching} onPress={() => setSkip((current) => current + 50)} style={styles.loadMoreButton}><Text style={styles.loadMoreText}>{history.isFetching ? t('aiCreditsLoading') : t('aiCreditsLoadMore')}</Text></AnimatedPressable>}
+      {history.isFetchingNextPage && <Text style={styles.loadMoreText}>{t('aiCreditsLoading')}</Text>}
     </ScrollView>
   </View>;
 }
@@ -147,7 +148,6 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   historyAmount: { flexShrink: 0, textAlign: 'right', color: theme.successText, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   negative: { color: theme.berryDeep, },
   historyDate: { width: 80, textAlign: 'right', color: theme.inkMuted, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  loadMoreButton: { minHeight: 44, borderRadius: appRadii.control, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line },
   loadMoreText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   buyButton: { minHeight: 76, borderRadius: appRadii.card, padding: appSpacing.comfortable, flexDirection: 'row', alignItems: 'center', gap: appSpacing.md, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line },
   buyIcon: { width: 42, height: 42, borderRadius: appRadii.control, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.violetDeep },

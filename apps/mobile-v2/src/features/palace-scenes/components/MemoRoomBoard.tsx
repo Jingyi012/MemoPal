@@ -37,6 +37,7 @@ export function MemoRoomBoard({
   const { styles, theme } = useStyles();
   const { t } = useTranslation('palace');
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [loadedSource, setLoadedSource] = useState<string>();
   const [failedSource, setFailedSource] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const sourceKey = `${scene.id}:${scene.imageSource ?? ''}:${scene.imageUrl ?? ''}`;
@@ -63,7 +64,10 @@ export function MemoRoomBoard({
         style={StyleSheet.absoluteFillObject}
         accessible={false}
         onError={() => setFailedSource(attemptKey)}
-        onLoad={() => setFailedSource(current => current === attemptKey ? undefined : current)}
+        onLoad={() => {
+          setLoadedSource(attemptKey);
+          setFailedSource(current => current === attemptKey ? undefined : current);
+        }}
       /> : null}
       {imageMessage ? <View pointerEvents="box-none" style={styles.imageMessage}>
         {imageFailed ? <Pressable accessibilityRole="button" accessibilityLabel={`${imageMessage}. ${t('roomImageRetry')}`}
@@ -71,7 +75,7 @@ export function MemoRoomBoard({
           <Text style={styles.imageMessageText}>{imageMessage}</Text><Text style={styles.imageRetryText}>{t('roomImageRetry')}</Text>
         </Pressable> : <Text style={styles.imageMessageText}>{imageMessage}</Text>}
       </View> : null}
-      {markers.map((marker, index) => (
+      {(!hasImage || imageFailed || loadedSource === attemptKey) && markers.map((marker, index) => (
         <Pressable
           key={marker.id}
           accessibilityLabel={marker.wordNumber ? `${marker.wordNumber}. ${marker.name}` : marker.name}

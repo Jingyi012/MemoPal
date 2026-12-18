@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { ReminderPreview } from '../components/ProfilePanels';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
@@ -12,7 +13,7 @@ import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Redirect, useRouter } from 'expo-router';
-import { Bell, Clock } from '@/core/icons/lucide';
+import { Clock } from '@/core/icons/lucide';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { MemoPreferenceSwitch } from '../components/MemoPreferenceSwitch';
@@ -22,7 +23,7 @@ type Reminders = UserState['notifications'];
 const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 export default function MemoReminderSettingsScreen() {
-  const { theme, styles } = useStyles();
+  const { styles } = useStyles();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { userState, updateState } = useUserState();
@@ -35,7 +36,7 @@ export default function MemoReminderSettingsScreen() {
   const savingRef = useRef(false);
   const timePicker = useRef<BottomSheetModal>(null);
   const timePickerTrigger = useRef<View>(null);
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   const previous = userState.notifications;
   const notifications = { ...previous, ...draft };
@@ -79,9 +80,9 @@ export default function MemoReminderSettingsScreen() {
     }
   };
 
-  const settings = <MemoPage title={t('notifications')} eyebrow={t('remindersEyebrow')}
+  const settings = <MemoPage title={t('overviewNotifications')} eyebrow={t('remindersEyebrow')}
     onBack={() => savingRef.current ? undefined : router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}>
-    <ReminderPreview level={user.level} title={notifications.dailyLearningReminder && native ? time : t(notifications.reviewReminders ? 'reviewReminders' : 'remindersOff')}
+    <ReminderPreview title={notifications.dailyLearningReminder && native ? time : t(notifications.reviewReminders ? 'reviewReminders' : 'remindersOff')}
       detail={native ? t('remindersDeviceNote') : t('remindersWebNote')} />
     <MemoPreferenceSwitch label={t('reviewReminders')} detail={t('remindersReviewDetail')}
       value={notifications.reviewReminders} disabled={saving || !native} onChange={reviewReminders => edit({ reviewReminders })} />
@@ -103,7 +104,7 @@ export default function MemoReminderSettingsScreen() {
     {status === 'saved' ? <MemoStatus message={t('remindersSaved')} /> : null}
     {anyChanges ? <MemoButton label={saving ? t('saving') : t('remindersSavePreferences')}
       disabled={saving || !validTime.test(time)} onPress={() => void save()} /> : null}
-    <MemoMenuRow icon={Bell} title={t('remindersInbox')} tone={theme.skyTint} onPress={() => { if (!savingRef.current) router.push('/notifications'); }} />
+
   </MemoPage>;
   return <>
     <View style={styles.page} accessibilityElementsHidden={timePickerOpen}

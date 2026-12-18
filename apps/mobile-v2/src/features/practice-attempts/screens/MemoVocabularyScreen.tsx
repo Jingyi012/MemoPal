@@ -1,4 +1,5 @@
-import { QueryNotice } from '@/components/ui/QueryNotice';
+import LoadingView from '@/components/LoadingView';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -27,7 +28,7 @@ const rowsPerPage = 24;
 
 export default function MemoVocabularyScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   if (user.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
   return <Vocabulary key={user.id} userId={user.id} />;
@@ -47,6 +48,7 @@ function Vocabulary({ userId }: { userId: string }) {
   const audio = useVocabularyAudio();
   const favoriteIds = favorites.ids ?? noFavorites;
   const shown = filterVocabulary(vocabulary.words, search, filter, favoriteIds);
+  const online = useOnline();
   const canLoadMore = vocabulary.hasMoreLists || vocabulary.memories.hasNextPage || vocabulary.courses.hasNextPage;
   const loadingMore = vocabulary.loading || vocabulary.memories.isFetchingNextPage || vocabulary.courses.isFetchingNextPage;
   let emptyMessage = t('noWords');
@@ -56,6 +58,16 @@ function Vocabulary({ userId }: { userId: string }) {
   else if (filter === 'learning') emptyMessage = t('noLearning');
 
   return <MemoPage title={t('title')} eyebrow={vocabulary.words.length ? t('wordsExplored', { count: vocabulary.words.length }) : t('yourVocabulary')}
+    paging={shown.length > visibleRows ? {
+      cursor: JSON.stringify([search, filter, visibleRows]), next: () => setVisibleRows(count => count + rowsPerPage),
+    } : online && canLoadMore && !loadingMore && !vocabulary.failed ? {
+      cursor: JSON.stringify([listLimit, vocabulary.memories.data?.pages.length, vocabulary.courses.data?.pages.length]),
+      next: () => {
+        if (vocabulary.hasMoreLists) setListLimit(count => count + VOCABULARY_LIST_PAGE);
+        if (vocabulary.memories.hasNextPage) void vocabulary.memories.fetchNextPage();
+        if (vocabulary.courses.hasNextPage) void vocabulary.courses.fetchNextPage();
+      },
+    } : undefined}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/review')}>
     <View style={styles.search}>
       <Search size={appIconSizes.largePlus} color={theme.violetDeep} />
@@ -66,11 +78,12 @@ function Vocabulary({ userId }: { userId: string }) {
       accessibilityState={{ selected: filter === item.id }} style={[styles.filter, filter === item.id && styles.selected]}
       hitSlop={appLayout.filterChipHitSlop}
       onPress={() => { setFilter(item.id); setVisibleRows(rowsPerPage); }}><Text style={filter === item.id ? text.selectedFilterLabel : text.filterLabel}>{t(item.id)}</Text></Pressable>)}</View>
-    <QueryNotice sources={vocabulary.sources} loading={t('loading')} error={t('loadError')} />
+    <QueryNotice sources={vocabulary.sources.filter(item => !('isFetchNextPageError' in item && item.isFetchNextPageError))}
+      loading={t('loading')} error={t('loadError')} />
     {favorites.error ? <MemoStatus message={t('favoritesError')} retry={favorites.retry} /> : null}
     {filter === 'favorites' ? <Text style={text.caption}>{t('favoritesLocal')}</Text> : null}
     {filter === 'favorites' && !favorites.ids && !favorites.error ? <MemoStatus loading message={t('favoritesLoading')} /> : null}
-    {!vocabulary.loading && !vocabulary.failed && !shown.length && (filter !== 'favorites' || favorites.ids)
+    {!vocabulary.loading && !vocabulary.failed && (!canLoadMore || !online) && !shown.length && (filter !== 'favorites' || favorites.ids)
       ? <MemoStatus message={emptyMessage} /> : null}
     {shown.length ? <View style={styles.words}>{shown.slice(0, visibleRows).map(word => {
       const liked = isFavoriteWord(word, favoriteIds);
@@ -97,13 +110,8 @@ function Vocabulary({ userId }: { userId: string }) {
         </Pressable>
       </View>;
     })}</View> : null}
-    {shown.length > visibleRows ? <MemoButton secondary label={t('showMore')} onPress={() => setVisibleRows(count => count + rowsPerPage)} /> : null}
-    {canLoadMore ? <MemoButton secondary label={loadingMore ? t('loadingMore') : t('loadMore')}
-      disabled={loadingMore} onPress={() => {
-        if (vocabulary.hasMoreLists) setListLimit(count => count + VOCABULARY_LIST_PAGE);
-        if (vocabulary.memories.hasNextPage) void vocabulary.memories.fetchNextPage();
-        if (vocabulary.courses.hasNextPage) void vocabulary.courses.fetchNextPage();
-      }} /> : null}
+    <QueryNotice sources={[vocabulary.memories, vocabulary.courses].filter(source => source.isFetchNextPageError)} />
+    {loadingMore && !vocabulary.loading ? <MemoStatus loading message={t('loadingMore')} /> : null}
     {!vocabulary.loading && !vocabulary.failed && !vocabulary.words.length && !canLoadMore
       ? <MemoButton label={t('openOwnWords')} onPress={() => router.push('/education/word-lists')} /> : null}
   </MemoPage>;

@@ -15,7 +15,7 @@ import { useMemoryModuleAccess } from '@/core/memory';
 import { MemoCourseSummary } from '../components/MemoCourseSummary';
 import { MemoCourseMap } from '../components/MemoCourseMap';
 import { CourseMemories } from '../components/MemoImportedMemory';
-import { MemoPage } from '@/components/ui/MemoPage';
+import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { CourseLessonRow } from '../components/CourseLessonRow';
 import { CommonHeader } from '@/components/CommonHeader';
 import { LearningButton, LearningSkeleton, LearningThemeContext, learningThemeFor, useLearningCopy, useLearningStyles } from '../components/LearningUi';
@@ -60,10 +60,10 @@ export default function EducationPersonalCourseScreen() {
   const preparingPractice = (needsPreparation || isWordCourse) && !preparationReady;
   useEffect(() => {
     const identity = `${user?.id ?? ''}:${courseId}`;
-    if (!user?.id || !course.data?.readyToLearn || needsCourseLanguage || (!isWordCourse && !needsPreparation) || preparationStarted.current === identity) return;
+    if (!online || !user?.id || !course.data?.readyToLearn || needsCourseLanguage || (!isWordCourse && !needsPreparation) || preparationStarted.current === identity) return;
     preparationStarted.current = identity;
     preparePractice();
-  }, [user?.id, courseId, course.data?.readyToLearn, needsCourseLanguage, isWordCourse, needsPreparation, preparePractice]);
+  }, [online, user?.id, courseId, course.data?.readyToLearn, needsCourseLanguage, isWordCourse, needsPreparation, preparePractice]);
   const sync = usePersonalWordCursor(courseId, isWordCourse && !!course.data?.readyToLearn && preparationReady,
     () => activity.touch({ source: 'personal', courseId, syncPending: false }));
   const progress = useEducationGuidedCourseProgress(course.data?.readyToLearn && (!isWordCourse || hasAssessments) ? courseId : ''); const practice = useStartOrResumeEducationGuidedSession();
@@ -242,9 +242,9 @@ export default function EducationPersonalCourseScreen() {
     if (positionRef.current?.objectiveId === unit.objectiveId) savePosition({ ...positionRef.current, readingPosition: value.position, readingFinished: value.finished });
   };
   const studyStatus = <>
-    {online && preparingPractice ? <Text style={s.small}>{zh ? '正在准备词汇练习…' : 'Preparing word practice…'}</Text> : null}
+    {online && preparingPractice ? <MemoStatus loading message={zh ? '正在准备词汇练习…' : 'Preparing word practice…'} /> : null}
     {online && prepare.isError ? <View><Text accessibilityRole="alert" style={s.small}>{zh ? '无法准备服务器练习，可以重试。' : 'Could not prepare server practice. Try again.'}</Text><LearningButton secondary label={zh ? '重试' : 'Retry'} onPress={() => prepare.mutate()} /></View> : null}
-    {online && practice.isPending ? <Text style={s.small}>{copy.personalCoursePreparingPractice}</Text> : practice.isError ? <Text accessibilityRole="alert" style={s.body}>{copy.personalCoursePracticeLoadError}</Text> : null}
+    {online && practice.isPending ? <MemoStatus loading message={copy.personalCoursePreparingPractice} /> : practice.isError ? <MemoStatus message={copy.personalCoursePracticeLoadError} /> : null}
     {activity.saveError ? <Text accessibilityRole="alert" style={s.small}>{copy.personalCourseReadingSaveError}</Text> : null}
     {online && isWordCourse && (!sync.ready || !reconciliationReady) ? <Text style={s.small}>{zh ? '正在读取学习位置…' : 'Loading your learning position…'}</Text> : null}
     {sync.loadError ? <Text accessibilityRole="alert" style={s.small}>{zh ? '无法同步学习位置，本次保存在此设备。重新连接后可比较并选择要继续的位置。' : 'Your position is saved on this device. Reopen when connected to compare and choose where to continue.'}</Text> : null}
@@ -256,12 +256,12 @@ export default function EducationPersonalCourseScreen() {
     <MemoPage title={course.data.title} eyebrow={copy.publicCourseOverviewEyebrow} onBack={() => router.back()}>
       <Text style={s.body}>{zh ? '为未标注语言的内容选择语言，已有的词语语言会保留。' : 'Choose a language for items without one. Existing item languages are kept.'}</Text>
       {([['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['ms', 'Bahasa Melayu']] as const).map(([code, label]) =>
-        <LearningButton key={code} secondary label={label} disabled={setLanguage.isPending} onPress={() => setLanguage.mutate(code)} />)}
+        <LearningButton key={code} secondary label={label} disabled={!online || setLanguage.isPending} onPress={() => setLanguage.mutate(code)} />)}
       {setLanguage.isError ? <Text accessibilityRole="alert" style={s.small}>{zh ? '无法设置语言，请确认课程内容使用相同语言后重试。' : 'Could not set the language. Check that the course content uses the same language and try again.'}</Text> : null}
     </MemoPage>
   </LearningThemeContext.Provider>;
   if (needsChoice) return <View style={s.page}>
-    <CommonHeader title={copy.personalCourseTitle} showAiCredits={false} backAction={() => router.back()} />
+    <CommonHeader variant="hero" title={copy.personalCourseTitle} showAiCredits={false} backAction={() => router.back()} />
     <View style={[s.card, { margin: appSpacing.lg, gap: appSpacing.md }]}>
       <Text accessibilityRole="header" style={s.title}>{zh ? '选择继续的位置' : 'Choose where to continue'}</Text>
       <Text style={s.body}>{zh ? '此设备有尚未同步的位置，服务器也有不同的记录。选择后才会更新服务器；如果词表已修改，学习会从头开始。' : 'This device has an unsynced position and the server has a different one. The server changes only after you choose. If the list changed, learning starts over.'}</Text>
@@ -321,13 +321,13 @@ export default function EducationPersonalCourseScreen() {
               {lessons.map(({ item, index }, position) => {
                 const done = completed(index);
                 const lessonName = position === 0 && /^(unit|单元)\s*\d+$/i.test(item.title) ? copy.draftLessonNumber(1) : item.title;
-                return <CourseLessonRow key={item.id} title={lessons.length > 1 ? lessonName : ''} number={lessons.length > 1 ? position + 1 : undefined}
+                return <CourseLessonRow key={item.id} embedded words={item.studyItems} title={lessonName} number={position + 1}
                   complete={done} disabled={!studyReady || progress.isError}
                   started={index === currentIndex || index === remoteIndex || index === lastActivityIndex ||
                     currentLessons.some(lesson => lesson.assessmentId === item.assessmentId && lesson.isStarted)}
                   onPress={() => { setReplaying(done); openStudy(index, !done); }} />;
               })}
-              <CourseMemories sources={course.data?.memorySources?.filter(source => lessons.some(({ item }) => item.objectiveId === source.objectiveId))} />
+              <CourseMemories embedded sources={course.data?.memorySources?.filter(source => lessons.some(({ item }) => item.objectiveId === source.objectiveId))} />
             </>,
           };
         })} />
@@ -336,8 +336,8 @@ export default function EducationPersonalCourseScreen() {
     </MemoPage>
   </LearningThemeContext.Provider>;
   return <LearningThemeContext.Provider value={subjectTheme}><View style={s.page}>
-    <CommonHeader title={selected !== null ? (course.data?.title ?? copy.personalCourseStudyContent) : copy.personalCourseTitle} showAiCredits={false} backAction={closeStudy} />
-    {course.isPending || course.isError || !course.data ? <QueryNotice sources={[course]} error={copy.personalCourseLoadError} />
+    <CommonHeader variant="hero" title={selected !== null ? (course.data?.title ?? copy.personalCourseStudyContent) : copy.personalCourseTitle} showAiCredits={false} backAction={closeStudy} />
+    {course.isPending || course.isError || !course.data ? <QueryNotice inset sources={[course]} error={copy.personalCourseLoadError} />
       : !course.data.readyToLearn ? <View style={s.card}><Text style={s.body}>{copy.personalCourseDraft}</Text><LearningButton label={copy.personalCourseContinueEditing} onPress={() => router.replace(`/education/create-course?draftId=${courseId}` as Href)} /></View>
         : null}
     {studyStatus}

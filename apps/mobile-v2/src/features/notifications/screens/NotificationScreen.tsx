@@ -34,7 +34,7 @@ const NotificationScreen = () => {
   const { language, t } = useTranslation('notifications');
   const inbox = useNotifications();
   const connected = useOnline();
-  const { data: notifications = [], refetch, isRefetching } = inbox;
+  const { data: notifications, refetch, isRefetching } = inbox;
   const { markAsRead, dismiss, restore, markAllAsRead } = useNotificationMutations();
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedNotificationIds, setSelectedNotificationIds] = useState<string[]>([]);
@@ -44,7 +44,7 @@ const NotificationScreen = () => {
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeNotifications = useMemo(
-    () => notifications.filter((notification) => !notification.isDismissed),
+    () => notifications?.filter((notification) => !notification.isDismissed) ?? [],
     [notifications]
   );
 
@@ -118,9 +118,10 @@ const NotificationScreen = () => {
   const isAllSelected = allSelectableIds.length > 0 && selectedCount === allSelectableIds.length;
 
   useEffect(() => {
-    setSelectedNotificationIds((previous) =>
-      previous.filter((id) => allSelectableIds.includes(id))
-    );
+    setSelectedNotificationIds(previous => {
+      const remaining = previous.filter(id => allSelectableIds.includes(id));
+      return remaining.length === previous.length ? previous : remaining;
+    });
   }, [allSelectableIds]);
 
   useEffect(() => {
@@ -373,7 +374,7 @@ const NotificationScreen = () => {
         onRefresh={refetch}
         refreshing={isRefetching}
         contentContainerStyle={{ paddingBottom: isSelectionMode ? 132 : undoPayload ? 110 : 40 }}
-        ListHeaderComponent={<QueryNotice sources={[inbox]} />}
+        ListHeaderComponent={<QueryNotice inset sources={[inbox]} />}
         ListEmptyComponent={!inbox.isSuccess ? null :
           <View className="mt-32 items-center justify-center p-6">
             <View className="h-20 w-20 items-center justify-center rounded-full bg-tint-sky">

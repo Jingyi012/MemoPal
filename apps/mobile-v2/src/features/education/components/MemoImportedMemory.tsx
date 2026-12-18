@@ -2,8 +2,9 @@ import { courseRoomGroups } from '../utils/publicRoomSave';
 import { useRouter } from 'expo-router';
 import { getPalaceSceneName } from '@/features/palace-scenes/utils/palaceLocalization';
 import { AppText as Text } from '@/components/ui/AppText';
-import { AppImage } from '@/components/AppImage';
-import { MemoMenuRow, MemoStatus } from '@/components/ui/MemoPage';
+import { PreviewImage } from '@/components/ui/PreviewImage';
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { MemoMenuRow } from '@/components/ui/MemoPage';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useMemorySet } from '@/features/memory-sets/hooks/useMemorySets';
 import { MemoRoomBoard } from '@/features/palace-scenes/components/MemoRoomBoard';
@@ -18,13 +19,13 @@ import type { MemoryCourseSource } from '../types/memoryCourseSource.types';
 import { useVocabularyAudio } from '@/features/practice-attempts/hooks/useVocabularyAudio';
 import { DoorOpen, Square, Volume2 } from '@/core/icons/lucide';
 
-export function CourseMemories({ sources = [] }: { sources?: readonly MemoryCourseSource[] }) {
+export function CourseMemories({ sources = [], embedded }: { embedded?: boolean; sources?: readonly MemoryCourseSource[] }) {
   return <>{courseRoomGroups(sources).map(([source, ...others]) =>
-    <MemoImportedMemory key={source.memorySetId} source={source} alternatives={others} />)}</>;
+    <MemoImportedMemory key={source.memorySetId} source={source} embedded={embedded} alternatives={others} />)}</>;
 }
 
 /** Read the original bindings and schedules instead of recreating or resetting them. */
-export function MemoImportedMemory({ source, alternatives = [], initiallyOpen = false, showReviewSummary = true }: { source: MemoryCourseSource; alternatives?: MemoryCourseSource[]; initiallyOpen?: boolean; showReviewSummary?: boolean }) {
+export function MemoImportedMemory({ source, embedded, alternatives = [], initiallyOpen = false, showReviewSummary = true }: { embedded?: boolean; source: MemoryCourseSource; alternatives?: MemoryCourseSource[]; initiallyOpen?: boolean; showReviewSummary?: boolean }) {
   const { language } = useTranslation('wordLists');
   const router = useRouter();
   const zh = language === 'zh';
@@ -40,18 +41,18 @@ export function MemoImportedMemory({ source, alternatives = [], initiallyOpen = 
   const pegs = memory.data?.techniquePlan?.pegBindings ?? [];
   if (!initiallyOpen && scene.data && sceneId && memory.data && bindings.length &&
     bindings.every(binding => scene.data.loci.some(locus => locus.id === binding.locusId))) {
-    return <MemoMenuRow icon={DoorOpen} title={zh ? '查看记忆房间' : 'View memory room'}
-      leading={scene.data.imageSource || scene.data.imageUrl ? <AppImage imageUrl={scene.data.imageUrl} imageSource={scene.data.imageSource}
-        style={styles.roomThumbnail} contentFit="cover" accessible={false} /> : undefined}
+    return <MemoMenuRow embedded={embedded} icon={DoorOpen} title={zh ? '查看记忆房间' : 'View memory room'}
+      leading={scene.data.imageSource || scene.data.imageUrl ? <View style={styles.roomThumbnail}><PreviewImage key={sceneId} imageUrl={scene.data.imageUrl} imageSource={scene.data.imageSource}
+        style={styles.roomThumbnail} contentFit="cover" accessible={false} /></View> : undefined}
       subtitle={getPalaceSceneName(scene.data, language) +
         (alternatives.length ? (zh ? ` · ${alternatives.length + 1} 套摆法` : ` · ${alternatives.length + 1} layouts`) : '') + (due ? (zh ? ' · 待复习 ' : ' · Due ') + due : '')}
       onPress={() => router.push({ pathname: '/palaces/rooms/[sceneId]', params: { fromCourse: '1', sceneId, memorySetId: source.memorySetId, variants: alternatives.map(item => item.memorySetId).join(',') } })} />;
   }
-  if (alternatives.length && (memory.isLoading || scene.isLoading)) {
-    return <MemoStatus loading message={zh ? '正在加载房间…' : 'Loading room…'} />;
+  if (!memory.data || (sceneId && !scene.data && !scene.isError)) {
+    return <QueryNotice sources={sceneId ? [memory, scene] : [memory]} />;
   }
   if (alternatives.length) return <>
-    {[source, ...alternatives].map(item => <MemoImportedMemory key={item.memorySetId} source={item} />)}
+    {[source, ...alternatives].map(item => <MemoImportedMemory key={item.memorySetId} source={item} embedded={embedded} />)}
   </>;
   return <View style={styles.card}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} style={styles.trigger}>
@@ -60,9 +61,7 @@ export function MemoImportedMemory({ source, alternatives = [], initiallyOpen = 
       <Text style={styles.title}>{open ? '−' : '+'}</Text>
     </Pressable>
     {open ? <>
-      {memory.isLoading ? <MemoStatus loading message={zh ? '正在加载记忆…' : 'Loading memory…'} /> : memory.isError ?
-        <MemoStatus message={zh ? '无法加载原有记忆。' : 'Could not load the original memory.'} retry={() => void memory.refetch()} /> : null}
-      {sceneId && scene.isError ? <MemoStatus message={zh ? '无法加载房间。' : 'Could not load the room.'} retry={() => void scene.refetch()} /> : null}
+      <QueryNotice sources={sceneId ? [memory, scene] : [memory]} />
       {memory.data?.techniqueKey === 'palace' && bindings.length > 0 && (!sceneId ||
         (scene.error as { response?: { status?: number } } | null)?.response?.status === 404 ||
         (scene.data && bindings.some(binding => !scene.data.loci.some(locus => locus.id === binding.locusId)))) ?
@@ -88,7 +87,7 @@ export function MemoImportedMemory({ source, alternatives = [], initiallyOpen = 
           {item.prompt ? <Text style={styles.body}>{item.prompt}</Text> : null}
           {item.hint ? <Text style={styles.body}>{item.hint}</Text> : null}
           {binding?.associationText || peg?.sceneText ? <Text style={styles.body}>{binding?.associationText ?? peg?.sceneText}</Text> : null}
-          {imageUrl ? <AppImage imageUrl={imageUrl} style={styles.image} /> : null}
+          {imageUrl ? <View style={styles.image}><PreviewImage key={imageUrl} imageUrl={imageUrl} style={styles.image} /></View> : null}
           {audioState === 'error' ? <Text style={styles.caption}>{zh ? '无法播放发音。' : 'Could not play pronunciation.'}</Text> : null}
           {review ? <Text style={styles.caption}>{zh ? `复习阶段 ${review.reviewCount} · 下次 ${new Date(review.dueAt).toLocaleDateString()}` : `Review stage ${review.reviewCount} · Next ${new Date(review.dueAt).toLocaleDateString()}`}</Text> : null}
         </View>;
@@ -98,7 +97,7 @@ export function MemoImportedMemory({ source, alternatives = [], initiallyOpen = 
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
-  roomThumbnail: { width: 74, height: 54, borderRadius: appRadii.control, backgroundColor: theme.sunTint },
+  roomThumbnail: { overflow: 'hidden', width: 74, height: 54, borderRadius: appRadii.control, backgroundColor: theme.sunTint },
   card: { borderRadius: appRadii.card, backgroundColor: theme.paper, padding: appSpacing.md, gap: appSpacing.compact },
   trigger: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
   copy: { flex: 1, gap: appSpacing.micro },
@@ -107,5 +106,5 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   caption: { ...appTextStyles.figmaCaption, color: theme.inkSoft },
   item: { padding: appSpacing.sm, gap: appSpacing.fine, borderRadius: appRadii.control, backgroundColor: theme.mintTint },
   audio: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  image: { width: '100%', height: 160, borderRadius: appRadii.control },
+  image: { overflow: 'hidden', width: '100%', height: 160, borderRadius: appRadii.control },
 }));

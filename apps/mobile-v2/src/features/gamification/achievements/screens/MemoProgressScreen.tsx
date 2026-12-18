@@ -11,7 +11,7 @@ import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { useRouter } from 'expo-router';
-import { BookOpen, Medal, CalendarDays, ChartNoAxesColumnIncreasing, Trophy } from '@/core/icons/lucide';
+import { BookOpen, Medal, CalendarDays, ChartNoAxesColumnIncreasing, History, Trophy } from '@/core/icons/lucide';
 import { StyleSheet, View } from 'react-native';
 
 export default function MemoProgressScreen() {
@@ -54,6 +54,7 @@ export default function MemoProgressScreen() {
         <MemoStat variant="progress" label={t('progressRooms')} value={roomCount ?? '—'} tone={theme.peachTint} />
       </View>
     </View>
+    <MemoMenuRow icon={History} title={t('achievementRewardHistory')} tone={theme.skyTint} onPress={() => router.push('/rewards-history')} />
     <MemoMenuRow icon={Trophy} title={catalog('leaderboard')} subtitle={board('leaderboardMenuHint')} tone={theme.mintTint} onPress={() => router.push('/community/leaderboard')} />
   </MemoPage>;
 }

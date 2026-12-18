@@ -53,7 +53,7 @@ export default function EducationPersonalCoursesScreen({ initialFilter = 'all', 
   const personalRemoval = pendingRemoval?.source === 'personal';
   if (user?.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
   return <View style={common.page}>
-    <CommonHeader hideBackButton={tabEntry} additionalContent={workspaceNavigation} showAiCredits={false} title={tabEntry ? copy.myCoursesLearnTitle : copy.myCoursesLibraryTitle} actions={[{ component: <LearningWorkspaceActions /> }]} />
+    <CommonHeader variant={tabEntry ? undefined : "hero"} hideBackButton={tabEntry} additionalContent={workspaceNavigation} showAiCredits={false} title={tabEntry ? copy.myCoursesLearnTitle : copy.myCoursesLibraryTitle} actions={[{ component: <LearningWorkspaceActions /> }]} />
     <FlatList key={viewMode} numColumns={grid ? 2 : 1} columnWrapperStyle={grid ? s.gridColumns : undefined} onLayout={event => setListWidth(event.nativeEvent.layout.width)} data={filtered} keyExtractor={item => `${item.source}-${item.course.id}`} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl tintColor={theme.violetDeep} colors={[theme.violetDeep]} refreshing={personal.isRefetching || saved.isRefetching} onRefresh={refresh} />}
       ListHeaderComponent={<View style={{ gap: appSpacing.lg, marginBottom: appSpacing.micro }}>
@@ -67,7 +67,7 @@ export default function EducationPersonalCoursesScreen({ initialFilter = 'all', 
           <View style={s.heroCopy}>
             <View style={s.heroBadge}><Ionicons name="library-outline" size={appIconSizes.tiny} color={theme.heroInk} /><Text style={s.heroBadgeText}>{copy.myCoursesShelfEyebrow}</Text></View>
             <Text style={s.heroTitle}>{copy.myCoursesShelfTitle}</Text>
-            <Text style={s.heroMeta}>{copy.myCoursesShelfCounts(personal.data?.length ?? '…', saved.data?.length ?? '…')}</Text>
+            {personal.data && saved.data && <Text style={s.heroMeta}>{copy.myCoursesShelfCounts(personal.data.length, saved.data.length)}</Text>}
           </View>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><CompanionActor stage={profile.user?.level ?? 1} size={94} cue={{ action: 'hello', sequence: 0 }} /></View>
         </View> : null}
@@ -83,7 +83,7 @@ export default function EducationPersonalCoursesScreen({ initialFilter = 'all', 
             { value: 'saved', label: copy.myCoursesFilterSaved, count: saved.data?.length ?? '…' },
             { value: 'draft', label: copy.myCoursesFilterDrafts, count: personal.data ? drafts : '…' },
           ]} />
-          <Text style={[s.small, { flex: 1 }]}>{copy.myCoursesItemCount(filtered.length)}</Text>
+          <Text style={[s.small, { flex: 1 }]}>{sources.every(source => source.data !== undefined) ? copy.myCoursesItemCount(filtered.length) : null}</Text>
           <LearningIconButton icon={grid ? 'list-outline' : 'grid-outline'} label={grid ? copy.myCoursesListView : copy.myCoursesGridView} variant="plain"
             onPress={() => { Keyboard.dismiss(); setViewMode(grid ? 'list' : 'grid'); }} />
         </View>

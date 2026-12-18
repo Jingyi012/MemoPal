@@ -16,7 +16,9 @@ test('practice again opens completed questions instead of the previous completio
 test('private results do not request public course details and return to the private course', () => {
   assert.deepEqual(guidedSummaryCourseTarget('private-course', undefined, true), { publicCourseId: '', nextPath: '/education/my-courses/[courseId]' });
   assert.deepEqual(guidedSummaryCourseTarget('public-course', undefined, false), { publicCourseId: 'public-course', nextPath: '/community/education/[courseId]' });
-  assert.equal(guidedSummaryCourseTarget('class-course', 'class', false).publicCourseId, '');
+  assert.deepEqual(guidedSummaryCourseTarget('class-course', 'class', false), {
+    publicCourseId: '', classroomId: 'class', nextPath: '/education/classrooms/[classroomId]/courses/[courseId]',
+  });
 });
 
 test('captures an immutable retry payload with only the strict API request fields', () => {

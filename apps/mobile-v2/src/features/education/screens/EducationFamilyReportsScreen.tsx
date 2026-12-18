@@ -104,17 +104,15 @@ function FamilyProgress({ dashboard }: { dashboard: boolean }) {
   const title = dashboard ? copy.familyParentDashboard : currentReport ? copy.familyChildProgress(currentReport.studentName) : copy.familyReportTitle;
   return <MemoPage eyebrow={dashboard ? copy.familyOverviewEyebrow : copy.familyChildEyebrow} title={title}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/education/family-reports')}>
-    {!connected ? <MemoStatus message={copy.locale.startsWith('zh') ? '联网后可查看家庭报告。' : 'Connect to view family reports.'} />
-      : children.isError || children.isPaused ? <QueryNotice sources={[children]} error={copy.familyLoadError} />
-      : !children.isFetchedAfterMount ? <MemoStatus loading message={copy.familyReportLoading} />
+    {!connected || children.isError || !children.isFetchedAfterMount
+      ? <QueryNotice requireFresh sources={[children]} loading={copy.familyReportLoading} error={copy.familyLoadError} />
       : !child ? <MemoStatus message={dashboard ? copy.familyNoChildren : copy.familyReportUnavailable} />
       : <>
         {dashboard && (children.data?.length ?? 0) > 1 ? <View style={styles.switcher}>
           {children.data?.map(item => <MemoFamilyChildRow key={item.studentUserId} child={item} compact
             selected={item.studentUserId === child.studentUserId} onPress={() => setSelectedId(item.studentUserId)} />)}
         </View> : null}
-        {report.isError || report.isPaused ? <MemoStatus message={copy.familyReportUnavailable} retry={() => void report.refetch()} />
-          : !currentReport ? <MemoStatus loading message={copy.familyReportLoading} />
+        {!currentReport ? <QueryNotice requireFresh sources={[report]} loading={copy.familyReportLoading} error={copy.familyReportUnavailable} />
           : <MemoFamilyProgressLayout key={currentReport.studentUserId} dashboard={dashboard} report={currentReport}
             onOpen={() => router.push({ pathname: '/education/family-reports/[studentId]', params: { studentId: child.studentUserId } })} />}
       </>}

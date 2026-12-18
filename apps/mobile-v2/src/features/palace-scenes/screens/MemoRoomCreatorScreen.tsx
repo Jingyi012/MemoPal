@@ -12,7 +12,7 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Camera, Check } from '@/core/icons/lucide';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { MemoPalaceAccess } from '../components/MemoPalaceAccess';
 import { MemoRoomBoard } from '../components/MemoRoomBoard';
 import { MemoRoomCard, memoRoomGrid } from '../components/MemoRoomCard';
@@ -39,8 +39,6 @@ function RoomCreator() {
   const { language, t } = useTranslation('palace');
   const { createCustom } = usePalaceSceneMutations();
   const [name, setName] = useState('');
-  const [selection, setSelection] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const [preview, setPreview] = useState<{ template: PalaceScene; request: PalaceSceneUpsertRequest }>();
   const [landmark, setLandmark] = useState('');
   const inFlight = useRef(false);
@@ -55,21 +53,30 @@ function RoomCreator() {
   const templates = (scenes.data ?? []).filter(scene => scene.isTemplate && scene.status === 'published' && scene.loci.length > 0);
   const available = (scene: PalaceScene) => !!user && !!scene.imageUrl && isPalaceSceneUnlocked(scene, user.level ?? 1, !!user.isPremium);
   const ordered = [...templates.filter(available), ...templates.filter(scene => !available(scene))];
-  const selected = ordered.find(scene => scene.id === selection && available(scene)) ?? ordered.find(available);
   const canCreate = limits.customPalaces > 0;
-  const back = () => {
+  const resetCreate = createCustom.reset;
+  const back = useCallback(() => {
     if (inFlight.current) return;
     if (preview) {
       setPreview(undefined);
-      createCustom.reset();
+      resetCreate();
     } else if (router.canGoBack()) router.back();
-    else router.replace('/palaces');
-  };
+    else router.replace('/education/memory-collection');
+  }, [preview, resetCreate, router]);
+  useFocusEffect(useCallback(() => {
+    if (!preview) return;
+    const handler = BackHandler.addEventListener('hardwareBackPress', () => {
+      back();
+      return true;
+    });
+    return () => handler.remove();
+  }, [preview, back]));
+
   function save() {
-    if (!connected || !preview || !user || !canCreate || !available(preview.template) || inFlight.current) return;
+    if (!connected || !name.trim() || !preview || !user || !canCreate || !available(preview.template) || inFlight.current) return;
     inFlight.current = true;
     const userId = user.id;
-    void createCustom.mutateAsync(preview.request).then(room => {
+    void createCustom.mutateAsync({ ...preview.request, name: name.trim() }).then(room => {
       if (!focused.current || accountId.current !== userId) return;
       if (fromWordListRoom === '1' && courseId && unitId) router.dismissTo({ pathname: '/education/word-list-room', params: { courseId, unitId, roomId: room.id } });
       else if (fromWordList === '1' && router.canGoBack()) router.dismissTo({ pathname: '/education/word-list-import', params: { roomId: room.id, ...(memoryFolderId ? { memoryFolderId } : {}) } });
@@ -77,7 +84,15 @@ function RoomCreator() {
     }).catch(() => undefined).finally(() => { inFlight.current = false; });
   }
 
-  return <MemoPage title={preview ? preview.request.name : t('roomCreatorTitle')} eyebrow={preview ? t('roomPreviewEyebrow') : t('roomChooseTemplate')} onBack={back}>
+  const zh = language === 'zh';
+  const footer = preview && (canCreate
+    ? <MemoButton disabled={!connected || !name.trim() || createCustom.isPending || !available(preview.template)}
+        label={!connected ? (zh ? '联网后保存' : 'Connect to save') : createCustom.isPending ? t('roomCreatorSaving') : t('roomCreatorSave')} onPress={save} />
+    : <MemoButton label={t('roomCreatorSeePremium')} onPress={() => router.push('/premium')} />);
+
+  return <MemoPage title={preview ? t('roomCreatorPreview') : t('roomCreatorTitle')}
+    eyebrow={preview ? '2 / 2 · ' + getPalaceSceneName(preview.template, language) : '1 / 2 · ' + t('roomChooseTemplate')}
+    key={preview ? 'preview' : 'choose'} onBack={back} footer={footer}>
     {preview ? <>
       <MemoRoomBoard scene={preview.template} active={landmark} onSelect={setLandmark} markers={getPalaceLoci(preview.template).map(locus => ({
         ...locus, name: getPalaceLocusName(locus, language),
@@ -85,41 +100,31 @@ function RoomCreator() {
       {landmark ? <Text style={[appTextStyles.figmaLabel, styles.text]}>{getPalaceLocusName(preview.template.loci.find(locus => locus.id === landmark)!, language)}</Text> : null}
       <View style={styles.note}><Check size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomCreatorLandmarksReady', { count: preview.request.loci.length })}</Text></View>
       {createCustom.isError ? <MemoStatus message={getNumberPegErrorMessage(createCustom.error, t('roomCreatorSaveError'))} /> : null}
-      {canCreate ? <MemoButton disabled={!connected || createCustom.isPending} label={!connected ? (language === 'zh' ? '联网后保存' : 'Connect to save') : createCustom.isPending ? t('roomCreatorSaving') : t('roomCreatorSave')} onPress={save} /> : <>
-        <MemoStatus message={t('roomCreatorTemplateOnly')} />
-        <MemoButton label={t('roomCreatorSeePremium')} onPress={() => router.push('/premium')} />
-      </>}
-      <MemoButton secondary disabled={createCustom.isPending} label={t('roomCreatorEditName')} onPress={back} />
+      {canCreate ? <>
+        <Text style={[appTextStyles.figmaLabel, styles.text]}>{t('roomName')}</Text>
+        <AppTextInput accessibilityLabel={t('roomName')} placeholder={t('roomName')} value={name}
+          editable={!createCustom.isPending} onChangeText={setName} maxLength={200} style={styles.field} />
+      </> : <MemoStatus message={t('roomCreatorTemplateOnly')} />}
     </> : <>
-      <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.text]}>{t('roomChooseTemplateHeading')}</Text>
-      <Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomTemplateHint')}</Text>
+      <MemoMenuRow icon={Camera} title={t('roomOwnPhoto')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: fromWordListRoom === '1' && courseId && unitId ? { fromWordListRoom: '1', courseId, unitId } : fromWordList === '1' ? { fromWordList: '1', ...(memoryFolderId ? { memoryFolderId } : {}) } : {} })} />
+      <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.text]}>{t('roomStartTemplate')}</Text>
       <QueryNotice sources={[scenes, account]} loading={t('roomCreatorLoadingTemplates')} error={t('roomCreatorTemplatesError')} />
       {scenes.isSuccess && !templates.length ?
           <MemoStatus message={t('roomCreatorNoTemplates')} /> : null}
-      <View style={memoRoomGrid.grid}>{(showAll ? ordered : ordered.slice(0, 4)).map(scene => {
+      <View style={memoRoomGrid.grid}>{ordered.map(scene => {
         const locked = !available(scene);
         const qualifier = roomQualifier(scene, ordered, language);
         const detail = locked ? (scene.isPremium && !user?.isPremium ? t('roomCreatorPremiumRoom') : t('roomCreatorUnlockLevel', { level: scene.unlockLevel })) : t('roomCreatorLandmarks', { count: scene.loci.length });
-        return <MemoRoomCard key={scene.id} scene={scene} name={getPalaceSceneName(scene, language)} selected={selected?.id === scene.id} compact
+        return <MemoRoomCard key={scene.id} scene={scene} name={getPalaceSceneName(scene, language)} compact
           detail={qualifier.key === 'roomCreatorStarterTemplate' && !locked ? t('roomCreatorStarterTemplate') + ' · ' + detail : qualifier.number ? `#${qualifier.number} · ${detail}` : detail}
-          locked={locked} disabled={locked} onPress={() => setSelection(scene.id)} />;
+          locked={locked} disabled={locked} onPress={() => {
+            if (!available(scene)) return;
+            const initialName = getPalaceSceneName(scene, language);
+            setName(initialName);
+            setLandmark('');
+            setPreview({ template: scene, request: roomRequest(scene, initialName, Crypto.randomUUID()) });
+          }} />;
       })}</View>
-      {ordered.length > 4 ? <MemoButton secondary label={showAll ? t('roomCreatorShowFewer') : t('roomCreatorMore')} onPress={() => {
-        if (showAll && !ordered.slice(0, 4).some(scene => scene.id === selection)) setSelection('');
-        setShowAll(!showAll);
-      }} /> : null}
-      {selected && available(selected) ? <>
-        {selected.description?.trim() ? <Text style={[appTextStyles.figmaBody, styles.body]}>{selected.description}</Text> : null}
-        <Text style={[appTextStyles.figmaLabel, styles.text]}>{t('roomName')}</Text>
-        <AppTextInput accessibilityLabel={t('roomName')} placeholder={`${t('roomName')} · ${getPalaceSceneName(selected, language)}`}
-          value={name} onChangeText={setName} maxLength={200} style={styles.field} />
-        <View style={styles.note}><Check size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomCreatorLandmarksSelected', { count: selected.loci.length })}</Text></View>
-        <MemoButton label={canCreate ? t('roomCreatorPreviewSave') : t('roomCreatorPreview')} disabled={!name.trim()} onPress={() => {
-          setLandmark('');
-          setPreview({ template: selected, request: roomRequest(selected, name, Crypto.randomUUID()) });
-        }} />
-      </> : null}
-      <MemoMenuRow icon={Camera} title={t('roomOwnPhoto')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: fromWordListRoom === '1' && courseId && unitId ? { fromWordListRoom: '1', courseId, unitId } : fromWordList === '1' ? { fromWordList: '1', ...(memoryFolderId ? { memoryFolderId } : {}) } : {} })} />
     </>}
   </MemoPage>;
 }

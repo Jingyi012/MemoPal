@@ -4,7 +4,7 @@ import { roomWordPlacements } from '../src/features/palace-scenes/utils/roomWord
 import { associationRequest, roomRequest } from '../src/features/palace-scenes/utils/memoRoomRequest.ts';
 import { roomQualifier } from '../src/features/palace-scenes/utils/roomQualifier.ts';
 import { latestPalaceRoomSummary } from '../src/features/memory-sets/utils/palaceRoomSummary.ts';
-import { roomGalleryGroups, suggestedRooms } from '../src/features/palace-scenes/utils/roomGalleryGroups.ts';
+import { roomGalleryGroups } from '../src/features/palace-scenes/utils/roomGalleryGroups.ts';
 
 test('room gallery groups owned rooms and used templates ahead of unused templates', () => {
   const own = { scene: { isTemplate: false } };
@@ -89,10 +89,9 @@ test('room selection never substitutes another memory while the requested one lo
   assert.equal(roomMemorySelection('room', '', [first], undefined, true, target).memory, target);
 });
 
-test('room suggestions omit duplicate names without hiding any of the original templates', () => {
-  const groups = { yours: ['Home'], templates: [' home ', 'Park', 'PARK', 'Hall', 'Office', 'Porch', 'Library'] };
-  assert.deepEqual(suggestedRooms(groups, item => item), ['Park', 'Hall', 'Office', 'Porch']);
-  assert.equal(groups.templates.length, 7);
+test('the gallery preserves templates with duplicate names and more than four entries', () => {
+  const templates = Array.from({ length: 7 }, (_, id) => ({ scene: { id, isTemplate: true, name: 'Home' } }));
+  assert.deepEqual(roomGalleryGroups(templates).templates, templates);
 });
 
 test('room switcher retains an off-page selection and prefers paged data once loaded', () => {

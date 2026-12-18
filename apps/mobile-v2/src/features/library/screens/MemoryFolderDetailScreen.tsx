@@ -1,7 +1,8 @@
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { CommonHeader } from '@/components/CommonHeader';
-import LoadingView from '@/components/LoadingView';
 import { MemoryLibraryItemCard } from '../components/MemoryLibraryItemCard';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { LearningIconButton } from '@/features/education/components/LearningIconButton';
@@ -13,11 +14,10 @@ import { BookOpen } from '@/core/icons/lucide';
 import { usePersonalStudyCourses } from '@/features/education/hooks/usePersonalStudy';
 import { useMemoryFolderMutations, useMemoryFolders } from '../hooks/useMemoryFolders';
 import { useInfiniteMemorySets } from '@/features/memory-sets';
-import { getNumberPegErrorMessage } from '@/features/number-peg/utils/numberPegErrors';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
-import { Pencil, Plus, RefreshCcw } from '@/core/icons';
+import { Pencil, Plus } from '@/core/icons';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -37,7 +37,7 @@ export default function MemoryFolderDetailScreen() {
   const { t } = useTranslation('library');
   const router = useRouter();
   const { userState, updateState } = useUserState();
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
+  const { isOffline } = useNetworkStatus();
   const params = useLocalSearchParams<{ folderId?: string | string[] }>();
   const folderId = Array.isArray(params.folderId) ? params.folderId[0] : params.folderId;
   const folderQuery = useMemoryFolders();
@@ -49,6 +49,8 @@ export default function MemoryFolderDetailScreen() {
   const createMemory = () => router.push({ pathname: '/education/word-list-import', params: { memoryFolderId: folderId ?? '' } });
   const toggleView = () => void updateState({ ui: { ...userState.ui, libraryViewMode: grid ? 'list' : 'card' } });
   const setsQuery = useInfiniteMemorySets(folderId ? { folderId } : undefined);
+  const paging = useScrollPaging(!isOffline && setsQuery.hasNextPage && !setsQuery.isFetching && !setsQuery.isError
+    ? { cursor: folderId + ':' + setsQuery.data?.pages.length, next: () => void setsQuery.fetchNextPage() } : undefined);
   const { createFolder, renameFolder } = useMemoryFolderMutations();
   const memoryActions = useMemorySetLibraryActions();
   const { duplicateMemorySet, setMemorySetArchived, setMemorySetVisibility, deleteMemorySet, moveMemorySet } = memoryActions.mutations;
@@ -147,7 +149,7 @@ export default function MemoryFolderDetailScreen() {
   };
   return <View style={styles.page}>
     <CommonHeader title={folder?.name ?? t('folder')} description={folder ? `${folder.memorySetCount} ${t(folder.memorySetCount === 1 ? 'memory' : 'memories')} · ${folder.itemCount} ${folder.itemCount === 1 ? t('item') : t('items')}` : undefined} backAction={() => router.back()} actions={[{ icon: Pencil, accessibilityLabel: t('editCollection'), onPress: openFolderEditor }, { icon: Plus, accessibilityLabel: t('createWordList'), onPress: createMemory }]} />
-    <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={setsQuery.isRefetching || studyCourses.isRefetching} onRefresh={() => { void Promise.allSettled([folderQuery.refetch(), setsQuery.refetch(), studyCourses.refetch()]); }} />}>
+    <ScrollView {...paging} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={setsQuery.isRefetching || studyCourses.isRefetching} onRefresh={() => { void Promise.allSettled([folderQuery.refetch(), setsQuery.refetch(), studyCourses.refetch()]); }} />}>
       {folderCourses.length ? <View style={styles.studyLists}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>{t('folderStudyLists')}</Text>
         {folderCourses.map(course => <MemoMenuRow key={course.id} icon={BookOpen} title={course.title}
@@ -156,10 +158,7 @@ export default function MemoryFolderDetailScreen() {
             ? router.push({ pathname: '/education/my-courses/[courseId]', params: { courseId: course.id } })
             : router.push({ pathname: '/education/create-course', params: { draftId: course.id } })} />)}
       </View> : null}
-      {canShowRequestErrors && studyCourses.isError ? <View style={styles.notice}>
-        <Text accessibilityRole="alert" style={styles.noticeBody}>{t('folderStudyLoadError')}</Text>
-        <AppButton label={t('retry')} size="compact" icon={RefreshCcw} onPress={() => void studyCourses.refetch()} style={styles.retry} />
-      </View> : null}
+      <QueryNotice sources={[folderQuery, setsQuery, studyCourses]} />
       <View style={styles.toolbar}><Text style={styles.noticeBody}>{t('myMemories')}</Text><LearningIconButton variant="plain" icon={grid ? 'list-outline' : 'grid-outline'} label={grid ? t('listView') : t('cardView')} onPress={toggleView} /></View>
       {sets.length ? (
         <View style={[styles.list, userState.ui.libraryViewMode !== 'list' && styles.cardGrid]}>
@@ -177,17 +176,9 @@ export default function MemoryFolderDetailScreen() {
             </View>
           ))}
         </View>
-      ) : !isOffline && (setsQuery.isLoading || studyCourses.isLoading) ? (
-        <View style={styles.loading}><LoadingView description={t('loading')} /></View>
-      ) : canShowRequestErrors && setsQuery.isError ? (
-        <View style={styles.notice}>
-          <Text style={styles.noticeTitle}>{t('unavailable')}</Text>
-          <Text style={styles.noticeBody}>{getNumberPegErrorMessage(setsQuery.error, t('connectionRetry'))}</Text>
-          <AppButton label={t('retry')} size="compact" icon={RefreshCcw} onPress={() => setsQuery.refetch()} style={styles.retry} />
-        </View>
-      ) : !isOffline && !studyCourses.isError && folderCourses.length ? (
+      ) : !setsQuery.data || !studyCourses.data ? null : folderCourses.length ? (
         <View style={styles.notice}><Text style={styles.noticeBody}>{t('folderNoMemories')}</Text></View>
-      ) : !isOffline && !studyCourses.isError ? (
+      ) : setsQuery.isSuccess && studyCourses.isSuccess ? (
         <View style={styles.notice}>
           <Text style={styles.empty}>{folder?.emoji ?? '📚'}</Text>
           <Text style={styles.noticeTitle}>{t('folderEmpty')}</Text>
@@ -195,7 +186,7 @@ export default function MemoryFolderDetailScreen() {
           <AppButton label={t('createWordList')} icon={Plus} onPress={createMemory} style={styles.create} />
         </View>
       ) : null}
-      {!isOffline && setsQuery.hasNextPage ? <AppButton label={t('loadMore')} variant="secondary" size="compact" onPress={() => void setsQuery.fetchNextPage()} style={styles.loadMore} /> : null}
+      {setsQuery.isFetchingNextPage && <Text style={styles.noticeBody}>{t('loading')}</Text>}
     </ScrollView>
     <MemoryActionsSheet
       ref={actionsRef}
@@ -232,5 +223,5 @@ export default function MemoryFolderDetailScreen() {
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-    page: { flex: 1, backgroundColor: theme.canvas }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: appSpacing.md }, content: { padding: appSpacing.lg, paddingTop: 0, paddingBottom: appSpacing.section }, studyLists: { gap: appSpacing.compact, marginBottom: appSpacing.xl }, sectionTitle: { ...appTextStyles.figmaHeading, color: theme.ink }, loading: { height: 180, borderRadius: appRadii.card, overflow: 'hidden' }, list: { gap: appSpacing.sm }, cardGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: appSpacing.comfortable }, cardGridCell: { width: '48.5%' }, notice: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 2, padding: appSpacing.xlPlus }, empty: { fontSize: appTextStyles.display.fontSize, marginBottom: appSpacing.sm }, noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize, textAlign: 'center' }, noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' }, retry: { alignSelf: 'center', marginTop: appSpacing.comfortable }, create: { alignSelf: 'center', marginTop: appSpacing.lgTight }, loadMore: { alignSelf: 'center', marginTop: appSpacing.lg },
+    page: { flex: 1, backgroundColor: theme.canvas }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: appSpacing.md }, content: { padding: appSpacing.lg, paddingTop: 0, paddingBottom: appSpacing.section }, studyLists: { gap: appSpacing.compact, marginBottom: appSpacing.xl }, sectionTitle: { ...appTextStyles.figmaHeading, color: theme.ink }, loading: { height: 180, borderRadius: appRadii.card, overflow: 'hidden' }, list: { gap: appSpacing.sm }, cardGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: appSpacing.comfortable }, cardGridCell: { width: '48.5%' }, notice: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 2, padding: appSpacing.xlPlus }, empty: { fontSize: appTextStyles.display.fontSize, marginBottom: appSpacing.sm }, noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize, textAlign: 'center' }, noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' }, retry: { alignSelf: 'center', marginTop: appSpacing.comfortable }, create: { alignSelf: 'center', marginTop: appSpacing.lgTight },
 }));

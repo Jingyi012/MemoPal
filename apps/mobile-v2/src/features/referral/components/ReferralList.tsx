@@ -2,43 +2,20 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { appTextStyles, fontFamilies } from '@/theme/designSystem';
 import { BaseCard } from '@/components/BaseCard';
 import { ReferralUser } from '@/features/referral/types/referral';
-import React, { useEffect, useMemo, useState } from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 
-interface ReferralListProps {
-  referrals: ReferralUser[];
-  pageSize?: number;
-}
-
-export const ReferralList: React.FC<ReferralListProps> = ({ referrals, pageSize = 10 }) => {
-  const [visibleCount, setVisibleCount] = useState(pageSize);
-
-  useEffect(() => {
-    setVisibleCount(pageSize);
-  }, [pageSize, referrals.length]);
-
-  const visibleReferrals = useMemo(
-    () => referrals.slice(0, visibleCount),
-    [referrals, visibleCount]
-  );
-
-  const hasMore = visibleCount < referrals.length;
-
+export function ReferralList({ referrals, zh }: { referrals: ReferralUser[]; zh: boolean }) {
   if (!referrals || referrals.length === 0) return null;
 
   return (
     <BaseCard className="mb-8 rounded-3xl p-2">
       <View className="flex-row p-3">
         <Text style={appTextStyles.screenTitle}>👥</Text>
-        <Text className="ml-1 text-ink" style={[appTextStyles.sectionTitle, { fontFamily: fontFamilies.bodySemibold }]}>Referral Friends</Text>
+        <Text className="ml-1 text-ink" style={[appTextStyles.sectionTitle, { fontFamily: fontFamilies.bodySemibold }]}>{zh ? '邀请的朋友' : 'Friends invited'}</Text>
       </View>
-      <Text className="px-3 pb-2 text-ink-soft" style={appTextStyles.figmaCaption}>
-        Showing {visibleReferrals.length} of {referrals.length}
-      </Text>
-
-      {visibleReferrals.map((user, i) => {
+      {referrals.map((user, i) => {
         const isPremium = user.isPremium;
-        const isLast = i === visibleReferrals.length - 1;
+        const isLast = i === referrals.length - 1;
 
         return (
           <View
@@ -65,20 +42,13 @@ export const ReferralList: React.FC<ReferralListProps> = ({ referrals, pageSize 
                   isPremium ? 'text-ink' : 'text-ink-soft'
                 }`}
                 style={[appTextStyles.label, { fontFamily: fontFamilies.bodyBold }]}>
-                {isPremium ? 'premium' : 'active'}
+                {isPremium ? 'Premium' : zh ? '已加入' : 'Active'}
               </Text>
             </View>
           </View>
         );
       })}
 
-      {hasMore ? (
-        <TouchableOpacity
-          onPress={() => setVisibleCount((prev) => Math.min(prev + pageSize, referrals.length))}
-          className="m-3 items-center rounded-xl bg-tint-peach px-4 py-3">
-          <Text className="text-ink-soft" style={[appTextStyles.figmaLabel, { fontFamily: fontFamilies.bodySemibold }]}>Load More</Text>
-        </TouchableOpacity>
-      ) : null}
     </BaseCard>
   );
 };

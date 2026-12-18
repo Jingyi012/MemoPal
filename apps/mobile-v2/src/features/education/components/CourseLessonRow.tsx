@@ -1,22 +1,15 @@
+import { CourseArtwork, type ArtworkWord } from './CourseArtwork';
 import { MemoMenuRow } from '@/components/ui/MemoPage';
-import { AppButton } from '@/components/ui/AppButton';
-import { BookOpen, Check, RotateCcw } from '@/core/icons/lucide';
+import { BookOpen, Check } from '@/core/icons/lucide';
 import { useEducationCopy } from '../i18n';
 
-import { useLearningStyles } from './LearningUi';
+type Props = { embedded?: boolean; words?: readonly ArtworkWord[]; actionLabel?: string; number?: number; title: string; complete: boolean; started?: boolean; disabled?: boolean; onPress: () => void };
 
-type Props = { number?: number; title: string; complete: boolean; started?: boolean; disabled?: boolean; onPress: () => void };
-
-export function CourseLessonRow({ number, title, complete, started, disabled, onPress }: Props) {
-  const { theme } = useLearningStyles();
+export function CourseLessonRow({ embedded, words, actionLabel, number, title, complete, started, disabled, onPress }: Props) {
   const copy = useEducationCopy();
-  const action = complete ? copy.courseReplayAction : started ? copy.personalCourseContinueLearning : copy.personalCourseStartLearning;
-  if (number) {
-    const label = copy.draftLessonNumber(number);
-    return <MemoMenuRow title={title || label} subtitle={title && title !== label ? `${label} · ${action}` : action}
-      icon={complete ? Check : BookOpen} tone={complete ? theme.mintTint : theme.violetDeep}
-      iconColor={complete ? theme.violetDeep : theme.onAccent} disabled={disabled} onPress={onPress} />;
-  }
-  return <AppButton fullWidth size="large" variant="primary" icon={complete ? RotateCcw : BookOpen}
-    label={title ? `${action} · ${title}` : action} disabled={disabled} onPress={onPress} />;
+  const action = actionLabel ?? (complete ? copy.courseReplayAction : started ? copy.personalCourseContinueLearning : copy.personalCourseStartLearning);
+  const label = number ? copy.draftLessonNumber(number) : '';
+  return <MemoMenuRow embedded={embedded} leading={<CourseArtwork title={title} words={words} lesson index={(number ?? 1) - 1} complete={complete} />}
+      title={title || label || action} subtitle={title && number && title !== label ? label + ' · ' + action : title || label ? action : undefined}
+      icon={complete ? Check : BookOpen} disabled={disabled} onPress={onPress} />;
 }

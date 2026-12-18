@@ -24,12 +24,13 @@ function LearningPath() {
   const { courseId = '' } = useLocalSearchParams<{ courseId?: string }>();
   const course = useEducationGuidedCourseProgress(courseId);
   const home = useEducationGuidedHomeProgress(!courseId);
+  const zh = copy.locale.startsWith('zh');
   const personal = usePersonalStudyCourses();
   const progress = courseId ? course : home;
   const activeCourseId = progress.data?.courseId ?? courseId;
   const lessons = progress.data?.lessons ?? [];
   const done = lessons.filter(lesson => lesson.isComplete).length;
-  const back = () => router.canGoBack() ? router.back() : router.replace('/(tabs)');
+  const back = () => router.canGoBack() ? router.back() : router.replace('/(tabs)/achievements');
 
   return <MemoPage title={copy.learningPathTitle} eyebrow={copy.learningPathContinue} onBack={back}>
     <QueryNotice sources={courseId ? [progress] : [progress, personal]} loading={copy.learningPathLoading} error={copy.learningPathLoadError} />
@@ -38,8 +39,11 @@ function LearningPath() {
           <MemoButton label={copy.learningPathExploreCourses} onPress={() => router.push('/discover')} />
         </> : <>
           <View style={styles.summary}>
+            <Text style={[appTextStyles.eyebrow, { color: theme.violetDeep }]}>{zh ? '公开课程 · 课节进度' : 'PUBLIC COURSE · LESSON PROGRESS'}</Text>
             <Text style={[appTextStyles.sectionTitle, { color: theme.ink }]}>{progress.data.courseTitle}</Text>
             <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{copy.pathCount(done, lessons.length)}</Text>
+            {lessons.some(item => item.assessmentId === progress.data?.nextRecommendedAssessmentId) &&
+              <Text style={[appTextStyles.figmaCaption, { color: theme.inkSoft }]}>{zh ? '带光圈的课节是下一步建议，点任意课节可预览。' : 'The highlighted lesson is your next step. Tap any lesson to preview it.'}</Text>}
             <View style={styles.track}><View style={[styles.fill, { width: `${done / lessons.length * 100}%` }]} /></View>
           </View>
           <View style={styles.path}>{lessons.map((lesson, index) => {

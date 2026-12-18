@@ -3,6 +3,7 @@ export interface MilestoneDefinitionDto {
   key: string;
   title: string;
   description?: string | null;
+  imagePath?: string | null;
   conditionType: string;
   conditionValue: number;
   createdAt: string;
@@ -18,6 +19,7 @@ export interface MilestoneDefinitionUpsertRequest {
   key: string;
   title: string;
   description?: string;
+  imagePath?: string | null;
   conditionType: string;
   conditionValue: number;
 }

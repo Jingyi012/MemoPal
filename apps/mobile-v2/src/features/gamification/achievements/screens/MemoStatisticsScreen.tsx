@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoTabs } from '@/components/ui/MemoTabs';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -16,7 +17,7 @@ import { activityCountsByDay, localDayKey } from '../utils/learningCalendar';
 
 export default function MemoStatisticsScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   return <Statistics key={user.id} />;
 }
@@ -42,9 +43,8 @@ function Statistics() {
   return <MemoPage title={t('statisticsTitle')} eyebrow={t('statisticsEyebrow')}
     onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/achievements')}>
     <QueryNotice sources={[stats, activity]} loading={t('statisticsLoading')} />
-    <View style={styles.card}>
+    {stats.data && <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>{t('statisticsPracticeResults')}</Text>
-      {stats.data ? <>
             <View style={styles.totals}>
               <MemoStat label={t('statisticsSessionsCompleted')} value={stats.data.sessionsCompleted} />
               <MemoStat label={t('statisticsMemoriesPracticed')} value={stats.data.wordsLearned} tone={theme.sunTint} />
@@ -55,12 +55,10 @@ function Statistics() {
                 <View style={[styles.fill, { width: `${accuracy}%` }]} />
               </View>
             </> : <Text style={styles.body}>{t('statisticsPracticePrompt')}</Text>}
-          </> : null}
-    </View>
-    <View style={styles.card}>
+    </View>}
+    {activity.data && <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>{t('lastWeek')}</Text>
       <MemoTabs selected={kind} onChange={setKind} labels={labels} />
-      {activity.data && <>
           <Text style={styles.label}>{labels[kind]} · {week.reduce((sum, day) => sum + day.total, 0)}   /   {t('activeDays')} · {week.filter(day => day.total).length}</Text>
           <View style={styles.chart}>
             {week.map(({ date, total }) => <View key={localDayKey(date)} accessible accessibilityRole="image"
@@ -73,8 +71,7 @@ function Statistics() {
               <Text style={styles.caption}>{language === 'zh' ? '日一二三四五六'[date.getDay()] : date.toLocaleDateString(language, { weekday: 'narrow' })}</Text>
             </View>)}
           </View>
-        </>}
-    </View>
+    </View>}
     <MemoMenuRow title={t('calendarTitle')} icon={CalendarDays} tone={theme.skyTint} onPress={() => router.push('/learning-calendar')} />
   </MemoPage>;
 }

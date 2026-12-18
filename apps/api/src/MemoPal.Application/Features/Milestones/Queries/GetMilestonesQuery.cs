@@ -99,6 +99,7 @@ public sealed class GetMilestonesQueryHandler : IRequestHandler<GetMilestonesQue
             definition.UpdatedBy,
             definition.IsDeleted,
             definition.DeletedAt,
-            definition.DeletedBy);
+            definition.DeletedBy,
+            definition.ImagePath);
     }
 }

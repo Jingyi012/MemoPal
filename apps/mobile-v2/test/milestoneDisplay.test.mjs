@@ -23,3 +23,8 @@ test('uses translated built-in labels and keeps server-defined names for additio
     { title: 'Fox', description: 'Earn a fox badge' });
 });
 
+
+test('administrator changes override the default translated badge', () => {
+  const custom = { key: 'level_5', title: 'Pathfinder', description: 'Reach level 6.', conditionType: 'level', conditionValue: 6 };
+  assert.deepEqual(getMilestoneCopy(custom, key => key), { title: 'Pathfinder', description: 'Reach level 6.' });
+});

@@ -291,7 +291,7 @@ test('AI Credits screen copy is complete and interpolated in both languages', ()
     'aiCreditsBuyTitle', 'aiCreditsTopUpOptions', 'aiCreditsExploreOptions', 'aiCreditsExpiryNotice',
     'aiCreditsHowTitle', 'aiCreditsHowBody', 'aiCreditsUnavailableNote', 'aiCreditsLoadError', 'aiCreditsRetry',
     'aiCreditsRecentGenerations', 'aiCreditsRecentFailed', 'aiCreditsNoGenerations', 'aiCreditsCost',
-    'aiCreditsUnknownGeneration', 'aiCreditsHistory', 'aiCreditsNoHistory', 'aiCreditsLoading', 'aiCreditsLoadMore',
+    'aiCreditsUnknownGeneration', 'aiCreditsHistory', 'aiCreditsNoHistory', 'aiCreditsLoading',
     'aiCreditsEntryGrant', 'aiCreditsEntryReferral', 'aiCreditsEntryLeaderboard', 'aiCreditsEntryReserve',
     'aiCreditsEntryRelease', 'aiCreditsEntryCharge', 'aiCreditsEntryExpire', 'aiCreditsStateReserved',
     'aiCreditsStateProcessing', 'aiCreditsStateCompleted', 'aiCreditsStateFailed', 'aiCreditsGenerationPegStory',
@@ -465,7 +465,7 @@ test('Tutorial screen copy is complete in both supported languages', () => {
 });
 
 test('Room creator copy is translated in both supported languages', () => {
-  const keys = Object.keys(translations.en.palace).filter(key => key.startsWith('roomCreator') || key === 'roomPreviewEyebrow' || key === 'roomChooseTemplate' || key === 'roomChooseTemplateHeading' || key === 'roomTemplateHint' || key === 'roomName' || key === 'roomOwnPhoto');
+  const keys = Object.keys(translations.en.palace).filter(key => key.startsWith('roomCreator') || key === 'roomChooseTemplate' || key === 'roomStartTemplate' || key === 'roomName' || key === 'roomOwnPhoto');
 
   for (const locale of [translations.en, translations.zh]) {
     for (const key of keys) {
@@ -474,7 +474,7 @@ test('Room creator copy is translated in both supported languages', () => {
     }
   }
 
-  assert.equal(interpolateTranslation(translations.en.palace.roomCreatorLandmarksSelected, { count: 5 }), '5 landmarks selected');
+  assert.equal(interpolateTranslation(translations.en.palace.roomCreatorLandmarksReady, { count: 5 }), '5 landmarks ready for your memories');
   assert.equal(interpolateTranslation(translations.zh.palace.roomCreatorUnlockLevel, { level: 4 }), '达到等级 4 即可解锁');
 });
 
@@ -739,7 +739,7 @@ test('calendar and statistics copy is translated in both supported languages', (
   const keys = [
     'achievementsTitle', 'achievementsEyebrow', 'achievementsLoading', 'achievementsRefreshError',
     'achievementsEmpty', 'achievementEarned', 'achievementLocked', 'achievementRewardHistory',
-    'achievementDetailedProgress',
+    'allBadgesEarned',
     'progressTitle', 'progressEyebrow', 'progressTotalXp', 'progressLevel', 'progressAccountLoadError',
     'progressDetailsError', 'progressLessons', 'progressWords', 'progressRecall', 'progressRooms',
     'progressCalendarTitle', 'progressCalendarSubtitle', 'progressAchievementsTitle',

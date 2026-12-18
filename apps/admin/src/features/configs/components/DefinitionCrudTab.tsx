@@ -15,6 +15,7 @@ type Props<T extends { id: string }> = {
   columns: ProColumns<T>[];
   form: ReactNode;
   modalWidth?: number;
+  submitDisabled?: boolean;
 };
 
 export function DefinitionCrudTab<T extends { id: string }>(props: Props<T>) {
@@ -110,12 +111,14 @@ export function DefinitionCrudTab<T extends { id: string }>(props: Props<T>) {
       />
 
       <ModalForm
+        submitter={{ submitButtonProps: { disabled: props.submitDisabled } }}
         width={props.modalWidth ?? 720}
         title={`Create ${props.title}`}
         open={createOpen}
         onOpenChange={setCreateOpen}
         modalProps={{ destroyOnClose: true }}
         onFinish={async (v) => {
+          if (props.submitDisabled) return false;
           await createMutation.mutateAsync(v);
           setCreateOpen(false);
           return true;
@@ -125,6 +128,7 @@ export function DefinitionCrudTab<T extends { id: string }>(props: Props<T>) {
       </ModalForm>
 
       <ModalForm
+        submitter={{ submitButtonProps: { disabled: props.submitDisabled } }}
         width={props.modalWidth ?? 720}
         key={editing?.id ?? "edit-form"}
         title={`Edit ${props.title}`}
@@ -133,7 +137,7 @@ export function DefinitionCrudTab<T extends { id: string }>(props: Props<T>) {
         modalProps={{ destroyOnClose: true }}
         onOpenChange={(o) => !o && setEditing(null)}
         onFinish={async (v) => {
-          if (!editing) return false;
+          if (!editing || props.submitDisabled) return false;
           await updateMutation.mutateAsync({
             id: editing.id,
             payload: v,

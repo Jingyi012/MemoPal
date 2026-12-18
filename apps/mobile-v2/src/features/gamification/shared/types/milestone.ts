@@ -14,6 +14,7 @@ export interface Milestone extends Auditable, Syncable, SoftDeletable {
   key: string;
   title: string;
   description?: string | null;
+  imagePath?: string | null;
   conditionType: MilestoneConditionType;
   conditionValue: number;
   achievedAt?: string | null;

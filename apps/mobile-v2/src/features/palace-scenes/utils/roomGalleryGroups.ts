@@ -7,15 +7,3 @@ export function roomGalleryGroups<T extends { scene: { isTemplate: boolean }; su
   }
   return { yours, templates };
 }
-
-// Keep every template available in the expanded gallery, even if its localized name is shared.
-export function suggestedRooms<T>(groups: { yours: T[]; templates: T[] }, name: (card: T) => string) {
-  const key = (card: T) => name(card).trim().toLocaleLowerCase();
-  const seen = new Set(groups.yours.map(key));
-  return groups.templates.filter(card => {
-    const label = key(card);
-    if (seen.has(label)) return false;
-    seen.add(label);
-    return true;
-  }).slice(0, 4);
-}

@@ -11,7 +11,8 @@ import { LearningIconButton } from '@/features/education/components/LearningIcon
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { ModuleNoticeCard } from '@/components/ModuleNoticeCard';
 import { AppButton } from '@/components/ui/AppButton';
-import LoadingView from '@/components/LoadingView';
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
 import { useInfiniteMemorySets } from '@/features/memory-sets';
 import { useMemoryFolderMutations, useMemoryFolders } from '../hooks/useMemoryFolders';
 import type { MemoryFolder, MemoryFolderCreateRequest } from '../types/memoryFolder.types';
@@ -24,7 +25,7 @@ import { useUserState } from '@/contexts/UserStateContext';
 import { typography } from '@/theme/typography';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Href, useRouter } from 'expo-router';
-import { Globe2, LockKeyhole, Plus, RefreshCcw, Trash2 } from '@/core/icons';
+import { Globe2, LockKeyhole, Plus, Trash2 } from '@/core/icons';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -106,6 +107,8 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   const folders = foldersQuery.data ?? [];
   const showFolders = filter === 'all';
   const hasExplorerEntries = (showFolders && folders.length > 0) || visibleSets.length > 0;
+  const paging = useScrollPaging(!isOffline && pagedMemorySets.hasNextPage && !pagedMemorySets.isFetching && !pagedMemorySets.isError
+    ? { cursor: filter + ':' + pagedMemorySets.data?.pages.length, next: () => void pagedMemorySets.fetchNextPage() } : undefined);
   const explorerHasError = canShowRequestErrors && (foldersQuery.isError || pagedMemorySets.isError);
   const explorerIsLoading = !hasExplorerEntries && !isOffline &&
     (foldersQuery.isLoading || pagedMemorySets.isLoading);
@@ -253,6 +256,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
       />
 
       <ScrollView
+        {...paging}
         ref={scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -272,25 +276,8 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
         </SpotlightTarget>
 
         {!folders.length && filter !== 'archived' ? <AnimatedPressable accessibilityRole="button" onPress={() => setFolderNameModal({})} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={styles.filterText}>＋ {t('newFolder')}</Text></AnimatedPressable> : null}
-        {explorerHasError ? (
-          <View style={styles.noticeCard}>
-            <Text style={styles.noticeTitle}>{t('unavailable')}</Text>
-            <Text style={styles.noticeBody}>{t('connectionRetry')}</Text>
-            <AppButton
-              label={t('retry')}
-              size="compact"
-              icon={RefreshCcw}
-              onPress={() => { void Promise.allSettled([foldersQuery.refetch(), pagedMemorySets.refetch()]); }}
-              style={styles.retryButton}
-            />
-          </View>
-        ) : null}
-
-        {explorerIsLoading ? (
-          <View style={styles.loadingFrame}>
-            <LoadingView description={t('loading')} />
-          </View>
-        ) : hasExplorerEntries ? (
+        <QueryNotice sources={[foldersQuery, pagedMemorySets]} loading={t('loading')} />
+        {explorerIsLoading ? null : hasExplorerEntries ? (
           <MemoryLibraryExplorer
             folders={folders}
             memorySets={visibleSets}
@@ -324,15 +311,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
             {filter !== 'archived' && filter !== 'number-peg' ? <AppButton label={t('createWordList')} icon={Plus} onPress={createMemory} style={styles.emptyButton} /> : null}
           </View>
         ) : null}
-        {!isOffline && pagedMemorySets.hasNextPage && !pagedMemorySets.isFetchingNextPage ? (
-          <AppButton
-            label={t('loadMore')}
-            variant="secondary"
-            size="compact"
-            onPress={() => void pagedMemorySets.fetchNextPage()}
-            style={styles.loadMoreButton}
-          />
-        ) : pagedMemorySets.isFetchingNextPage ? <Text style={styles.loadMoreText}>{t('loading')}</Text> : null}
+        {pagedMemorySets.isFetchingNextPage ? <Text style={styles.loadMoreText}>{t('loading')}</Text> : null}
         <AnimatedPressable accessibilityRole="button" onPress={() => setReplayRequested(true)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'center' }}><Text style={styles.noticeBody}>{tourT('guideEntry')}</Text></AnimatedPressable>
       </ScrollView>
       {!workspaceNavigation && !memoryEntry && showCreateFab ? (
@@ -478,11 +457,8 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   },
   noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize, textAlign: 'center' },
   noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, textAlign: 'center', marginTop: appSpacing.fine },
-  retryButton: { alignSelf: 'center', marginTop: appSpacing.comfortable },
   emptyIconEmoji: { fontSize: appArtworkSizes.small },
   emptyEmoji: { fontSize: appArtworkSizes.medium, marginBottom: appSpacing.smPlus },
   emptyButton: { alignSelf: 'center', marginTop: appSpacing.lgTight },
-  loadMoreButton: { alignSelf: 'center', marginTop: appSpacing.lg },
   loadMoreText: { alignSelf: 'center', color: theme.inkMuted, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.lg },
-  loadingFrame: { height: 180, overflow: 'hidden', borderRadius: appRadii.card },
 }));

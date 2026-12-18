@@ -1,9 +1,9 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { CommonHeader } from '@/components/CommonHeader';
 import { MemoryLearningCard } from '@/features/memory-hub/components/MemoryLearningCard';
-import { ModuleNoticeCard } from '@/components/ModuleNoticeCard';
 import { AppButton } from '@/components/ui/AppButton';
 import { useNetworkStatus } from '@/core/hooks/useNetworkStatus';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -11,7 +11,7 @@ import { usePredefinedMemoryLessons, type PredefinedMemoryLesson } from '@/featu
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
-import { RefreshCcw, Search, Sparkles } from '@/core/icons';
+import { Search, Sparkles } from '@/core/icons';
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useMemoryCollections, useDownloadMemoryCollection } from '@/features/predefined-memory-lessons/hooks/useMemoryCollections';
@@ -117,17 +117,8 @@ export default function PredefinedLessonCategoryScreen() {
           />
         </View>
 
-        {!isOffline && activeQuery.isLoading ? (
-          <View style={styles.stateCard}><Text style={styles.stateText}>{t('loadingLessons')}</Text></View>
-        ) : canShowRequestErrors && activeQuery.isError ? (
-          <ModuleNoticeCard
-            icon={<RefreshCcw size={appIconSizes.xxlarge} color={theme.inkSoft} />}
-            title={t('lessonsUnavailable')}
-            body={t('lessonsUnavailableBody')}
-            actionLabel={t('tryAgain')}
-            onAction={() => activeQuery.refetch()}
-          />
-        ) : isOffline && !activeQuery.data ? null : visibleLessons.length ? (
+        <QueryNotice sources={[activeQuery]} loading={t('loadingLessons')} error={t('lessonsUnavailableBody')} />
+        {!activeQuery.data ? null : visibleLessons.length ? (
           <View style={styles.grid}>
             {columns.map((column, columnIndex) => (
               <View key={columnIndex} style={styles.gridColumn}>

@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoPage } from '@/components/ui/MemoPage';
@@ -14,7 +15,7 @@ import { useTranslation } from '@/core/i18n/useTranslation';
 
 export default function MemoCalendarScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   return <Calendar key={user.id} />;
 }

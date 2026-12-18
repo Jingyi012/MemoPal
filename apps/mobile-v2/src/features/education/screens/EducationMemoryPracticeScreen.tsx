@@ -1,3 +1,4 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
@@ -12,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEducationPublicCourse } from '../hooks/useEducationPracticeItems';
-import { LearningButton, LearningSkeleton, learningThemeFor, useLearningStyles, useLearningCopy } from '../components/LearningUi';
+import { LearningButton, learningThemeFor, useLearningStyles, useLearningCopy } from '../components/LearningUi';
 
 export default function EducationMemoryPracticeScreen() {
   const { courseId = '', memorySetId: requestedSetId = '' } = useLocalSearchParams<{ courseId: string; memorySetId?: string }>();
@@ -42,12 +43,10 @@ export default function EducationMemoryPracticeScreen() {
   };
 
   return <View style={ls.page}>
-    <CommonHeader showAiCredits={false} title={ui.memory} backAction={returnToLearning} />
+    <CommonHeader variant="hero" showAiCredits={false} title={ui.memory} backAction={returnToLearning} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {course.isLoading ? <LearningSkeleton /> : course.isError || !course.data ? <View style={ls.card}>
-        <Text accessibilityRole="alert" style={ls.body}>{ui.zh ? '无法载入课程记忆练习。' : 'Could not load this course’s memory practice.'}</Text>
-        <LearningButton secondary label={ui.zh ? '重试' : 'Retry'} onPress={() => void course.refetch()} />
-      </View> : recommendations.length === 0 ? <View style={[ls.card, { alignItems: 'center' }]}>
+      <QueryNotice sources={[course]} />
+      {!course.data ? null : recommendations.length === 0 ? <View style={[ls.card, { alignItems: 'center' }]}>
         <CompanionLearningPresence state="thinking" />
         <Text style={ls.body}>{ui.memoryNotReady}</Text>
       </View> : <>
@@ -76,7 +75,8 @@ export default function EducationMemoryPracticeScreen() {
             <Text style={styles.recommendationBadge}>{ui.zh ? '课程推荐' : 'COURSE RECOMMENDATION'}</Text>
             <Text style={styles.recommendationTitle}>{selected.objectiveTitle}</Text>
           </View></View>
-          {memorySet.isLoading ? <LearningSkeleton /> : memorySet.isError || !memorySet.data ? <View style={{ gap: appSpacing.sm }}><Text accessibilityRole="alert" style={ls.body}>{ui.zh ? '无法载入记忆内容。' : 'Could not load memory items.'}</Text><LearningButton secondary label={ui.zh ? '重试' : 'Retry'} onPress={() => void memorySet.refetch()} /></View> : <>
+          <QueryNotice sources={[memorySet]} />
+          {!memorySet.data ? null : <>
             <Text style={styles.memoryDescription}>{memorySet.data.description || selected.memorySet.description || ui.memoryBody}</Text>
             <View style={styles.itemList}>{memorySet.data.items.map((item, index) => {
               const palaceHint = memorySet.data.techniquePlan?.palaceBindings.find(binding => binding.memoryItemId === item.id)?.associationText;

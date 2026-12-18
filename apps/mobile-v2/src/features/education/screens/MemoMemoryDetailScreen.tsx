@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { MemoButton, MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -9,7 +10,7 @@ import { MemoImportedMemory } from '../components/MemoImportedMemory';
 
 export default function MemoMemoryDetailScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   if (user.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
   return <MemoryDetail />;

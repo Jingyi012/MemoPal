@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
@@ -20,7 +21,7 @@ type TimelineEntry = { id: string; type: Exclude<RewardFilter, 'all'>; title: st
 
 export default function RewardsHistoryScreen() {
   const { user, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   return user ? <RewardTimeline key={user.id} /> : <Redirect href="/login" />;
 }
 

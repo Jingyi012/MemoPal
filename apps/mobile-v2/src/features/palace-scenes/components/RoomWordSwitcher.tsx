@@ -1,5 +1,8 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoButton } from '@/components/ui/MemoPage';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
+import type { LoadSource } from '@/core/network/queryNotice';
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
+import { MemoButton, MemoStatus } from '@/components/ui/MemoPage';
 import { ChevronDown, ChevronLeft, ChevronRight, Check } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import type { MemorySet } from '@/features/memory-sets/types/memorySet.types';
@@ -11,15 +14,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = {
   placeNames: Map<string, string>; sets: MemorySet[]; current?: MemorySet; onSelect: (id: string) => void;
-  more: boolean; loading: boolean; onMore: () => void;
+  pages?: LoadSource & { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => Promise<unknown> };
 };
 
-export function RoomWordSwitcher({ placeNames, sets, current, onSelect, more, loading, onMore }: Props) {
+export function RoomWordSwitcher({ placeNames, sets, current, onSelect, pages }: Props) {
   const { t } = useTranslation('palace');
   const { styles, theme } = useStyles();
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const index = sets.findIndex(item => item.id === current?.id);
+  const online = useOnline();
+  const more = !!pages?.hasNextPage;
+  const paging = useScrollPaging(open && online && pages?.hasNextPage && !pages.isFetching && !pages.isError
+    ? { cursor: sets.length, next: () => void pages.fetchNextPage() } : undefined);
   const multiple = sets.length > 1 || more;
   const select = (id: string) => { setOpen(false); onSelect(id); };
   const step = (offset: number) => {
@@ -49,7 +56,7 @@ export function RoomWordSwitcher({ placeNames, sets, current, onSelect, more, lo
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t('closeWordSets')} onPress={() => setOpen(false)} />
         <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + appSpacing.md }]}>
           <Text accessibilityRole="header" style={styles.heading}>{t('roomDetailMemoriesHeading')}</Text>
-          <ScrollView>
+          <ScrollView {...paging}>
             {sets.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: item.id === current?.id }}
               style={[styles.option, item.id === current?.id && styles.selected]} onPress={() => select(item.id)}>
               <View style={styles.copy}>
@@ -61,7 +68,8 @@ export function RoomWordSwitcher({ placeNames, sets, current, onSelect, more, lo
               </View>
               {item.id === current?.id && <Check size={appIconSizes.large} color={theme.violetDeep} />}
             </Pressable>)}
-            {more && <MemoButton secondary disabled={loading} label={t(loading ? 'roomDetailLoadingMore' : 'roomDetailFindMore')} onPress={onMore} />}
+            {pages?.isFetchingNextPage && <MemoStatus loading message={t('roomDetailLoadingMore')} />}
+            {pages && more && <QueryNotice sources={[pages]} requireFresh={!online} />}
           </ScrollView>
           <MemoButton secondary label={t('closeWordSets')} onPress={() => setOpen(false)} />
         </View>

@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { Volume2, Sparkles, AudioLines } from '@/core/icons/lucide';
 import { ProfileHeading } from '../components/ProfilePanels';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -25,7 +26,7 @@ export default function MemoLearningPreferencesScreen() {
   const { t } = useTranslation('profile');
   const [status, setStatus] = useState<'saving' | 'error'>();
   const savingRef = useRef(false);
-  if (isLoading) return null;
+  if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href="/login" />;
   const saving = status === 'saving';
   const edit = async (value: Partial<AccessibilityPreferences>) => {

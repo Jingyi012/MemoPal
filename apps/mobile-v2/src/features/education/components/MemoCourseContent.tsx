@@ -44,7 +44,9 @@ export function MemoCourseOverview({ course, progress, readingLessonId, opening,
   const count = course.objectives.reduce((total, objective) => total + objective.studyItems.length, 0);
   const audience = courseAudienceLabels(course, zh).join(' · ');
   const courseDescription = course.description?.trim();
-  const renderAssessment = ({ id, title }: Assessment, number?: number) => <CourseLessonRow number={number} key={id} title={course.assessments.length > 1 ? title : ''}
+  const renderAssessment = ({ id, title }: Assessment, number?: number, embedded = false) => <CourseLessonRow embedded={embedded} number={number} key={id} title={title}
+    words={byAssessment.get(id)?.objectives.flatMap(({ objectiveId }) =>
+      course.objectives.find(objective => objective.id === objectiveId)?.studyItems ?? [])}
     started={id === readingLessonId || byAssessment.get(id)?.isStarted} complete={!!byAssessment.get(id)?.isComplete} disabled={!progress || opening} onPress={() => onLesson(id)} />;
   return <>
     <MemoCourseSummary title={course.title} coverImagePath={course.coverImagePath} eyebrow={audience.toUpperCase()} description={courseDescription} stats={[
@@ -56,9 +58,9 @@ export function MemoCourseOverview({ course, progress, readingLessonId, opening,
       const complete = unit.assessments.length > 0 && unit.assessments.every(({ id }) => byAssessment.get(id)?.isComplete);
       const cards = unit.objectives.reduce((total, objective) => total + objective.studyItems.length, 0);
       return { id: unit.id, title: unit.title, complete, words: unit.objectives.flatMap(item => item.studyItems), summary: copy.courseUnitSummary(complete, unit.assessments.length, cards), content: <>
-        {unit.assessments.map((item, i) => renderAssessment(item, unit.assessments.length > 1 ? i + 1 : undefined))}
-        <CourseMemories sources={course.memorySources?.filter(source => unit.objectives.some(objective => objective.id === source.objectiveId))} />
-        {unit.objectives.map(({ id, recommendedMemorySet: memory }) => memory && !course.memorySources?.some(source => source.objectiveId === id) ? <MemoMenuRow key={id} title={memory.title} subtitle={copy.courseMemoryPractice} icon={DoorOpen} tone={palette.skyTint} onPress={() => onMemory(memory.id)} /> : null)}
+        {unit.assessments.map((item, i) => renderAssessment(item, i + 1, true))}
+        <CourseMemories embedded sources={course.memorySources?.filter(source => unit.objectives.some(objective => objective.id === source.objectiveId))} />
+        {unit.objectives.map(({ id, recommendedMemorySet: memory }) => memory && !course.memorySources?.some(source => source.objectiveId === id) ? <MemoMenuRow embedded key={id} title={memory.title} subtitle={copy.courseMemoryPractice} icon={DoorOpen} tone={palette.skyTint} onPress={() => onMemory(memory.id)} /> : null)}
         {!unit.assessments.length ? unit.objectives.flatMap(objective => objective.studyItems.map(item => <View key={`${objective.id}:${item.id}`} style={[styles.item, { backgroundColor: palette.paper }]}><Text style={[appTextStyles.figmaLabel, { color: palette.ink }]}>{item.primary}</Text>{item.secondary ? <Text style={[appTextStyles.figmaBody, { color: palette.inkSoft }]}>{item.secondary}</Text> : null}</View>)) : null}
       </> };
     })} />
@@ -99,8 +101,8 @@ export function MemoLessonPreview({ course, assessment, lesson, starterPractice,
     memory={memory} ready={ready} pending={pending} onStart={onStart} onMemory={onMemory} />;
 }
 
-export function MemoLessonPreviewContent({ courseTitle, coverImagePath, cards, title, description, activities, roomName, integratedGames, questionCount, started, complete, solved, memory, ready, pending, onStart, onMemory, note }: {
-  courseTitle: string; coverImagePath?: string | null;
+export function MemoLessonPreviewContent({ actionLabel, courseTitle, coverImagePath, cards, title, description, activities, roomName, integratedGames, questionCount, started, complete, solved, memory, ready, pending, onStart, onMemory, note }: {
+  actionLabel?: string; courseTitle: string; coverImagePath?: string | null;
   cards: readonly { key: string; imagePath?: string | null; primary: string; languageCode: string | null }[];
   title: string; description: string; activities?: readonly Activity[]; roomName?: string; integratedGames: boolean;
   questionCount: number; started: boolean; complete: boolean; solved: number;
@@ -143,7 +145,7 @@ export function MemoLessonPreviewContent({ courseTitle, coverImagePath, cards, t
         <DoorOpen size={appIconSizes.xlargePlus} color={palette.violetDeep} />
         <Text style={[styles.detailText, { color: palette.ink }]}>{roomName}</Text>
       </View> : null}
-      {started ? <View style={styles.detail}>
+      {started && solved > 0 ? <View style={styles.detail}>
         <Check size={appIconSizes.xlargePlus} color={palette.violetDeep} />
         <Text style={[styles.detailText, { color: palette.ink }]}>{copy.lessonSolvedQuestions(solved)}</Text>
       </View> : null}
@@ -151,7 +153,7 @@ export function MemoLessonPreviewContent({ courseTitle, coverImagePath, cards, t
     {note ? <Text style={[styles.previewDescription, { color: palette.inkSoft }]}>{note}</Text> : null}
     {memory && onMemory ? <MemoMenuRow icon={DoorOpen} tone={palette.skyTint} title={memory.title} subtitle={copy.lessonMemoryPractice} onPress={() => onMemory(memory.id)} /> : null}
     <View style={styles.previewAction}>
-      <MemoButton disabled={!ready || pending} label={pending ? copy.lessonOpening : complete ? copy.lessonPracticeAgain : started ? copy.lessonResume : copy.lessonStart} onPress={onStart} />
+      <MemoButton disabled={!ready || pending} label={pending ? copy.lessonOpening : actionLabel ?? (complete ? copy.lessonPracticeAgain : started ? copy.lessonResume : copy.lessonStart)} onPress={onStart} />
     </View>
   </>;
 }

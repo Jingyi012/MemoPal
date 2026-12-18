@@ -1,3 +1,4 @@
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
@@ -44,6 +45,9 @@ const ReferralScreen: React.FC = () => {
     networkMode: 'online',
   });
   const { data: summary, refetch: loadSummary } = referral;
+  const [visible, setVisible] = useState(10);
+  const paging = useScrollPaging(summary && visible < summary.referrals.length
+    ? { cursor: visible, next: () => setVisible(value => value + 10) } : undefined);
   const [copied, setCopied] = useState(false);
   const [redeemCode, setRedeemCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
@@ -179,10 +183,10 @@ const ReferralScreen: React.FC = () => {
 
   return (
     <View className="flex-1 bg-canvas">
-      <CommonHeader showAiCredits={false} title={t('title')} backAction={() => router.back()} />
-      <View style={{ paddingHorizontal: appSpacing.lg }}><QueryNotice sources={[referral]} /></View>
+      <CommonHeader variant="hero" showAiCredits={false} title={t('title')} backAction={() => router.back()} />
+      <QueryNotice inset sources={[referral]} />
       {summary ? (
-      <ScrollView
+      <ScrollView {...paging}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={referral.isRefetching} enabled={online} onRefresh={onRefresh} />}
         contentContainerStyle={{ padding: appSpacing.lg, paddingBottom: appSpacing.section }}>
@@ -301,7 +305,7 @@ const ReferralScreen: React.FC = () => {
         </BaseCard>
 
         {summary.referrals.length > 0 ? (
-          <ReferralList referrals={summary.referrals} pageSize={10} />
+          <ReferralList referrals={summary.referrals.slice(0, visible)} zh={language === 'zh'} />
         ) : null}
       </ScrollView>) : null}
 

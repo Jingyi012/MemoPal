@@ -1,3 +1,6 @@
+using MemoPal.Application.Features.Milestones.Commands;
+using MemoPal.Application.Features.Milestones.DTOs;
+using MemoPal.Application.Common.Exceptions;
 using MemoPal.Application.Features.Milestones.Queries;
 using MemoPal.Domain.Common;
 using MemoPal.Domain.Entities;
@@ -8,6 +11,28 @@ namespace MemoPal.UnitTests;
 
 public sealed class MilestoneAutoUnlockTests
 {
+    [Fact]
+    public async Task AchievementArtwork_RoundTripsAndRejectsUnrelatedPaths()
+    {
+        await using var db = CreateDbContext();
+        db.Users.Add(CreateUser("user-1", level: 2, totalXp: 100));
+        const string path = "/content/achievement/admin123_0123456789abcdef.png";
+        var request = new MilestoneDefinitionUpsertRequest
+        {
+            Id = "badge", Key = "badge", Title = "Explorer", ConditionType = "level", ConditionValue = 3,
+            ImagePath = "https://example.test/files" + path
+        };
+        var handler = new CreateMilestoneDefinitionCommandHandler(db);
+        var result = await handler.Handle(new(request), default);
+        Assert.Equal(path, result.Data!.ImagePath);
+        var gallery = await new GetMilestonesQueryHandler(db).Handle(new("user-1"), default);
+        Assert.Equal(path, Assert.Single(gallery.Data!).ImagePath);
+        request.ImagePath = "/content/other/image.png";
+        await Assert.ThrowsAsync<ValidationAppException>(() => handler.Handle(new(request), default));
+        request.ImagePath = "";
+        Assert.Null((await handler.Handle(new(request), default)).Data!.ImagePath);
+    }
+
     [Fact]
     public async Task GetMilestones_Should_AutoUnlockEligibleLevelMilestones_WhenMissingUserRows()
     {

@@ -1,10 +1,11 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { CommonHeader } from '@/components/CommonHeader';
-import { LearningButton, LearningLoadingView as LoadingView } from '@/features/education/components/LearningUi';
+import { LearningButton } from '@/features/education/components/LearningUi';
 import { useEducationCopy } from '@/features/education/i18n';
 import { useClearEducationPublicPracticeHistory, useEducationPublicPracticeHistory } from '@/features/education/hooks/useEducationPracticeItems';
 import { EducationPracticeHistoryShareButton } from '@/features/education/components/EducationPracticeHistoryShareButton';
@@ -20,6 +21,7 @@ export default function EducationPublicPracticeHistoryScreen() {
   const { styles, theme } = useStyles();
   const router = useRouter();
   const { user } = useAuth();
+  const online = useOnline();
   const history = useEducationPublicPracticeHistory();
   const clearHistory = useClearEducationPublicPracticeHistory();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -36,15 +38,9 @@ export default function EducationPublicPracticeHistoryScreen() {
   };
 
   return <View style={styles.page}>
-    <CommonHeader showAiCredits={false} title={copy.publicPracticeHistoryTitle} backAction={() => router.back()} />
-    {history.isLoading ? <View style={styles.state}><LoadingView description={copy.loading} /></View>
-      : history.isError ? <View style={styles.notice}>
-        <Text accessibilityRole="alert" style={styles.body}>{copy.publicPracticeHistoryError}</Text>
-        <AnimatedPressable accessibilityRole="button" onPress={() => void history.refetch()} style={styles.action}>
-          <Text style={styles.actionText}>{copy.retry}</Text>
-        </AnimatedPressable>
-      </View>
-        : <FlatList
+    <CommonHeader variant="hero" showAiCredits={false} title={copy.publicPracticeHistoryTitle} backAction={() => router.back()} />
+    <QueryNotice inset sources={[history]} error={copy.publicPracticeHistoryError} />
+    {!history.data ? null : <FlatList
           data={history.data ?? []}
           keyExtractor={item => item.questionId}
           contentContainerStyle={styles.content}
@@ -56,7 +52,7 @@ export default function EducationPublicPracticeHistoryScreen() {
 
             </> : null}
           </View>}
-          ListFooterComponent={history.data?.length ? <View style={{ paddingTop: appSpacing.xxl }}><AnimatedPressable accessibilityRole="button" onPress={() => setConfirmClear(true)} style={styles.clearAction}>
+          ListFooterComponent={online && history.data?.length ? <View style={{ paddingTop: appSpacing.xxl }}><AnimatedPressable accessibilityRole="button" onPress={() => setConfirmClear(true)} style={styles.clearAction}>
                 <Text style={styles.clearText}>{copy.clearPublicPracticeHistory}</Text>
               </AnimatedPressable></View> : null}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -102,8 +98,6 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   content: { padding: appSpacing.lg, paddingBottom: appSpacing.section },
   share: { gap: appSpacing.compact, paddingBottom: appSpacing.comfortable },
   historyNote: { backgroundColor: theme.skyTint, borderColor: theme.skyLine, borderRadius: appRadii.control, borderWidth: 1, color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight, padding: appSpacing.md },
-  state: { flex: 1, justifyContent: 'center', overflow: 'hidden' },
-  notice: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: appSpacing.compact, margin: appSpacing.lg, padding: appSpacing.lgTight },
   card: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 5, gap: appSpacing.md, padding: appSpacing.lgPlus },
   course: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
   assessment: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },

@@ -9,7 +9,7 @@ export const en = { vocabulary: {
       noWords: 'Words from your practice and saved lists will appear here.', audioUnavailable: 'Audio is unavailable.',
       stopReading: 'Stop reading {word}', listenTo: 'Listen to {word}',
       removeFavorite: 'Remove {word} from favorites', addFavorite: 'Favorite {word}',
-      showMore: 'Show More Words', loadMore: 'Load More Sources', loadingMore: 'Loading more sources…', openOwnWords: 'Open My Own Words',
+      loadingMore: 'Loading words…', openOwnWords: 'Open My Own Words',
     } } as const;
 export const zh = { vocabulary: {
       title: '我的词汇', wordsExplored: '已探索 {count} 个词汇', yourVocabulary: '你的词汇',
@@ -22,5 +22,5 @@ export const zh = { vocabulary: {
       noWords: '练习过的词汇和已保存词表中的内容会显示在这里。', audioUnavailable: '音频暂不可用。',
       stopReading: '停止朗读{word}', listenTo: '朗读{word}',
       removeFavorite: '取消收藏{word}', addFavorite: '收藏{word}',
-      showMore: '显示更多词汇', loadMore: '加载更多内容', loadingMore: '正在加载更多内容…', openOwnWords: '打开我的词表',
+      loadingMore: '正在加载词汇…', openOwnWords: '打开我的词表',
     } } as const;
