@@ -15,3 +15,8 @@ test('reports leading when no higher score is visible and hides momentum without
   assert.equal(getLeaderboardMomentum([row(1, 40, true)], null, null), null);
   assert.equal(getLeaderboardMomentum([], 0, null), null);
 });
+
+test('a partial standings window cannot promote an unlisted leader', () => {
+  assert.equal(getLeaderboardMomentum([row(8, 30, true), row(9, 27)], 30, 8), null);
+  assert.equal(getLeaderboardMomentum([], 30, 2), null);
+});

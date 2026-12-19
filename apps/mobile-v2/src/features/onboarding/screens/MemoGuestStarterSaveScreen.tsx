@@ -8,7 +8,12 @@ import { palaceSceneApi } from '@/features/palace-scenes/api/palaceScene.api';
 import { useCreatePracticeAttempt } from '@/features/practice-attempts/hooks/usePracticeAttempts';
 import { importMemoryCourse, personalStudyKeys } from '@/features/education/api/personalStudy.api';
 import { PRACTICE_KEYS } from '@/features/practice-attempts/queryKeys';
-import Toast from 'react-native-toast-message';
+import { getMilestones } from '@/features/gamification/shared/services/milestone.service';
+import { lockedMilestoneIds } from '@/features/gamification/shared/utils/milestoneDisplay';
+import { recallReward, type RecallReward } from '@/features/education/services/submitRoomRecall';
+import { LearningRewards } from '@/features/education/components/LearningRewards';
+import { Momo } from '@/components/ui/Momo';
+import { View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef } from 'react';
@@ -29,7 +34,7 @@ export default function MemoGuestStarterSaveScreen() {
     focused.current = true;
     return () => { focused.current = false; };
   }, []));
-  const { mutate, isPending, isError } = useMutation({
+  const { mutate, isPending, isError, data: saved } = useMutation({
     mutationFn: async ({ input, accountId }: { input: GuestStarterSave; accountId: string }) => {
       const verify = () => {
         if (!focused.current || userId.current !== accountId || client.getQueryData(GUEST_LESSON_SAVE_KEY) !== input)
@@ -37,23 +42,30 @@ export default function MemoGuestStarterSaveScreen() {
       };
       verify();
       const language = guestCourseLanguage(input.starter.course.language);
-      const scene = await palaceSceneApi.getById(input.starter.room.palaceSceneId);
+      const [scene, before] = await Promise.all([
+        palaceSceneApi.getById(input.starter.room.palaceSceneId), getMilestones().catch(() => []),
+      ]);
+      let reward: RecallReward | undefined;
       const memory = await saveGuestStarterDraft(input, scene,
         request => { verify(); return memorySetApi.create(request); },
-        request => { verify(); return createPracticeAttempt.mutateAsync(request); });
+        async request => {
+          verify();
+          const attempt = await createPracticeAttempt.mutateAsync(request);
+          reward = recallReward(attempt, lockedMilestoneIds(before));
+          return attempt;
+        });
       verify();
-      return importMemoryCourse(memory.id, language);
+      await importMemoryCourse(memory.id, language);
+      return { accountId, reward };
     },
     retry: false,
     networkMode: 'always',
-    onSuccess: ({ courseId }, { accountId, input }) => {
+    onSuccess: (_, { accountId, input }) => {
       if (!focused.current || userId.current !== accountId || client.getQueryData(GUEST_LESSON_SAVE_KEY) !== input) return;
       client.removeQueries({ queryKey: GUEST_LESSON_SAVE_KEY, exact: true });
       void client.invalidateQueries({ queryKey: MEMORY_SET_KEYS.lists() });
       void client.invalidateQueries({ queryKey: personalStudyKeys.list(accountId) });
       void client.invalidateQueries({ queryKey: PRACTICE_KEYS.all });
-      Toast.show({ type: 'success', text1: t('guestSaved') });
-      router.replace({ pathname: '/education/my-courses/[courseId]', params: { courseId } });
     },
     onSettled: () => { inFlight.current = false; },
   });
@@ -71,6 +83,16 @@ export default function MemoGuestStarterSaveScreen() {
   if (isLoading) return <LoadingView />;
   if (!user) return <Redirect href={{ pathname: '/login', params: { returnTo: GUEST_LESSON_SAVE_PATH } }} />;
   if (user.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
+
+  if (saved?.accountId === user.id) {
+    const open = () => router.dismissTo('/(tabs)');
+    return <MemoPage title={t('guestCourseSaved')} eyebrow={t('guestFirstMemoryEyebrow')} onBack={open}>
+      <View style={{ alignItems: 'center' }}><Momo size={144} mood="excited" /></View>
+      {saved.reward && <LearningRewards reward={saved.reward} />}
+      <MemoStatus message={t('guestSaved')} />
+      <MemoButton label={t('guestPlan')} onPress={open} />
+    </MemoPage>;
+  }
 
   const home = () => {
     if (inFlight.current) return;

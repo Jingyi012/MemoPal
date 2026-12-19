@@ -1,3 +1,6 @@
+import { RoomGarden, WordPlant } from '../components/RoomGarden';
+import { roomGrowth } from '../utils/roomGrowth';
+import { useMemoryReviewProgress } from '@/features/practice-attempts/hooks/usePracticeAttempts';
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { displayAssociation } from '../utils/roomAssociation';
 import { RoomLandmarks } from '../components/RoomLandmarks';
@@ -26,7 +29,7 @@ import { useReviewDashboard } from '@/features/practice-attempts/hooks/useReview
 import { reviewLearningRoute } from '@/features/practice-attempts/utils/reviewLearningRoute';
 import { BookOpen, ChevronLeft, ChevronRight, MapPin, Pencil, Plus } from '@/core/icons/lucide';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { MemoPalaceAccess } from '../components/MemoPalaceAccess';
 import { MemoRoomBoard } from '../components/MemoRoomBoard';
 import { usePalaceScene } from '../hooks/usePalaceScenes';
@@ -74,6 +77,11 @@ function RoomDetail({ sceneId, initialMemoryId, initialLocus, courseView, varian
   const canCreateWordList = !courseView && !editingAssociation && unlocked && scene?.status === 'published';
   const emptyRoom = canCreateWordList && memories.isSuccess && !memories.isFetching && !memories.hasNextPage && !memory && !chosenMemoryId && !linked.length;
   const createWordList = () => router.push({ pathname: '/education/word-list-import', params: { roomId: sceneId } });
+  const picker = <>
+      {courseView && sets.length < 2 && memory ? <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.headingText]}>{memory.title}</Text> : null}
+      {(!courseView || sets.length > 1) && <RoomWordSwitcher placeNames={new Map(getPalaceLoci(scene).map(locus => [locus.id, getPalaceLocusName(locus, language)]))} sets={sets} current={memory} onSelect={setChosenMemoryId}
+        pages={courseView ? undefined : memories} />}
+  </>;
   return <MemoPage title={scene ? getPalaceSceneName(scene, language) : t('roomDetailFallbackTitle')}
     actions={canCreateWordList && !emptyRoom ? <HeaderIconButton accessibilityLabel={t('roomDetailAddMemory')} onPress={createWordList}>
       <Plus size={appIconSizes.display} color={theme.violetDeep} />
@@ -84,13 +92,12 @@ function RoomDetail({ sceneId, initialMemoryId, initialLocus, courseView, varian
     {!sceneId ? <MemoStatus message={t('roomDetailLoadError')} /> : !editingSnapshot ?
       <QueryNotice sources={[room, ...(!courseView ? [memories] : []), ...otherMemories]} loading={t('roomDetailLoading')} /> : null}
     {scene && sceneId ? <>
-      {courseView && sets.length < 2 && memory ? <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.headingText]}>{memory.title}</Text> : null}
-      {(!courseView || sets.length > 1) && <RoomWordSwitcher placeNames={new Map(getPalaceLoci(scene).map(locus => [locus.id, getPalaceLocusName(locus, language)]))} sets={sets} current={memory} onSelect={setChosenMemoryId}
-        pages={courseView ? undefined : memories} />}
+
+      {selection.state !== 'loading' && selection.state !== 'unavailable' ? null : picker}
       {selection.state === 'loading' ? <QueryNotice sources={[chosen]} loading={t('roomDetailSelectedLoading')} /> : selection.state === 'unavailable' ? <>
         <MemoStatus message={t('roomDetailSelectedUnavailable')} retry={chosen.isError ? () => void chosen.refetch() : undefined} />
         <MemoButton secondary label={t(courseView ? 'roomDetailBack' : 'roomDetailShowRoom')} onPress={() => courseView ? router.back() : setChosenMemoryId('')} />
-      </> : <RoomContents courseView={courseView} key={memory?.id ?? sceneId} scene={scene} memory={memory} initialLocus={memory?.id === initialMemoryId ? initialLocus : undefined} unlocked={unlocked}
+      </> : <RoomContents picker={picker} courseView={courseView} key={memory?.id ?? sceneId} scene={scene} memory={memory} initialLocus={memory?.id === initialMemoryId ? initialLocus : undefined} unlocked={unlocked}
         onEditingChange={editing => setEditingSnapshot(editing && memory ? { memory, scene } : undefined)} />}
       {!courseView && !editingAssociation && !scene.isTemplate ? <MemoMenuRow icon={Pencil} title={t('roomDetailEditRoom')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: { sceneId } })} /> : null}
     </> : null}
@@ -114,13 +121,13 @@ function RoomCourseAction({ memory, courseView }: { memory: MemorySet; courseVie
     onPress={() => router.push({ pathname: '/education/memory/[memorySetId]', params: { memorySetId: memory.id } })} />;
 }
 
-const wordCardWidth = 94;
 
-function RoomContents({ scene, memory, initialLocus, unlocked, onEditingChange, courseView }: { courseView: boolean; initialLocus?: string; scene: PalaceScene; memory?: MemorySet; unlocked: boolean; onEditingChange: (editing: boolean) => void }) {
+function RoomContents({ picker, scene, memory, initialLocus, unlocked, onEditingChange, courseView }: { picker: React.ReactNode; courseView: boolean; initialLocus?: string; scene: PalaceScene; memory?: MemorySet; unlocked: boolean; onEditingChange: (editing: boolean) => void }) {
   const { styles, theme } = useStyles();
   const { language, t } = useTranslation('palace');
   const { updateMemorySet } = useMemorySetMutations();
   const [chosenLocus, setChosenLocus] = useState(initialLocus ?? '');
+  const [hidden, setHidden] = useState(false);
   const [showLandmarks, setShowLandmarks] = useState(false);
   const [draft, setDraft] = useState<{ text: string; memory: MemorySet; bindingId: string }>();
   const [failure, setFailure] = useState('');
@@ -128,9 +135,13 @@ function RoomContents({ scene, memory, initialLocus, unlocked, onEditingChange, 
   const inFlight = useRef(false);
   const loci = getPalaceLoci(scene);
   const occupied = roomWordPlacements(loci, memory);
+  const progress = useMemoryReviewProgress(unlocked && occupied.length && memory ? memory.id : '');
+  const growth = roomGrowth(progress.data?.items ?? [], occupied.map(entry => entry.item.id));
   const route = occupied.length ? occupied.map(entry => entry.locus) : loci;
-  const active = loci.find(locus => locus.id === chosenLocus) ?? route[0];
+  const active = loci.find(locus => locus.id === chosenLocus) ??
+    occupied.find(entry => entry.item.id === growth.focus)?.locus ?? route[0];
   const association = occupied.find(entry => entry.locus.id === active?.id);
+  const concealing = hidden && !!association && growth.byId.has(association.item.id);
   const associationLabel = association && active ? displayAssociation(association.binding.associationText,
     association.item.answer, getPalaceLocusName(active, language), language, [active.name, active.nameZh, active.nameEn]) : '';
   const visibleLoci = !occupied.length
@@ -138,12 +149,15 @@ function RoomContents({ scene, memory, initialLocus, unlocked, onEditingChange, 
     : active && !association ? [...route, active] : route;
   const strip = useRef<ScrollView>(null);
   const [stripWidth, setStripWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const columns = Math.min(3, Math.max(1, Math.floor((stripWidth + appSpacing.smTight) / (110 * fontScale + appSpacing.smTight))));
+  const wordCardWidth = stripWidth ? (stripWidth + appSpacing.smTight) / columns - appSpacing.smTight : 124;
   const activeIndex = occupied.findIndex(entry => entry.locus.id === active?.id);
   useEffect(() => {
     if (!stripWidth || activeIndex < 0) return;
-    const center = activeIndex * (wordCardWidth + appSpacing.smTight) + wordCardWidth / 2;
-    strip.current?.scrollTo({ x: Math.max(0, center - stripWidth / 2), animated: true });
-  }, [activeIndex, stripWidth]);
+    const first = Math.max(0, activeIndex - Math.floor((columns - 1) / 2));
+    strip.current?.scrollTo({ x: first * (wordCardWidth + appSpacing.smTight), animated: true });
+  }, [activeIndex, stripWidth, concealing, wordCardWidth, columns]);
 
   const choose = (id: string) => {
     if (inFlight.current || draft) return;
@@ -159,11 +173,20 @@ function RoomContents({ scene, memory, initialLocus, unlocked, onEditingChange, 
     if (next) choose(next.id);
   };
   return <View style={{ gap: appSpacing.md }}>
-    <MemoRoomBoard scene={scene} active={active?.id} onSelect={choose} disabled={!!draft} markers={visibleLoci.map(locus => ({
-      ...locus, name: getPalaceLocusName(locus, language),
-      wordNumber: occupied.findIndex(entry => entry.locus.id === locus.id) + 1 || undefined,
-      filled: occupied.some(entry => entry.locus.id === locus.id),
-    }))} />
+    {concealing ? <Text style={[appTextStyles.figmaLabel, styles.headingText]}>
+      {language === 'zh' ? '点地标，和 Momo 一起回想' : 'Tap a landmark to recall its word'}
+    </Text> : picker}
+    <MemoRoomBoard scene={scene} active={active?.id} onSelect={choose} disabled={!!draft} markers={visibleLoci.map(locus => {
+      const index = occupied.findIndex(entry => entry.locus.id === locus.id);
+      const word = occupied[index]?.item;
+      const stage = word && growth.byId.get(word.id);
+      const name = getPalaceLocusName(locus, language);
+      return { ...locus, name: word && !concealing ? word.answer + ' · ' + name : name,
+        wordNumber: index + 1 || undefined, filled: !!word,
+        artwork: !concealing && word && vocabularyArtwork(word.answer) ? <MemoVocabularyArt word={word.answer} size={30} /> : null,
+        plant: !concealing && active?.id === locus.id && stage?.recallSessionsCompleted ? <WordPlant item={stage} size={appIconSizes.xlargePlus} /> : null,
+      };
+    })} />
     {loci.length ? <View style={[styles.tools, styles.navigation]}>
       {route.length > 1 ? <HeaderIconButton accessibilityLabel={t('roomDetailPrevious')} onPress={() => move(-1)}>
         <ChevronLeft size={appIconSizes.xlarge} color={theme.ink} />
@@ -183,21 +206,29 @@ function RoomContents({ scene, memory, initialLocus, unlocked, onEditingChange, 
       </HeaderIconButton> : null}
     </View> : null}
     {showLandmarks ? <MemoActionSheet title={t('roomDetailChooseLandmark')} onClose={() => setShowLandmarks(false)}>
-      <RoomLandmarks loci={loci} occupied={occupied} activeId={active?.id} onChoose={choose} />
+      <RoomLandmarks loci={loci} occupied={concealing ? [] : occupied} activeId={active?.id} onChoose={choose} />
     </MemoActionSheet> : null}
-    {occupied.length ? <ScrollView ref={strip} onLayout={event => setStripWidth(event.nativeEvent.layout.width)} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+    {!concealing && occupied.length ? <ScrollView ref={strip} onLayout={event => setStripWidth(event.nativeEvent.layout.width)} horizontal snapToInterval={wordCardWidth + appSpacing.smTight} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
       {occupied.map(({ locus, item }, index) => <Pressable key={item.id} accessibilityRole="button" disabled={!!draft} accessibilityState={{ selected: active?.id === locus.id, disabled: !!draft }} aria-pressed={active?.id === locus.id}
-        style={[styles.word, active?.id === locus.id && styles.selected]} onPress={() => choose(locus.id)}>
-        {vocabularyArtwork(item.answer) ? <MemoVocabularyArt word={item.answer} size={48} /> :
+        accessibilityLabel={[index + 1, item.answer, getPalaceLocusName(locus, language)].join(', ')}
+        style={[styles.word, { width: wordCardWidth }, active?.id === locus.id && styles.selected]} onPress={() => choose(locus.id)}>
+        <View style={styles.wordArt}>
+          <Text style={[appTextStyles.figmaCaption, styles.index]}>{index + 1}</Text>
+          {vocabularyArtwork(item.answer) ? <MemoVocabularyArt word={item.answer} size={48} /> :
           <View style={[styles.initial, { backgroundColor: [theme.sunTint, theme.skyTint, theme.mintTint][index % 3] }]}>
             <Text style={[appTextStyles.figmaHeading, styles.label]}>{Array.from(item.answer.trim())[0]?.toUpperCase()}</Text>
           </View>}
-        <Text style={[appTextStyles.figmaLabel, styles.label]}>{index + 1}. {item.answer}</Text>
-        <Text style={[appTextStyles.figmaCaption, styles.caption]}>{getPalaceLocusName(locus, language)}</Text>
+        </View>
+        <Text numberOfLines={1} style={[appTextStyles.figmaLabel, styles.wordLine, styles.label]}>{item.answer}</Text>
+        <Text numberOfLines={1} style={[appTextStyles.figmaCaption, styles.wordLine, styles.caption]}>{getPalaceLocusName(locus, language)}</Text>
       </Pressable>)}
     </ScrollView> : null}
+    {association && unlocked && !draft && <>
+      <QueryNotice sources={[progress]} />
+      <RoomGarden key={association.item.id + String(concealing)} answer={association.item.answer} growth={growth} selected={association.item.id} hidden={concealing} onToggle={() => setHidden(!concealing)} />
+    </>}
     {!memory && unlocked ? <Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomDetailEmptyRoom')}</Text> : null}
-    {active && memory ? <View style={styles.place}>
+    {!concealing && active && memory ? <View style={styles.place}>
       <View style={styles.tools}>
         <Text accessibilityRole="header" style={[appTextStyles.figmaLabel, styles.headingText, { flex: 1 }]}>
           {association ? association.item.answer + ' · ' : ''}{getPalaceLocusName(active, language)}
@@ -205,7 +236,7 @@ function RoomContents({ scene, memory, initialLocus, unlocked, onEditingChange, 
         {!courseView && unlocked && association && memory ? <Pressable accessibilityRole="button" style={styles.edit}
           onPress={() => { setSaved(false); setDraft({ memory, bindingId: association.binding.id, text: associationLabel }); onEditingChange(true); }}>
           <Pencil size={appIconSizes.medium} color={theme.violetDeep} />
-          <Text style={[appTextStyles.figmaCaption, styles.landmarkToggleText]}>{t('roomDetailEditAssociations')}</Text>
+          <Text style={[appTextStyles.figmaCaption, styles.landmarkToggleText, { flexShrink: 1 }]}>{t('roomDetailEditAssociations')}</Text>
         </Pressable> : null}
       </View>
       {association || memory ? <Text style={[appTextStyles.figmaBody, styles.body]}>{associationLabel || t('roomDetailNoAssociation')}</Text> : null}
@@ -251,10 +282,13 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   navigation: { backgroundColor: theme.paper, borderRadius: appRadii.button, paddingHorizontal: appSpacing.xs, ...appShadows.menu },
   strip: { flexGrow: 1, gap: appSpacing.smTight },
   tools: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
-  edit: { flexDirection: 'row', gap: appSpacing.xs, alignItems: 'center', minHeight: 44 },
+  edit: { maxWidth: '45%', flexDirection: 'row', gap: appSpacing.xs, alignItems: 'center', minHeight: 44 },
   landmarkToggle: { flexDirection: 'row', gap: appSpacing.md, flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center' },
   landmarkToggleText: { flexShrink: 1, color: theme.violetDeep },
-  word: { flexGrow: 1, width: wordCardWidth, minHeight: 62, padding: appSpacing.sm, gap: appSpacing.micro, borderRadius: appRadii.r15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line },
+  wordArt: { width: '100%', minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  index: { position: 'absolute', left: 0, top: 0, color: theme.violetDeep },
+  wordLine: { width: '100%', textAlign: 'center' },
+  word: { flexGrow: 1, minHeight: 62, padding: appSpacing.sm, gap: appSpacing.micro, borderRadius: appRadii.r15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line },
   selected: { borderColor: theme.violetDeep, backgroundColor: theme.violetTint },
   place: { ...appShadows.menu, padding: appSpacing.md, backgroundColor: theme.paper, borderRadius: appRadii.card, gap: appSpacing.xs },
   marker: { width: 36, height: 36, borderRadius: appRadii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.violetDeep },

@@ -8,7 +8,7 @@ import { useEducationCopy } from '../i18n';
 import type { EducationCourseContentType } from '../api/educationCourseDraft.api';
 import { DraftPracticePlayer } from './DraftPracticePlayer';
 import { personalWordPractice } from '../utils/personalWordPractice';
-import { useLearningCopy, useLearningStyles } from './LearningUi';
+import { useLearningStyles } from './LearningUi';
 import { vocabularyArtwork } from './MemoVocabularyArt';
 
 export function lessonSkills(activities: readonly Activity[], zh: boolean, reading: boolean) {
@@ -25,10 +25,9 @@ type DraftProps = { groups: readonly (readonly Entry[])[]; language: string; con
 
 export function DraftSkills({ groups, language, contentType = 'LanguageItem' }: DraftProps) {
   const { theme } = useLearningStyles();
-  const { zh } = useLearningCopy();
   const copy = useEducationCopy();
   const [selected, select] = useState<number | null>(null);
-  return <>{groups.map((words, index) => {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm }}>{groups.map((words, index) => {
     const studyItems = words.map((word, position) => ({
       id: String(position), position: position + 1, primary: word.text.trim(), secondary: word.meaning?.trim() || null,
       imagePath: word.imagePath, languageCode: language, kind: contentType, phonetic: null, extra: null, contentVersion: 1, reviewStatus: '', contentOrigin: '',
@@ -37,17 +36,16 @@ export function DraftSkills({ groups, language, contentType = 'LanguageItem' }: 
     if (!games?.activities.length) return null;
     const title = copy.draftPreviewTry + (groups.length > 1 ? ' ' + (index + 1) : '');
     return <View key={index}>
-      <Pressable accessibilityRole="button" onPress={() => select(index)} android_ripple={{ color: theme.line }} style={{
-        backgroundColor: theme.mintTint, padding: appSpacing.md, borderRadius: appRadii.control, gap: appSpacing.sm,
-      }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm }}>
-          <Gamepad2 size={appIconSizes.xlarge} color={theme.violetDeep} />
-          <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{title} · {copy.draftPreviewNoProgress}</Text>
-        </View>
-        <Text style={[appTextStyles.figmaBody, { color: theme.ink }]}>{lessonSkills(games.activities, zh, true)}</Text>
+      <Pressable accessibilityRole="button" accessibilityHint={copy.draftPreviewNoProgress}
+        onPress={() => select(index)} android_ripple={{ color: theme.line }} style={{
+          flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm, minHeight: 44,
+          backgroundColor: theme.mintTint, paddingHorizontal: appSpacing.md, borderRadius: appRadii.pill,
+        }}>
+        <Gamepad2 size={appIconSizes.large} color={theme.violetDeep} />
+        <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{title}</Text>
       </Pressable>
       {selected === index ? <DraftPracticePlayer games={games} close={() => select(null)}
         objective={{ id: String(index), title, recommendedMemorySet: null, studyItems }} /> : null}
     </View>;
-  })}</>;
+  })}</View>;
 }

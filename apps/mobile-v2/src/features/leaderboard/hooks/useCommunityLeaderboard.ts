@@ -18,6 +18,13 @@ export function useLeaderboardCatalog() {
   });
 }
 
+export function useWeeklyRace() {
+  const catalog = useLeaderboardCatalog();
+  const enabled = catalog.data?.boards.some(board =>
+    board.enabled && board.id === 'community-weekly' && board.kind === 'community-weekly-recall') ?? false;
+  return { catalog, enabled };
+}
+
 export function useCommunityLeaderboard(enabled = true) {
   const { user } = useAuth();
   return useQuery({

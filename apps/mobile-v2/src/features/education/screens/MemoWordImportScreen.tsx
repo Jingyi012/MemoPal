@@ -1,9 +1,9 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LoadingView from '@/components/LoadingView';
 import { useOnline } from '@/components/ui/QueryNotice';
 import { useAiCredits } from '@/features/ai-credits/hooks/useAiCredits';
 import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { CourseLanguagePicker, courseLanguages as languages } from '../components/CourseLanguagePicker';
-import { CourseWordStrip } from '../components/CourseWordStrip';
 import { MemoVocabularyArt, vocabularyArtwork } from '../components/MemoVocabularyArt';
 import { DraftSkills } from '../components/LessonSkills';
 import { CourseCoverPicker } from '../components/CourseCoverPicker';
@@ -23,7 +23,7 @@ import { File } from 'expo-file-system';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BookOpen, Camera, Check, FileUp, Pencil, X } from '@/core/icons/lucide';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { createStudyCourseDraft, type EducationCourseAiInput, type StudyCourseDraftInput } from '../api/educationCourseDraft.api';
 import { personalStudyKeys } from '../api/personalStudy.api';
 import { useLearningActivity } from '../hooks/useLearningActivity';
@@ -54,6 +54,22 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
   const client = useQueryClient();
   const { touchAsync, saveError: roomSaveError } = useLearningActivity();
   const [step, setStep] = useState<'input' | 'edit' | 'saved'>('input');
+  // Android hardware keyboards can float a toolbar over the footer without resizing the window.
+  const { top } = useSafeAreaInsets();
+  const footer = useRef<View>(null);
+  const [overlap, setOverlap] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
+      footer.current?.measureInWindow((_x, y, _width, height) => {
+        // Window coordinates exclude the status bar, keyboard coordinates use the screen.
+        const covered = top + y + height - endCoordinates.screenY;
+        setOverlap(covered > 0 ? covered + appSpacing.sm : 0);
+      });
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOverlap(0));
+    return () => { show.remove(); hide.remove(); };
+  }, [top]);
   const [editingWord, setEditingWord] = useState<number | null>(null);
   const [coverOpen, setCoverOpen] = useState(false);
   const [coverImagePath, setCoverImagePath] = useState<string>();
@@ -227,8 +243,10 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
   return <MemoPage title={headings[step]} eyebrow={step === 'edit' ? entries.length === 1 ? t('eyebrowOne') : t('eyebrowOrganize', {
     words: entries.length, lessons: groupCount, lessonLabel: t(groupCount === 1 ? 'singularLesson' : 'pluralLessons'),
   }) : eyebrow[step]} onBack={back}
-    footer={step === 'input' ? (
+    footer={step !== 'saved' && <View ref={footer} collapsable={false} style={{ paddingBottom: overlap }}>
+      {step === 'input' ? (
       <MemoButton label={t('previewWords')} disabled={!source.trim() || picking || ai.working} onPress={() => {
+        Keyboard.dismiss();
         if (parsed.length > 50) { setInputError(t('importLimit')); return; }
         setInputError('');
         if (!title.trim() || title === autoTitle.current) {
@@ -243,27 +261,28 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
         } else setPrepareRequested(automatic && !ai.result);
         setStep('edit');
       }} />
-    ) : step === 'edit' ? <MemoButton label={!connected ? (zh ? '联网后创建课程' : 'Connect to create course') : save.isPending ? t('saving') : t('createCourse')}
-        disabled={!connected || uploadingCover || !valid || save.isPending || ai.working || preparingCourse} onPress={saveList} /> : undefined}>
+    ) : <MemoButton label={!connected ? (zh ? '联网后创建课程' : 'Connect to create course') : save.isPending ? t('saving') : t('createCourse')}
+        disabled={!connected || uploadingCover || !valid || save.isPending || ai.working || preparingCourse} onPress={saveList} />}
+    </View>}>
     {ai.recoveryError ? <MemoStatus message={interfaceLanguage === 'zh' ? '无法读取上次的 AI 整理记录，请检查设备存储后重新打开。' : 'Could not read your previous AI request. Check device storage and reopen.'} /> : null}
     {step === 'input' ? <>
-      <CourseWordStrip words={parsed} language={language} />
       <View style={styles.group}>
-        <Field label={zh ? '输入或粘贴 · 每行一个词' : 'Type or paste one word per line'} value={source} onChange={setSource} multiline />
         <CourseLanguagePicker language={language} onChange={setLanguage} />
+        <Field label={zh ? '输入或粘贴 · 每行一个词' : 'Type or paste one word per line'} value={source} onChange={setSource} multiline />
       </View>
       <View style={styles.summary}>
         <Pressable accessibilityRole="button" style={[styles.method, { backgroundColor: theme.sunTint }]} onPress={() => router.push({ pathname: '/scan-memory', params: { destination: 'word-list', courseLanguage: language, auto: automatic ? '1' : '0', ...(roomId ? { roomId } : {}), ...(memoryFolderId ? { memoryFolderId } : {}) } })}>
-          <Camera size={appIconSizes.display} color={theme.violetDeep} /><Text style={text.label}>{t('scanPhoto')}</Text>
+          <Camera size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={[text.label, { flexShrink: 1 }]}>{t('scanPhoto')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" disabled={picking} style={[styles.method, { backgroundColor: theme.skyTint }]} onPress={() => void pick()}>
-          <FileUp size={appIconSizes.display} color={theme.violetDeep} /><Text style={text.label}>{picking ? t('choosingFile') : t('uploadFile')}</Text>
+          <FileUp size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={[text.label, { flexShrink: 1 }]}>{picking ? t('choosingFile') : t('uploadFile')}</Text>
         </Pressable>
       </View>
       {!roomId && !memoryFolderId ? <MemoMenuRow icon={BookOpen}
-        title={zh ? '按单元和课节制作' : 'Organize into units and lessons'}
+        title={zh ? '手动划分单元和课节' : 'Organize into lessons'}
         subtitle={parsed.length ? (zh ? '把上面的词带入第一课' : 'Use these words in lesson one') : undefined}
         disabled={picking || ai.working} onPress={() => {
+          Keyboard.dismiss();
           if (parsed.length > 50) { setInputError(t('importLimit')); return; }
           const id = saveOcrDraft([], { title, languageCode: language, wordEntries: parsed, automatic });
           router.push({ pathname: '/education/create-course', params: { ocrDraftId: id } });
@@ -301,9 +320,11 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       </View>
       {coverOpen ? <CourseCoverPicker hideHeading title={title} value={coverImagePath} onChange={setCoverImagePath}
         onBusy={setUploadingCover} disabled={save.isPending} /> : null}
-      {aiInput && !ai.working && !preparingCourse ? <DraftSkills groups={aiInput.units.map(unit => unit.entries.map(item => ({ ...item, imagePath: entries.find(entry => item.id === 'word-' + entry.id)?.imagePath })))} language={language} /> : null}
-      {ai.result ? <Text style={text.caption}>{zh ? `AI 整理 · ${ai.result.value.charged} 积分` : `AI preparation · ${ai.result.value.charged} credits`}
-        {needsClues ? (zh ? ' · 部分词义待补充' : ' · Some meanings missing') : ''}</Text> : null}
+      {(aiInput || ai.result) && !ai.working && !preparingCourse ? <View style={[styles.heading, { flexWrap: 'wrap' }]}>
+        {aiInput ? <DraftSkills groups={aiInput.units.map(unit => unit.entries.map(item => ({ ...item, imagePath: entries.find(entry => item.id === 'word-' + entry.id)?.imagePath })))} language={language} /> : null}
+        {ai.result ? <Text style={text.caption}>{zh ? `AI 整理 · ${ai.result.value.charged} 积分` : `AI preparation · ${ai.result.value.charged} credits`}
+          {needsClues ? (zh ? ' · 部分词义待补充' : ' · Some meanings missing') : ''}</Text> : null}
+      </View> : null}
       {needsClues && !preparingCourse && !ai.working && automatic && !ai.result && !ai.recovery && valid && !ai.estimate.isFetching ?
         <MemoStatus message={zh ? '词义未补全，可手动填写或直接创建。' : 'Some meanings are missing. Edit them or create now.'}
           retry={ai.estimate.data?.available && ai.estimate.data.maxCredits <= ai.estimate.data.availableCredits ? () => void ai.begin().catch(() => undefined) : ai.estimate.isError ? () => void ai.estimate.refetch() : undefined} /> : null}
@@ -372,7 +393,7 @@ const useWordImportStyles = createThemedStyles((theme) => ({
     field: { gap: appSpacing.xs },
     input: { minHeight: 46, borderRadius: appRadii.r13, padding: appSpacing.compact, backgroundColor: theme.paper, borderColor: theme.line, borderWidth: 1, color: theme.ink },
     multiline: { minHeight: 118, textAlignVertical: 'top' },
-    method: { flex: 1, minHeight: 62, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', padding: appSpacing.md, gap: appSpacing.sm, borderRadius: appRadii.button },
+    method: { flex: 1, minHeight: 50, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', padding: appSpacing.md, gap: appSpacing.sm, borderRadius: appRadii.button },
     picture: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.mintTint, borderRadius: appRadii.largeControl },
     editBadge: { position: 'absolute', right: 0, bottom: 0, backgroundColor: theme.mintTint, borderRadius: appRadii.control, padding: appSpacing.fine },
     word: { padding: appSpacing.md, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line, borderRadius: appRadii.button, gap: appSpacing.tight },

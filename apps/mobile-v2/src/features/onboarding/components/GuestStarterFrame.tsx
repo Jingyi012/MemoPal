@@ -120,3 +120,10 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
 
 
 
+
+export function PlacementHeading({ word, paused }: { word?: string; paused: boolean }) {
+  const { t } = useTranslation('onboarding');
+  return <GuestActivityHeading label={t(paused || !word ? 'guestMeetRoom' : 'guestChoosePlace')}
+    title={paused && word ? word : word ? t('guestChooseMemorablePlace', { word }) : t('guestRoomReady')}
+    subtitle={word ? t(paused ? 'guestPictureScene' : 'guestTapGlowingSpot') : t('guestEveryWordHome')} />;
+}

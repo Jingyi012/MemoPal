@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseEducationHomeCourse, getEducationHomeLesson } from '../src/features/education/utils/educationHomeCourse.ts';
+import { dailyPracticeGoal, chooseEducationHomeCourse, getEducationHomeLesson } from '../src/features/education/utils/educationHomeCourse.ts';
 
 const courses = [
   { id: 'starter-a', isMemoPalStarter: true },
@@ -35,4 +35,13 @@ test('Home presents the actual server-recommended lesson with its position', () 
   assert.deepEqual(getEducationHomeLesson({ nextRecommendedAssessmentId: 'first-words', lessons }), { lesson: lessons[0], number: 1 });
   assert.equal(getEducationHomeLesson({ nextRecommendedAssessmentId: 'unavailable', lessons }), undefined);
   assert.equal(getEducationHomeLesson({ nextRecommendedAssessmentId: null, lessons }), undefined);
+});
+
+test('daily goal shares UTC session counts without carrying yesterday into today', () => {
+  const today = new Date('2026-12-19T00:00:01Z');
+  const days = [{ date: '2026-12-18', sessions: 5 }, { date: '2026-12-19T00:00:00Z', sessions: 2 }];
+  assert.deepEqual(dailyPracticeGoal(days, 3, today), { goal: 3, count: 2, ready: true, done: false });
+  assert.deepEqual(dailyPracticeGoal(days, 1, today), { goal: 1, count: 2, ready: true, done: true });
+  assert.equal(dailyPracticeGoal([], 1, today).count, 0);
+  assert.equal(dailyPracticeGoal(undefined, 1, today).ready, false);
 });

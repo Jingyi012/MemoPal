@@ -1,14 +1,15 @@
 import { useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoButton, MemoStat } from '@/components/ui/MemoPage';
-import { Momo } from '@/components/ui/Momo';
+import { MemoButton } from '@/components/ui/MemoPage';
+import { wordImages } from '../../../../../../shared/assets/wordArt/images';
+import { ChevronRight } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { createThemedStyles } from '@/theme/createThemedStyles';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import { appIconSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { CurrentCommunityLeaderboard } from '../api/communityLeaderboard.api';
 import { CommunityLeaderboardShareButton } from './CommunityLeaderboardShareButton';
 import { LeaderboardRewardPanel } from './LeaderboardRewardPanel';
@@ -28,7 +29,13 @@ export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: P
   const [section, setSection] = useState<'ranks' | 'tasks' | 'rewards'>('ranks');
   const { board, optedIn, eligibleParticipants: players, todayTasks = [] } = data;
   const points = optedIn ? data.myScore ?? data.personalGoalScore : data.personalGoalScore;
-  const rank = optedIn ? data.myRank ?? (players === 1 ? 1 : null) : null;
+  const rank = optedIn ? data.myRank : null;
+  const zh = language === 'zh';
+  const completed = todayTasks.filter(task => task.isCompleted).length;
+  const done = optedIn && todayTasks.length > 0 && completed === todayTasks.length;
+  const rewards = board.rewards?.enabled ? board.rewards : null;
+  const activeDays = data.myActiveDays;
+  const firstPrize = rewards?.tiers.find(tier => tier.rankFrom === 1)?.creditsPerWinner;
   const momentum = optedIn && players > 1 ? getLeaderboardMomentum(data.entries, data.myScore, rank) : null;
   const date = (value: string) => new Date(value).toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US',
     { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -36,22 +43,33 @@ export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: P
   const active = section === 'rewards' && !hasRewards ? 'ranks' : section;
   const tabs = { ranks: t('boardRanks'), tasks: t('leaderboardTaskButton'), rewards: t('boardRewards') };
   return <>
-    <MemoHero colors={[theme.mintTint, theme.sunTint]} style={styles.hero}>
+    <MemoHero colors={[theme.sunTint, theme.mintTint]} style={styles.hero}>
       <View style={styles.row}>
         <View style={styles.copy}>
           <Text style={styles.date}>{t('leaderboardWeekDates', { start: date(data.weekStartsAtUtc), end: date(data.weekEndsAtUtc) })}</Text>
-          <Text style={styles.heading}>{language === 'zh' ? board.titleZh : board.titleEn}</Text>
-          <Text style={styles.body}>{optedIn ? language === 'zh' ? board.descriptionZh : board.descriptionEn : t('leaderboardPrivateScoreHint')}</Text>
+          <Text style={styles.heading}>{zh ? board.titleZh : board.titleEn}</Text>
+          <Text style={styles.score}>{rank != null ? '#' + rank + '  ·  ' : ''}{points} {t('leaderboardScoreUnit')}</Text>
+          <Text style={styles.body}>{!optedIn ? t('leaderboardPrivateScoreHint')
+            : momentum?.kind === 'gap' ? home('leaderboardProgressGap', { points: momentum.pointsToMoveAhead })
+            : momentum?.kind === 'leading' ? home('leaderboardProgressTop')
+            : t('leaderboardHeroSubtitle')}</Text>
         </View>
-        {width / fontScale > 310 && <Momo mood="excited" size={86} />}
+        {width / fontScale > 310 && <Image accessible={false} source={wordImages['1f3c6']()} style={{ width: 82, height: 82 }} />}
       </View>
-      <View style={styles.row}>
-        <MemoStat tone={theme.paper} variant="progress" label={t(optedIn ? 'leaderboardPreviewPoints' : 'leaderboardPersonalGoal')} value={points} />
-        <MemoStat tone={theme.paper} variant="progress" label={t('leaderboardRankShort')} value={optedIn ? rank ? '#' + rank : '—' : t('leaderboardPrivateBadge')} />
-      </View>
+      {rewards && <Pressable accessibilityRole="button" style={styles.prize} onPress={() => setSection('rewards')}>
+        <Image accessible={false} source={wordImages['1f451']()} style={{ width: 38, height: 38 }} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>{firstPrize ? (zh ? '冠军最高 ' + firstPrize + ' AI 积分' : '1st place · up to ' + firstPrize + ' AI credits') : t('leaderboardRewardsTitle')}</Text>
+          {optedIn && activeDays != null && <Text style={styles.body}>{t('leaderboardRewardsActiveDays', { current: activeDays, target: rewards.minimumActiveDays })}</Text>}
+        </View>
+        <ChevronRight size={appIconSizes.large} color={theme.violetDeep} />
+      </Pressable>}
     </MemoHero>
-    <MemoButton disabled={busy || !connected} label={!connected ? (language === 'zh' ? '联网后继续' : 'Connect to continue') : t(busy ? 'leaderboardSaving' : optedIn ? 'leaderboardPracticeAction' : 'leaderboardJoin')}
-      onPress={optedIn ? () => router.push('/(tabs)/review') : onParticipation} />
+    {done ? <View style={styles.row}>
+      <Text style={[styles.label, { color: theme.violetDeep, flex: 1 }]}>{zh ? '今日任务全部完成！' : 'All daily tasks complete!'}</Text>
+      <Text style={styles.date}>{completed}/{todayTasks.length}</Text>
+    </View> : <MemoButton disabled={busy || !connected} label={!connected ? (zh ? '联网后继续' : 'Connect to continue') : t(busy ? 'leaderboardSaving' : optedIn ? 'leaderboardPracticeAction' : 'leaderboardJoin')}
+      onPress={optedIn ? () => router.push('/(tabs)/review') : onParticipation} />}
     <View accessibilityRole="tablist" style={styles.tabs}>
       {(['ranks', 'tasks', 'rewards'] as const).map(key => key === 'rewards' && !hasRewards ? null :
         <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: key === active }}
@@ -62,8 +80,6 @@ export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: P
     {active === 'ranks' ? <>
       {optedIn ? <LeaderboardStandings entries={data.entries} points={points} rank={rank} participants={players} />
         : <Text style={styles.body}>{t('leaderboardPrivacyCompact')}</Text>}
-      {momentum && <Text style={styles.body}>{momentum.kind === 'gap'
-        ? home('leaderboardProgressGap', { points: momentum.pointsToMoveAhead }) : home('leaderboardProgressTop')}</Text>}
       {optedIn && <View style={styles.actions}>
         {points > 0 && <CommunityLeaderboardShareButton points={points} rank={rank} />}
         <Pressable accessibilityRole="button" disabled={busy || !connected} style={styles.leave} onPress={onParticipation}>
@@ -83,6 +99,8 @@ export function WeeklyBoard({ data, updatedAt, stale, busy, onParticipation }: P
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
+  score: { ...appTextStyles.progressNumber, color: theme.violetDeep },
+  prize: { flexDirection: 'row', alignItems: 'center', padding: appSpacing.md, gap: appSpacing.sm, backgroundColor: theme.paper, borderRadius: appRadii.r19 },
   hero: { padding: appSpacing.lg, gap: appSpacing.md, borderRadius: appRadii.hero },
   row: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
   copy: { flex: 1, gap: appSpacing.sm },

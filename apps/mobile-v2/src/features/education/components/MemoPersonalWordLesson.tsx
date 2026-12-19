@@ -25,7 +25,7 @@ export function MemoPersonalWordLesson({ objective, games, reading, onReadingCha
   reading: LearningReadingPosition;
   onReadingChange: (value: LearningReadingPosition) => void;
   onClose: () => void;
-  roomAction?: { reviewing?: boolean; sceneId?: string; label: string; onPress: () => void };
+  roomAction?: { reviewing?: boolean; sceneId?: string; label: string; onPress: (skippedWriting?: boolean) => void };
   finishAction: { label: string; onPress: () => void };
   initialGameStep: number | null;
   onGameStepChange: (step: number | null) => void;
@@ -41,7 +41,7 @@ export function MemoPersonalWordLesson({ objective, games, reading, onReadingCha
   onGameStepChangeRef.current = onGameStepChange;
   useEffect(() => { onGameStepChangeRef.current(skipped.current ?? step); }, [step]);
   const { activities } = games;
-  const scored = usePersonalWordGameCheck(grading.courseId, grading.assessmentId);
+  const scored = usePersonalWordGameCheck(grading.courseId, grading.assessmentId, !!roomAction?.reviewing);
   const scene = usePalaceScene(step === activities.length ? roomAction?.sceneId ?? '' : '');
   const { request: back, dialog } = useLessonExit(onClose, scored.busy);
   const recallNext = roomAction?.reviewing && step === activities.length - 1;
@@ -70,11 +70,11 @@ export function MemoPersonalWordLesson({ objective, games, reading, onReadingCha
           return scored.check(link.questionId, objective.id, prompt, answer);
         },
         finishLabel: recallNext ? roomAction.label : finishLabel,
-        onNext: recallNext ? roomAction.onPress : () => setStep(step + 1),
+        onNext: recallNext ? () => roomAction.onPress(skipped.current !== null) : () => setStep(step + 1),
       }} />
   </View>;
   return <GuestStarterFrame onBack={back} footer={<>
-    {roomAction ? <MemoButton label={roomAction.label} onPress={roomAction.onPress} /> : null}
+    {roomAction ? <MemoButton label={roomAction.label} onPress={() => roomAction.onPress(skipped.current !== null)} /> : null}
     <MemoButton secondary={!!roomAction} label={finishAction.label} onPress={finishAction.onPress} />
   </>}>
     {dialog}

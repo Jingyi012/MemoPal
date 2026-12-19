@@ -11,10 +11,8 @@ import { memopalThemes } from '@/theme/memopalTheme';
 import { Redirect, Tabs } from 'expo-router';
 import { ChartNoAxesColumnIncreasing, DoorOpen, House, RotateCw, UserRound, type LucideIcon } from '@/core/icons/lucide';
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabsLayout() {
-  const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const { language } = useTranslation('navigation');
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -31,6 +29,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      safeAreaInsets={{ bottom: 0 }}
       tabBar={Platform.OS === 'web' ? (props) => <WebTabBar {...props} /> : undefined}
       screenOptions={{
         tabBarActiveTintColor: theme.violetDeep,
@@ -44,7 +43,7 @@ export default function TabsLayout() {
         tabBarItemStyle: { paddingTop: appSpacing.tight, paddingBottom: appSpacing.microPlus },
         tabBarButton: HapticTab,
         tabBarStyle: {
-          height: 62 + insets.bottom,
+          height: 62,
           backgroundColor: theme.paper,
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: theme.line,

@@ -1,5 +1,5 @@
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
-import { courseProgressPercent, resumeWordStep } from '../utils/courseLessonProgress';
+import { courseProgressPercent, resumeWordStep, showScheduledWords } from '../utils/courseLessonProgress';
 import { personalLessonGroups } from '../utils/personalLessonGroups';
 import { useIsFocused } from '@react-navigation/native';
 import { useCourseLaunch } from '../hooks/useCourseLaunch';
@@ -45,7 +45,8 @@ export default function EducationPersonalCourseScreen() {
   const setLanguage = useSetPersonalCourseLanguage(courseId);
   const { mutate: preparePractice } = prepare;
   const preparationStarted = useRef('');
-  const activity = useLearningActivity();
+  const reviewing = !!(reviewMemoryId || reviewObjectiveId);
+  const activity = useLearningActivity({ reviewing });
   const palace = useMemoryModuleAccess('palace');
   const roomId = personalCourseRoomId(startRoomId, activity.data?.find(item => item.source === 'personal' && item.courseId === courseId));
   const openingPractice = useRef(false);
@@ -113,8 +114,10 @@ export default function EducationPersonalCourseScreen() {
   const completedAssessments = currentLessons.filter(lesson => lesson.isComplete).length;
   const courseProgress = assessmentIds.size === units.length
     ? courseProgressPercent([...assessmentIds], guidedProgress?.lessons) : '—';
+  const savedBeforePractice = showScheduledWords(scheduledWords, currentLessons);
   const subjectTheme = learningThemeFor('', palette, course.data?.languageCode?.startsWith('en') ? 'english' : 'chinese');
   const savePosition = (value: NonNullable<typeof positionRef.current>) => {
+    if (reviewing) return;
     positionRef.current = value;
     const target = units.find(item => item.objectiveId === value.objectiveId);
     if (isWordCourse && target) {
@@ -201,15 +204,16 @@ export default function EducationPersonalCourseScreen() {
     sceneId: destinationRoom ?? undefined,
     reviewing: !!savedScene,
     label: savedScene ? (zh ? '开始回想' : 'Start recall') : destinationRoom ? copy.personalCoursePlaceWords : (zh ? '选择记忆房间' : 'Choose a memory room'),
-    onPress: () => {
+    onPress: (skippedWriting?: boolean) => {
       if (leavingForRoom.current) return;
+      const roomParams = { courseId, unitId: unit.id, ...(skippedWriting === true ? { skippedWriting: '1' } : {}) };
       leavingForRoom.current = true;
       if (savedScene && reviewObjectiveId) {
-        router.replace({ pathname: '/education/word-list-palace', params: { courseId, unitId: unit.id, sceneId: savedScene, fromReview: '1', reviewMemoryId } });
+        router.replace({ pathname: '/education/word-list-palace', params: { ...roomParams, sceneId: savedScene, fromReview: '1', reviewMemoryId } });
       } else if (destinationRoom) {
-        router.push({ pathname: '/education/word-list-palace', params: { courseId, unitId: unit.id, sceneId: destinationRoom } });
+        router.push({ pathname: '/education/word-list-palace', params: { ...roomParams, sceneId: destinationRoom } });
       } else {
-        router.push({ pathname: '/education/word-list-room', params: { courseId, unitId: unit.id } });
+        router.push({ pathname: '/education/word-list-room', params: roomParams });
       }
     },
   } : undefined;
@@ -303,10 +307,14 @@ export default function EducationPersonalCourseScreen() {
         label={sync.cursor?.contentCurrent || lastActivity?.sectionId || currentLessons.some(lesson => lesson.isStarted) ? copy.personalCourseContinueLearning : copy.personalCourseStartLearning}
         onPress={() => { setReplaying(false); openStudy(continueIndex, true); }} /> : undefined}>
       <MemoCourseSummary title={course.data.title} coverImagePath={course.data.coverImagePath} eyebrow={copy.personalCourseHeroSubtitle}
-        description={scheduledWords && !completedAssessments
+        description={savedBeforePractice
+          ? (zh ? '词语已保存。开始完整课节，练习听说读写。' : 'Words saved. Start the full lesson to practise your words.')
+          : scheduledWords && !completedAssessments
           ? (zh ? `已有 ${scheduledWords} 个词加入复习计划` : `${scheduledWords} ${scheduledWords === 1 ? 'word' : 'words'} scheduled for review`)
           : courseProgress === '—' ? copy.personalCourseStudyIntro : copy.pathCount(completedAssessments, units.length)}
-        stats={[{ value: groups.length, label: groups.length === 1 ? copy.courseUnitStat : copy.courseUnitsStat }, { value: cardCount, label: cardCount === 1 ? copy.courseStudyCardStat : copy.courseStudyCardsStat }, { value: courseProgress, label: copy.courseProgressStat }]} />
+        stats={[{ value: groups.length, label: groups.length === 1 ? copy.courseUnitStat : copy.courseUnitsStat }, { value: cardCount, label: cardCount === 1 ? copy.courseStudyCardStat : copy.courseStudyCardsStat }, savedBeforePractice
+          ? { value: scheduledWords, label: zh ? '已安排复习' : 'In review' }
+          : { value: courseProgress, label: copy.courseProgressStat }]} />
       <QueryNotice sources={[course, ...(!isWordCourse || hasAssessments ? [progress] : [])]} error={copy.personalCourseProgressLoadError} />
       {reviewObjectiveId && launchIndex < 0 ? <Text accessibilityRole="alert" style={s.small}>{copy.publicCourseLessonUnavailable}</Text> : null}
       <MemoCourseMap expandedUnit={expandedUnit}
@@ -315,14 +323,16 @@ export default function EducationPersonalCourseScreen() {
           const complete = lessons.every(({ index }) => completed(index));
           const cards = lessons.reduce((sum, { item }) => sum + item.studyItems.length, 0);
           return {
-            id, title, complete, words: lessons.flatMap(({ item }) => item.studyItems),
+            id, title, complete,
+            nextStep: studyReady && !progress.isError ? lessons.findIndex(({ index }) => index === continueIndex && !completed(index)) + 1 || undefined : undefined,
+            steps: lessons.map(({ index }) => completed(index)), words: lessons.flatMap(({ item }) => item.studyItems),
             summary: copy.courseUnitSummary(complete, lessons.length, cards),
             content: <>
               {lessons.map(({ item, index }, position) => {
                 const done = completed(index);
                 const lessonName = position === 0 && /^(unit|单元)\s*\d+$/i.test(item.title) ? copy.draftLessonNumber(1) : item.title;
                 return <CourseLessonRow key={item.id} embedded words={item.studyItems} title={lessonName} number={position + 1}
-                  complete={done} disabled={!studyReady || progress.isError}
+                  complete={done} actionLabel={savedBeforePractice ? (zh ? '开始完整课节' : 'Start full lesson') : undefined} disabled={!studyReady || progress.isError}
                   started={index === currentIndex || index === remoteIndex || index === lastActivityIndex ||
                     currentLessons.some(lesson => lesson.assessmentId === item.assessmentId && lesson.isStarted)}
                   onPress={() => { setReplaying(done); openStudy(index, !done); }} />;

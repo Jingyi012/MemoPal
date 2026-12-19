@@ -5,14 +5,15 @@ import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
 import { ProfileHeading } from '../components/ProfilePanels';
 import { useState } from 'react';
 import { AppText as Text } from '@/components/ui/AppText';
-import { MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
+import { MemoShortcutGroup, MemoShortcut } from '@/components/ui/MemoShortcut';
+import { MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useMilestones } from '@/features/gamification/shared/hooks/useMilestones';
 import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { useRouter } from 'expo-router';
-import { Bell, ClipboardList, Settings, SlidersHorizontal, UsersRound, UserRound } from '@/core/icons/lucide';
+import { Bell, Gift, ClipboardList, Settings, SlidersHorizontal, UsersRound, UserRound } from '@/core/icons/lucide';
 import { StyleSheet, View } from 'react-native';
 import { MemoProfileAvatar, profilePhoto } from '../components/MemoProfileAvatar';
 import { useCurrentUser } from '../hooks/useCurrentUser';
@@ -47,15 +48,21 @@ export default function MemoProfileScreen() {
       </MemoHero>
       <XpProgressCard xp={user.totalXp} model={level} />
       <ProfileHeading en="My learning" zh="我的学习" />
-      {user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow icon={UserRound} title={t('overviewEditProfile')}
-        subtitle={t('overviewEditProfileBody')} onPress={() => router.push('/edit-profile')} /> : null}
-      <MemoMenuRow icon={SlidersHorizontal} title={t('overviewLearningPreferences')} subtitle={t('overviewLearningPreferencesBody')} tone={theme.sunTint} onPress={() => router.push('/learning-preferences')} />
-      <MemoMenuRow icon={Bell} title={t('overviewNotifications')} subtitle={t('overviewNotificationsBody')} tone={theme.skyTint} onPress={() => router.push('/reminder-settings')} />
-      <ProfileHeading en="More" zh="更多" />
-      {user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow icon={UsersRound} title={t('overviewGroup')}
-        expanded={showGroup} tone={theme.peachTint} onPress={() => setShowGroup(open => !open)} /> : null}
-      {user.accountMode === 'RestrictedLearner' || showGroup ? <MemoMenuRow icon={ClipboardList} title={home('dashboardAssignments')} subtitle={home('dashboardAssignmentDescription')} onPress={() => router.push('/education/assignments')} /> : null}
-      {showGroup && user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow icon={UsersRound} title={t('overviewFamilyProfiles')} subtitle={t('overviewFamilyProfilesBody')} tone={theme.peachTint} onPress={() => router.push('/education/family-reports')} /> : null}
+      <MemoShortcutGroup>
+        {user.accountMode !== 'RestrictedLearner' ? <MemoShortcut icon={UserRound} tone={theme.mintTint} title={t('overviewEditProfile')}
+          subtitle={t('overviewEditProfileBody')} onPress={() => router.push('/edit-profile')} /> : null}
+        <MemoShortcut icon={SlidersHorizontal} title={t('overviewLearningPreferences')} subtitle={t('overviewLearningPreferencesBody')} tone={theme.sunTint} onPress={() => router.push('/learning-preferences')} />
+        <MemoShortcut icon={Bell} title={t('overviewNotifications')} subtitle={t('overviewNotificationsBody')} tone={theme.skyTint} onPress={() => router.push('/reminder-settings')} />
+      </MemoShortcutGroup>
+      <ProfileHeading en="Learn together" zh="一起学习" />
+      <MemoShortcutGroup>
+        {user.accountMode !== 'RestrictedLearner' && <MemoShortcut icon={Gift} title={t('settingsInvite')}
+          tone={theme.berryTint} onPress={() => router.push('/referral')} />}
+        {user.accountMode !== 'RestrictedLearner' ? <MemoShortcut icon={UsersRound} title={t('overviewGroup')}
+          expanded={showGroup} tone={theme.peachTint} onPress={() => setShowGroup(open => !open)} /> : null}
+        {user.accountMode === 'RestrictedLearner' || showGroup ? <MemoShortcut icon={ClipboardList} tone={theme.skyTint} title={home('dashboardAssignments')} subtitle={home('dashboardAssignmentDescription')} onPress={() => router.push('/education/assignments')} /> : null}
+        {showGroup && user.accountMode !== 'RestrictedLearner' ? <MemoShortcut icon={UsersRound} title={t('overviewFamilyProfiles')} subtitle={t('overviewFamilyProfilesBody')} tone={theme.peachTint} onPress={() => router.push('/education/family-reports')} /> : null}
+      </MemoShortcutGroup>
     </> : null}
   </MemoPage>;
 }

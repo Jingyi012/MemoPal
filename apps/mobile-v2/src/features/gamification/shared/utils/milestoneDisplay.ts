@@ -48,3 +48,12 @@ export function milestoneAccountProgress(milestone: Pick<Milestone, 'conditionTy
   const target = Math.max(1, conditionValue);
   return { current: Math.max(0, Math.min(target, current)), target };
 }
+
+export function lockedMilestoneIds(list: readonly Milestone[]) {
+  return list.filter(item => !item.isDeleted && !item.achievedAt).map(item => item.id);
+}
+
+export function newlyEarned(list: readonly Milestone[], lockedBefore: readonly string[]) {
+  const locked = new Set(lockedBefore);
+  return list.filter(item => locked.has(item.id) && !item.isDeleted && !!item.achievedAt);
+}

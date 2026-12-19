@@ -4,7 +4,8 @@ import { useTranslation } from '@/core/i18n/useTranslation';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { wordImages } from '../../../../../../shared/assets/wordArt/images';
+import { Image, StyleSheet, View } from 'react-native';
 import type { LeaderboardEntry } from '../types/leaderboard.types';
 import { rankedEntries } from '../utils/leaderboardPodium';
 
@@ -25,7 +26,8 @@ export function LeaderboardStandings({ entries, points, rank, participants }: {
       {index > 0 && item.rank > rows[index - 1].rank + 1 && <Text style={styles.gap}>···</Text>}
       <View style={[styles.row, styles.entry, item.isCurrentUser && styles.mine]}>
         <View style={[styles.rank, { backgroundColor: [theme.sunTint, theme.skyTint, theme.peachTint][item.rank - 1] ?? theme.canvas }]}>
-          <Text style={styles.label}>#{item.rank}</Text>
+          {item.rank === 1 ? <Image accessible accessibilityLabel="#1" source={wordImages['1f451']()} style={{ width: 32, height: 32 }} />
+            : <Text style={styles.label}>#{item.rank}</Text>}
         </View>
         <Text style={styles.name}>{item.isCurrentUser ? t('leaderboardYou') : item.alias}</Text>
         <Text style={styles.score}>{item.score} {t('leaderboardScoreUnit')}</Text>

@@ -1,5 +1,4 @@
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
-import { CURRENT_USER_KEYS } from '@/features/profile/hooks/useCurrentUser';
 import { recallPlaces } from '../utils/recallPlaces';
 import { RoomRecallComplete, type RecallSummary } from '../components/RoomRecallComplete';
 import { mapCourseAssessments } from '../utils/educationCourseUnits';
@@ -41,7 +40,9 @@ import { buildGuestMemoryRequest, type GuestRecallResult, type GuestStarterSave 
 import { palaceSceneApi } from '@/features/palace-scenes/api/palaceScene.api';
 import { memorySetApi } from '@/features/memory-sets/api/memorySet.api';
 import { MEMORY_SET_KEYS } from '@/features/memory-sets/queryKeys';
-import { submitRoomRecall } from '../services/submitRoomRecall';
+import { useMilestones } from '@/features/gamification/shared/hooks/useMilestones';
+import { lockedMilestoneIds } from '@/features/gamification/shared/utils/milestoneDisplay';
+import { refreshRoomRecall, submitRoomRecall } from '../services/submitRoomRecall';
 import { useIsFocused } from '@react-navigation/native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
@@ -54,7 +55,7 @@ import { EDUCATION_PRACTICE_KEYS, useEducationGuidedCourseProgress, useEducation
 import * as Linking from 'expo-linking';
 import { Stack, Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Bookmark, Share2, Flag } from '@/core/icons';
-import { Modal, Platform, Share, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, Share, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { useCallback, useRef, useState } from 'react';
@@ -95,7 +96,7 @@ export default function EducationPublicCourseScreen() {
   const guidedProgress = useEducationGuidedCourseProgress(courseId);
   const startGuided = useStartOrResumeEducationGuidedSession();
   const { user, isLoading: authLoading } = useAuth();
-  const activity = useLearningActivity();
+  const activity = useLearningActivity({ reviewing: !!reviewMemoryId });
   const shouldStart = online && resume === '1' && !preview && !course.isError && !course.isPaused && !guidedProgress.isError &&
     !guidedProgress.isPaused && user?.accountMode !== 'RestrictedLearner';
   const autoLaunch = useCourseLaunch(shouldStart ? JSON.stringify([user?.id, courseId, lesson]) : null,
@@ -120,6 +121,7 @@ export default function EducationPublicCourseScreen() {
   const roomBackRef = useRef<(() => void) | undefined>(undefined);
   const registerRoomBack = useCallback((back: () => void) => { roomBackRef.current = back; }, []);
   const queryClient = useQueryClient();
+  const { milestones } = useMilestones();
   const screenIdentity = `${courseId}:${user?.id ?? ''}:${user?.accountMode ?? ''}`;
   const screenIdentityRef = useRef(screenIdentity);
   screenIdentityRef.current = screenIdentity;
@@ -160,18 +162,14 @@ export default function EducationPublicCourseScreen() {
         target = created;
       }
       if (userIdRef.current !== accountId || screenEpochRef.current !== epoch || !activeRef.current) throw new Error('Reopen the lesson to save your memory.');
-      const receipt = await submitRoomRecall(input.starter, recall, target);
+      const receipt = await submitRoomRecall(input.starter, recall, target, lockedMilestoneIds(milestones));
       return { sceneId: scene.id, memorySetId: target.id, name: scene.name, ...receipt };
     },
-    onSuccess: (_, { accountId }) => {
-      if (userIdRef.current === accountId) void Promise.all([
-        queryClient.invalidateQueries({ queryKey: MEMORY_SET_KEYS.lists() }),
-        queryClient.invalidateQueries({ queryKey: EDUCATION_PRACTICE_KEYS.publicCourse(accountId, courseId) }),
-        queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEYS.all }),
-        queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.due() }),
-        queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.upcoming() }),
-        queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.stats() }),
-      ]);
+    onSuccess: (receipt, { accountId }) => {
+      if (userIdRef.current !== accountId) return;
+      refreshRoomRecall(queryClient, receipt.memorySetId);
+      void queryClient.invalidateQueries({ queryKey: MEMORY_SET_KEYS.lists() });
+      void queryClient.invalidateQueries({ queryKey: EDUCATION_PRACTICE_KEYS.publicCourse(accountId, courseId) });
     },
     retry: false,
   });
@@ -190,12 +188,26 @@ export default function EducationPublicCourseScreen() {
   const [reportDetails, setReportDetails] = useState('');
 
   const leave = useLessonExit(() => exitLesson(), roomSave.isPending || startGuided.isPending, false);
+  const preludeObjective = course.data?.objectives.find(objective => objective.id === studyPrelude?.objectiveIds[studyPrelude.index]);
+  const requestLeave = leave.request;
+  const backPrelude = useCallback(() => {
+    if (roomSaveInFlight.current || startInFlightRef.current || gameCheckInFlightRef.current) return;
+    if (roomRound?.visible) {
+      roomBackRef.current?.();
+      return;
+    }
+    requestLeave();
+  }, [requestLeave, roomRound?.visible]);
+  useFocusEffect(useCallback(() => {
+    if (!preludeObjective) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => { backPrelude(); return true; });
+    return () => listener.remove();
+  }, [backPrelude, preludeObjective]));
   if (!authLoading && !user?.id) return <Redirect href="/login" />;
   if (user?.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
 
   const subjectTheme = learningThemeFor(course.data?.title ?? '', theme, course.data?.subjectCode);
   const lessons = guidedProgress.data?.lessons ?? [];
-  const preludeObjective = course.data?.objectives.find(objective => objective.id === studyPrelude?.objectiveIds[studyPrelude.index]);
   const preludeLesson = lessons.find(lesson => lesson.assessmentId === studyPrelude?.assessmentId);
   const integratedPractice = preludeLesson && preludeObjective && studyPrelude?.objectiveIds.length === 1
     ? integratedPracticeFor(preludeLesson, preludeObjective.id) : undefined;
@@ -223,14 +235,6 @@ export default function EducationPublicCourseScreen() {
     if (roomSaveInFlight.current) return;
     closePrelude();
     if (resume === '1' && lesson && router.canGoBack()) router.back();
-  };
-  const backPrelude = () => {
-    if (roomSaveInFlight.current || startInFlightRef.current || gameCheckInFlightRef.current) return;
-    if (roomRound?.visible) {
-      roomBackRef.current?.();
-      return;
-    }
-    leave.request();
   };
   const startAssessment = (assessmentId: string, starterResult?: GuidedStarterRoomResult) => {
     if (roomSaveInFlight.current) return;
@@ -266,10 +270,16 @@ export default function EducationPublicCourseScreen() {
     roomSaveInFlight.current = false;
     if (savedRoom && activeRef.current && epoch === screenEpochRef.current && userIdRef.current === user.id) {
       const places = recallPlaces(starterRoom, restored?.placements ?? roomRound.placements, recall, ui.zh ? 'zh' : 'en');
-      if (studyPrelude.replay || preludeLesson?.isComplete) {
-        activity.touch({ source: 'public', courseId, lessonId: studyPrelude.assessmentId,
-          repeatInProgress: false, gameStep: null, gameRevision: null });
-        setSummary({ ...savedRoom, places, title: starterRoom.lesson.title, correct: score, total: recall.responses.length });
+      const skipped = skippedWriting.current;
+      if (studyPrelude.replay || preludeLesson?.isComplete || skipped !== null) {
+        if (skipped !== null && !preludeLesson?.isComplete) {
+          changeGameStep(skipped);
+          void guidedProgress.refetch();
+        } else {
+          activity.touch({ source: 'public', courseId, lessonId: studyPrelude.assessmentId,
+            repeatInProgress: false, gameStep: null, gameRevision: null });
+        }
+        setSummary({ ...savedRoom, skippedWriting: skipped !== null, places, title: starterRoom.lesson.title, correct: score, total: recall.responses.length });
         closePrelude();
         return;
       }
@@ -307,45 +317,9 @@ export default function EducationPublicCourseScreen() {
   };
   if (summary) return <RoomRecallComplete result={summary} fromReview={!!reviewMemoryId}
     onDone={() => { setSummary(undefined); exitLesson(); }} />;
-  return <LearningThemeContext.Provider value={subjectTheme}><View style={ls.page}>
-    <Stack.Screen options={{ animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
-    {autoLaunch || (resume === '1' && (resumingGame || startGuided.isPending)) ? <MemoStatus loading message={copy.publicCourseOpening} /> :
-    <MemoPage key={assessment?.id ?? 'overview'} title={assessment?.title ?? course.data?.title ?? copy.publicCourseFallbackTitle}
-      eyebrow={preview && !assessment ? copy.publicCoursePreviewEyebrow : assessment ? (lessonIndex < 0 ? copy.publicCoursePreviewEyebrow : copy.publicCourseLessonEyebrow(lessonIndex + 1))
-        : copy.publicCourseOverviewEyebrow} onBack={back}
-      footer={multipleUnits && !preview && !unit && guidedProgress.isSuccess && recommendedAssessment ? <LearningButton
-        label={started ? copy.courseContinueLearning : copy.personalCourseStartLearning}
-        disabled={!online || activity.isPending || startGuided.isPending || resumingGame}
-        onPress={() => void openGuidedLesson(recommendedAssessment.id)}
-      /> : undefined}
-      actions={!preview && course.data ? <View style={styles.headerActions}>
-        <AnimatedPressable accessibilityLabel={ui.more} onPress={() => setMenuOpen(true)} style={styles.headerButton}>
-          <Ionicons name="ellipsis-horizontal" size={23} color={theme.ink} />
-        </AnimatedPressable>
-      </View> : undefined}>
-      {authLoading ? <MemoStatus loading message={copy.publicCourseLoading} /> :
-        <QueryNotice sources={[course, ...(user?.id && courseId ? [guidedProgress] : [])]} loading={copy.publicCourseLoading} error={copy.publicCoursesError} />}
-      {!authLoading && course.data && <>
-          {lesson && !course.data.assessments.some(entry => entry.id === lesson) ? <MemoStatus message={copy.publicCourseLessonUnavailable} /> : null}
-          {saveCourse.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.savePublicCourseError}</Text> : null}
-          {startGuided.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.guidedLessonSessionError}</Text> : null}
-          {assessment ? <MemoLessonPreview course={course.data} assessment={assessment} lesson={previewLesson}
-            starterPractice={previewPractice} integratedGames={!!previewIntegratedPractice}
-            ready={online && course.isSuccess && guidedProgress.isSuccess && !activity.isPending} pending={startGuided.isPending || resumingGame} onStart={() => void openGuidedLesson(assessment.id, false, undefined, !!previewLesson?.isComplete)} onMemory={openMemory} />
-            : preview ? <MemoStatus message={copy.publicCourseLessonUnavailable} />
-            : <>
-              <MemoCourseOverview course={course.data} progress={guidedProgress.data} expandedUnit={unit}
-                readingLessonId={readingActivity?.lessonId} opening={!online || activity.isPending || startGuided.isPending || resumingGame}
-                onToggleUnit={(id) => router.setParams({ unit: unit === id ? undefined : id })}
-                onLesson={id => {
-                  if (lessons.some(entry => entry.assessmentId === id && entry.isComplete)) void openGuidedLesson(id, false, undefined, true);
-                  else void openGuidedLesson(id);
-                }} onMemory={openMemory} />
-            </>}
-        </>}
-    </MemoPage>}
-    <Modal visible={focused && !!studyPrelude && !!preludeObjective} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={backPrelude}>
-      <View style={{ flex: 1, backgroundColor: theme.canvas, paddingTop: playingStarterGame ? 0 : insets.top, paddingBottom: insets.bottom }}>
+  if (studyPrelude && preludeObjective) return <LearningThemeContext.Provider value={subjectTheme}>
+    <Stack.Screen options={{ gestureEnabled: false }} />
+      <View style={{ flex: 1, backgroundColor: theme.canvas, paddingTop: playingStarterGame ? 0 : insets.top, paddingBottom: playingStarterGame || roomRound?.visible ? 0 : insets.bottom }}>
         {leave.dialog}
         {studyPrelude && starterRoom && roomRound?.visible ? <StarterRoomPractice
           courseWords={course.data?.objectives.flatMap(objective => objective.studyItems.map(item => item.primary))}
@@ -409,7 +383,44 @@ export default function EducationPublicCourseScreen() {
           }} />
         </View> : null}
       </View>
-    </Modal>
+  </LearningThemeContext.Provider>;
+  return <LearningThemeContext.Provider value={subjectTheme}><View style={ls.page}>
+    <Stack.Screen options={{ gestureEnabled: true, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
+    {autoLaunch || (resume === '1' && (resumingGame || startGuided.isPending)) ? <MemoStatus loading message={copy.publicCourseOpening} /> :
+    <MemoPage key={assessment?.id ?? 'overview'} title={assessment?.title ?? course.data?.title ?? copy.publicCourseFallbackTitle}
+      eyebrow={preview && !assessment ? copy.publicCoursePreviewEyebrow : assessment ? (lessonIndex < 0 ? copy.publicCoursePreviewEyebrow : copy.publicCourseLessonEyebrow(lessonIndex + 1))
+        : copy.publicCourseOverviewEyebrow} onBack={back}
+      footer={multipleUnits && !preview && !unit && guidedProgress.isSuccess && recommendedAssessment ? <LearningButton
+        label={started ? copy.courseContinueLearning : copy.personalCourseStartLearning}
+        disabled={!online || activity.isPending || startGuided.isPending || resumingGame}
+        onPress={() => void openGuidedLesson(recommendedAssessment.id)}
+      /> : undefined}
+      actions={!preview && course.data ? <View style={styles.headerActions}>
+        <AnimatedPressable accessibilityLabel={ui.more} onPress={() => setMenuOpen(true)} style={styles.headerButton}>
+          <Ionicons name="ellipsis-horizontal" size={23} color={theme.ink} />
+        </AnimatedPressable>
+      </View> : undefined}>
+      {authLoading ? <MemoStatus loading message={copy.publicCourseLoading} /> :
+        <QueryNotice sources={[course, ...(user?.id && courseId ? [guidedProgress] : [])]} loading={copy.publicCourseLoading} error={copy.publicCoursesError} />}
+      {!authLoading && course.data && <>
+          {lesson && !course.data.assessments.some(entry => entry.id === lesson) ? <MemoStatus message={copy.publicCourseLessonUnavailable} /> : null}
+          {saveCourse.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.savePublicCourseError}</Text> : null}
+          {startGuided.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.guidedLessonSessionError}</Text> : null}
+          {assessment ? <MemoLessonPreview course={course.data} assessment={assessment} lesson={previewLesson}
+            starterPractice={previewPractice} integratedGames={!!previewIntegratedPractice}
+            ready={online && course.isSuccess && guidedProgress.isSuccess && !activity.isPending} pending={startGuided.isPending || resumingGame} onStart={() => void openGuidedLesson(assessment.id, false, undefined, !!previewLesson?.isComplete)} onMemory={openMemory} />
+            : preview ? <MemoStatus message={copy.publicCourseLessonUnavailable} />
+            : <>
+              <MemoCourseOverview course={course.data} progress={guidedProgress.data} recommendedId={guidedProgress.isSuccess ? recommendedAssessment?.id : undefined} expandedUnit={unit}
+                readingLessonId={readingActivity?.lessonId} opening={!online || activity.isPending || startGuided.isPending || resumingGame}
+                onToggleUnit={(id) => router.setParams({ unit: unit === id ? undefined : id })}
+                onLesson={id => {
+                  if (lessons.some(entry => entry.assessmentId === id && entry.isComplete)) void openGuidedLesson(id, false, undefined, true);
+                  else void openGuidedLesson(id);
+                }} onMemory={openMemory} />
+            </>}
+        </>}
+    </MemoPage>}
     <ActionMenuSheet visible={menuOpen} title={course.data?.title ?? ui.more} onClose={() => setMenuOpen(false)} actions={[
       ...(course.data ? [{
         label: course.data.isSaved ? copy.unsavePublicCourse : copy.savePublicCourse,
@@ -518,7 +529,7 @@ export default function EducationPublicCourseScreen() {
       }
       try {
         const result = await educationPracticeApi.checkGuidedAnswer(session.sessionId, pending.questionId,
-          { requestId: pending.requestId, expectedVersion: session.version, answer: pending.answer });
+          { requestId: pending.requestId, expectedVersion: session.version, deferToRoomRecall: !!starterRoom?.room.palaceSceneId, answer: pending.answer });
         if (!isCurrent()) throw new Error('Game closed');
         gameCheckRef.current = null;
         gameSessionRef.current = { identity, session: { ...session, version: result.sessionVersion, isComplete: result.isComplete } };

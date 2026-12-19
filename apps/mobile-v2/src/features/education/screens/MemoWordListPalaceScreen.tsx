@@ -1,5 +1,4 @@
 import { QueryNotice } from '@/components/ui/QueryNotice';
-import { CURRENT_USER_KEYS } from '@/features/profile/hooks/useCurrentUser';
 import { recallPlaces } from '../utils/recallPlaces';
 import { RoomRecallComplete, type RecallSummary } from '../components/RoomRecallComplete';
 import { useRoomCue } from '@/features/palace-scenes/hooks/useRoomCue';
@@ -9,13 +8,14 @@ import { useMemorySet } from '@/features/memory-sets/hooks/useMemorySets';
 import { StarterRoomPractice } from '@/features/onboarding/components/StarterRoomPractice';
 import type { GuestRecallResult } from '@/features/onboarding/utils/guestStarterSave';
 import type { RoomPractice } from '@/features/onboarding/utils/guestStarter';
-import { PRACTICE_KEYS } from '@/features/practice-attempts/queryKeys';
-import { submitRoomRecall } from '../services/submitRoomRecall';
+import { useMilestones } from '@/features/gamification/shared/hooks/useMilestones';
+import { lockedMilestoneIds } from '@/features/gamification/shared/utils/milestoneDisplay';
+import { refreshRoomRecall, submitRoomRecall } from '../services/submitRoomRecall';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { GuestMemoryRoom, GuestPlacementToken } from '@/features/onboarding/components/GuestMemoryRoom';
-import { GuestActivityHeading, GuestStarterFrame } from '@/features/onboarding/components/GuestStarterFrame';
+import { PlacementHeading, GuestActivityHeading, GuestStarterFrame } from '@/features/onboarding/components/GuestStarterFrame';
 import type { Word } from '@/features/onboarding/types/guestStarter.types';
 import { MemoPalaceAccess } from '@/features/palace-scenes/components/MemoPalaceAccess';
 import { usePalaceMemoryComposerSave } from '@/features/palace-scenes/hooks/usePalaceMemoryComposerSave';
@@ -43,10 +43,11 @@ export default function MemoWordListPalaceScreen() {
 }
 
 function WordListPalace() {
-  const { courseId = '', unitId = '', sceneId = '', fromReview, reviewMemoryId } = useLocalSearchParams<{ reviewMemoryId?: string; fromReview?: string; courseId?: string; unitId?: string; sceneId?: string }>();
+  const { courseId = '', unitId = '', sceneId = '', fromReview, reviewMemoryId, skippedWriting } = useLocalSearchParams<{ skippedWriting?: string; reviewMemoryId?: string; fromReview?: string; courseId?: string; unitId?: string; sceneId?: string }>();
   const router = useRouter();
   const { user } = useAuth();
   const client = useQueryClient();
+  const { milestones } = useMilestones();
   const accountId = useRef(user?.id);
   accountId.current = user?.id;
   const mounted = useRef(false);
@@ -160,21 +161,18 @@ function WordListPalace() {
     const finishRecall = async (target: NonNullable<typeof memory.data>) => {
       let receipt;
       try {
-        receipt = await submitRoomRecall(practice, recall, target);
+        receipt = await submitRoomRecall(practice, recall, target, lockedMilestoneIds(milestones));
       } catch {
         if (mounted.current && accountId.current === savingAccount) setRecallError(true);
         return;
       }
       if (!mounted.current || accountId.current !== savingAccount) return;
-      await Promise.all([
-        client.invalidateQueries({ queryKey: personalStudyKeys.course(savingAccount, courseId) }),
-        client.invalidateQueries({ queryKey: CURRENT_USER_KEYS.all }),
-        client.invalidateQueries({ queryKey: PRACTICE_KEYS.all }),
-        feedbackDone,
-      ]);
+      refreshRoomRecall(client, target.id);
+      void client.invalidateQueries({ queryKey: personalStudyKeys.course(savingAccount, courseId) });
+      await feedbackDone;
       if (!existing) await store?.clear().catch(() => setDraftWarning(true));
       if (mounted.current && accountId.current === savingAccount) {
-        setSummary({ places: recallPlaces(practice, placements, recall, language), title: unit.title, memorySetId: target.id, sceneId, ...receipt,
+        setSummary({ skippedWriting: skippedWriting === '1', places: recallPlaces(practice, placements, recall, language), title: unit.title, memorySetId: target.id, sceneId, ...receipt,
           correct: recall.responses.filter(answer => answer.isCorrect).length, total: recall.responses.length });
       }
     };
@@ -245,14 +243,14 @@ function WordListPalace() {
           setAssociations({});
           save.reset();
         }} />
-      </> : feedback ? <GuestPlacementToken word={feedback.word} language={course.data?.languageCode ?? 'en'} association={feedback.story} /> : word ? <GuestPlacementToken word={word} language={course.data?.languageCode ?? 'en'} /> : <>
+      </> : feedback || word ? null : <>
         <MemoButton label={t('guestTestMemory')} disabled={busy} onPress={() => setChecking(true)} />
       </>}
       {draftWarning ? <MemoStatus message={zh ? '无法在此设备保存放置草稿，请检查设备存储后重试。' : 'Could not save the placement draft on this device. Check device storage and retry.'} /> : null}
       {placed > 0 && !stale ? <MemoButton secondary label={zh ? '撤销上一次放置' : 'Undo last placement'} disabled={busy || !!feedback} onPress={undo} /> : null}
     </>}>
-    <GuestActivityHeading label={t('guestChoosePlace')} title={stale ? (zh ? '内容已更改' : 'Content changed') : word || feedback ? t('guestChooseMemorablePlace') : t('guestRoomReady')}
-      subtitle={stale ? undefined : word || feedback ? t('guestTapGlowingSpot') : t('guestEveryWordHome')} />
+    {stale ? <GuestActivityHeading label={t('guestChoosePlace')} title={zh ? '内容已更改' : 'Content changed'} />
+      : <PlacementHeading word={feedback?.word.name ?? word?.name} paused={!!feedback} />}
     <GuestMemoryRoom room={room} placements={placements} words={practice.lesson.words} language={practice.course.language} placementPaused={!!feedback || stale} onPlace={spot => {
       if (!word || stale || cue.active() || placements[word.id] || Object.values(placements).includes(spot.id)) return;
       createIdentity.current = null;
@@ -264,5 +262,7 @@ function WordListPalace() {
         setAssociations(current => current[word.id] === story ? { ...current, [word.id]: text } : current);
       } });
     }} />
+    {!stale && (feedback || word) && <GuestPlacementToken word={feedback?.word ?? word!}
+      language={practice.course.language} association={feedback?.story} />}
   </GuestStarterFrame></>;
 }

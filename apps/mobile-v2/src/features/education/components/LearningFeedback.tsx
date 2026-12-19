@@ -24,7 +24,7 @@ function Reaction({ correct }: { correct: boolean }) {
   }));
   const Icon = correct ? Check : X;
   return <View style={styles.halo} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Animated.View style={animated}><Momo size={78} mood={correct ? 'excited' : 'curious'} /></Animated.View>
+    <Animated.View style={animated}><Momo size={78} mood={correct ? 'correct' : 'encourage'} /></Animated.View>
     <View style={[styles.badge, { backgroundColor: correct ? theme.successText : theme.berryDeep }]}>
       <Icon size={appIconSizes.medium} color={theme.paper} />
     </View>

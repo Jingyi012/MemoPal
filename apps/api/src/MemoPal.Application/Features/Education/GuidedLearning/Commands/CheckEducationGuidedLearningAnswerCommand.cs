@@ -72,7 +72,10 @@ public sealed class CheckEducationGuidedLearningAnswerHandler(IAppDbContext db)
             IsCorrect = grade.IsCorrect
         };
         db.EducationGuidedLearningCheckReceipts.Add(receipt);
-        await RecordDueMemoryReviewAsync(command.UserId, session, question, requestId, grade.IsCorrect, ct);
+        // A room lesson grades several exercises before the single recall attempt.
+        // Do not consume its due items or update other rooms during those exercises.
+        if (!command.Request.DeferToRoomRecall)
+            await RecordDueMemoryReviewAsync(command.UserId, session, question, requestId, grade.IsCorrect, ct);
 
         try
         {

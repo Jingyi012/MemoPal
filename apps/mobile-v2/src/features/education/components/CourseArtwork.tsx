@@ -17,7 +17,7 @@ export function CourseArtwork({ title, words = [], index, complete, lesson = fal
   const size = lesson ? 48 : 58;
   const photo = words.find(word => word.imagePath);
   const illustrated = words.filter(word => vocabularyArtwork(word.primary, word.languageCode));
-  const word = illustrated[(lesson ? index + 1 : 0) % Math.max(1, illustrated.length)];
+  const word = illustrated[(lesson ? index + 1 : index) % Math.max(1, illustrated.length)];
   const tone = [theme.mintTint, theme.goldStatTint, theme.skyTint, theme.peachTint][index % 4];
   return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center',
     borderRadius: appRadii.r15, backgroundColor: tone }}>

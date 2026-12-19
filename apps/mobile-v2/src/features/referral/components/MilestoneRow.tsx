@@ -1,3 +1,4 @@
+import { useTranslation } from '@/core/i18n/useTranslation';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appTextStyles, fontFamilies } from '@/theme/designSystem';
 import { View } from 'react-native';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export const MilestoneRow: React.FC<Props> = ({ title, refs, rewardLabel, current, isAwarded, isLast }) => {
+  const { t } = useTranslation('referral');
   const isCompleted = current >= refs;
   return (
     <View
@@ -24,7 +26,7 @@ export const MilestoneRow: React.FC<Props> = ({ title, refs, rewardLabel, curren
         <View className="flex-1">
           <Text className={`${isCompleted ? 'text-ink' : 'text-ink-soft'}`} style={[appTextStyles.body, { fontFamily: fontFamilies.bodyBold }]}>{title}</Text>
           <Text className="text-ink-soft" style={appTextStyles.figmaCaption}>{rewardLabel}</Text>
-          <Text className="text-ink-soft" style={appTextStyles.figmaCaption}>{refs} Friends required</Text>
+          <Text className="text-ink-soft" style={appTextStyles.figmaCaption}>{t(refs === 1 ? 'oneFriend' : 'friends', { count: refs })}</Text>
         </View>
       </View>
       {isAwarded && <Text style={appTextStyles.sectionTitle}>👑</Text>}

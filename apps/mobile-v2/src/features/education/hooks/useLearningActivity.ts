@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthProvider';
 import { parseLearningActivity, updateLearningActivity, type LearningActivity } from '../utils/learningActivity';
 
 const queues = new Map<string, Promise<unknown>>();
-export function useLearningActivity() {
+export function useLearningActivity({ reviewing = false }: { reviewing?: boolean } = {}) {
   const { user } = useAuth(); const client = useQueryClient();
   const userId = user?.id ?? '';
   // Read the latest device cursor instead of hydrating a second copy from the query snapshot.
@@ -14,7 +14,9 @@ export function useLearningActivity() {
   const mutation = useMutation({
     networkMode: 'always',
     mutationFn: async (item: Omit<LearningActivity, 'updatedAt'>) => {
-      if (!userId) return;
+      // Review has its own progress. Preserve the learner’s place in the course
+      // while still acknowledging a pending sync from an earlier study session.
+      if (!userId || (reviewing && item.syncPending !== false)) return;
       const operation = (queues.get(storageKey) ?? Promise.resolve()).catch(() => {}).then(async () => {
         const rows = parseLearningActivity(await AsyncStorage.getItem(storageKey));
         const updated = updateLearningActivity(rows, item, new Date().toISOString());

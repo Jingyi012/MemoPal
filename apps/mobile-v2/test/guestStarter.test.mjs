@@ -3,7 +3,7 @@ import { writingClue } from '../src/features/onboarding/utils/writtenWord.ts';
 import { guestTrialLesson } from '../src/features/onboarding/utils/guestTrialLesson.ts';
 import { wordPictureKey } from '../src/features/education/utils/wordPicture.ts';
 import { starterLessonActivities } from '../src/features/onboarding/utils/guestStarter.ts';
-import { courseProgressPercent, resumeWordStep } from '../src/features/education/utils/courseLessonProgress.ts';
+import { courseProgressPercent, courseProgressValue, resumeWordStep, showScheduledWords } from '../src/features/education/utils/courseLessonProgress.ts';
 import { shuffledChoices, clearSlot, placeTile, spellingRetrySlots } from '../src/features/onboarding/utils/wordGameBoard.ts';
 import { personalLessonGroups } from '../src/features/education/utils/personalLessonGroups.ts';
 import { displayAssociation, displayStarterRoom, placementCue } from '../src/features/palace-scenes/utils/roomAssociation.ts';
@@ -333,6 +333,7 @@ test('personal course groups keep original lesson positions for resume and repla
 test('course progress counts solved words even before the first completed lesson', () => {
   const lessons = [{ assessmentId: 'a', questionCount: 2, questionsSolved: 1, isComplete: false },
     { assessmentId: 'b', questionCount: 1, questionsSolved: 0, isComplete: false }];
+  assert.equal(courseProgressValue(['a', 'b'], lessons), 33);
   assert.equal(courseProgressPercent(['a', 'b'], lessons), '33%');
   assert.equal(courseProgressPercent(['a', 'unknown'], lessons), '—');
   const activities = [{ kind: 'listen' }, { kind: 'write' }, { kind: 'write' }];
@@ -359,6 +360,7 @@ test('all nine trial lessons have distinct illustrated vocabulary, playable exer
       assert.ok(trial.room.palaceSceneId);
       assert.equal(trial.course.difficultyId, level);
       assert.equal(trial.lesson.words.length, index + 3);
+      assert.equal(trial.lesson.title, trial.lesson.words.map(word => word.name).join(' · '));
       assert.equal(trial.recallCount, trial.lesson.words.length);
       assert.ok(trial.room.spots.length >= trial.recallCount);
       for (const word of trial.lesson.words) {
@@ -408,4 +410,14 @@ test('the completion card resolves places and missed words by ID rather than res
   const rows = recallPlaces(trial, placements, { responses }, 'en');
   assert.deepEqual(rows.map(row => row.missed), [false, true, false]);
   assert.deepEqual(rows.map(row => row.place), spots.map(spot => spot.name));
+});
+
+test('a saved trial highlights scheduled words only before the first full lesson', () => {
+  const lesson = { isStarted: false, isComplete: false, questionsSolved: 0 };
+  assert.equal(showScheduledWords(3, [lesson]), true);
+  assert.equal(showScheduledWords(0, [lesson]), false);
+  assert.equal(showScheduledWords(3, []), false);
+  for (const changed of [{ isStarted: true }, { isComplete: true }, { questionsSolved: 1 }]) {
+    assert.equal(showScheduledWords(3, [lesson, { ...lesson, ...changed }]), false);
+  }
 });

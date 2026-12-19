@@ -1,6 +1,7 @@
 import { BackButton, HeaderIconButton } from '@/components/ui/HeaderIconButton';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton } from '@/components/ui/MemoPage';
+import { useMomoLevel } from '@/components/ui/Momo';
 import { momoReactionForLevel } from '@/features/avatars/momoPortraits';
 import {appIconSizes, appRadii, appSpacing} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -40,7 +41,7 @@ function AchievementSharePreview({ result, onClose }: { result: AchievementShare
   const { top, bottom } = useSafeAreaInsets();
   const reducedMotion = useMemoReducedMotion();
   const copy = achievementShareCopy(result, t);
-  const mascot = momoReactionForLevel(1, 'celebrate');
+  const mascot = momoReactionForLevel(useMomoLevel(), 'celebrate');
   const title = t('achievementShareTitle');
   const ready = mascotReady && roomReady && size.width > 0 && size.height > 0;
   const close = () => { if (!locked.current) onClose(); };

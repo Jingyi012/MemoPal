@@ -115,7 +115,9 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     // Android can emit nomatch before error. Retry a failed local engine with the system default.
     if (offline.current && (elapsed < 900 || error === 'language-not-supported')) offline.current = false;
     if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
-    finish(t(speechErrorKey(error, elapsed)));
+    const key = speechErrorKey(error, elapsed);
+    finish(key === 'guestCouldNotHear' && speechLanguage(language) === 'en-US'
+      ? t('guestSpeechPhraseHint', { word }) : t(key));
   };
   useSpeechRecognitionEvent('error', event => recognitionFailed(event.error));
   useSpeechRecognitionEvent('nomatch', () => recognitionFailed('no-speech'));

@@ -17,6 +17,8 @@ export type MemoRoomMarker = {
   yPercent: number;
   filled?: boolean;
   wordNumber?: number;
+  artwork?: React.ReactNode;
+  plant?: React.ReactNode;
 };
 
 export function MemoRoomBoard({
@@ -96,14 +98,16 @@ export function MemoRoomBoard({
             style={[
               styles.dot,
               marker.filled && styles.filled,
+              !!marker.artwork && styles.illustrated,
               marker.id === active && styles.active,
             ]}>
-            {marker.wordNumber ? <Text style={[styles.number, { color: theme.onAccent }]}>{marker.wordNumber}</Text> : marker.filled ? (
+            {marker.artwork ?? (marker.wordNumber ? <Text style={[styles.number, { color: theme.onAccent }]}>{marker.wordNumber}</Text> : marker.filled ? (
               <Check size={appIconSizes.large} color={theme.onAccent} />
             ) : (
               <Text style={styles.number}>{hasWordNumbers ? '·' : index + 1}</Text>
-            )}
+            ))}
           </View>
+          {marker.plant && <View pointerEvents="none" style={{ position: 'absolute', right: -3, top: -6 }}>{marker.plant}</View>}
         </Pressable>
       ))}
     </View>
@@ -137,6 +141,7 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  illustrated: { width: 37, height: 37, borderRadius: appRadii.pill, backgroundColor: theme.paper, borderColor: theme.violetDeep },
   filled: { backgroundColor: theme.violetDeep, borderColor: theme.paper },
   active: { borderColor: theme.sun, borderWidth: 3 },
   number: { ...appTextStyles.figmaLabel, color: theme.violetDeep },

@@ -8,7 +8,7 @@ import { EDUCATION_PRACTICE_KEYS } from './useEducationPracticeItems';
 import { checkPersonalWordAnswer, parsePendingPersonalWordCheck } from '../utils/personalWordCheck';
 import { personalStudyKeys } from '../api/personalStudy.api';
 
-export function usePersonalWordGameCheck(courseId: string, assessmentId: string | null) {
+export function usePersonalWordGameCheck(courseId: string, assessmentId: string | null, deferToRoomRecall: boolean) {
   const { user } = useAuth();
   const account = user?.id ?? '';
   const currentAccount = useRef(account);
@@ -36,7 +36,7 @@ export function usePersonalWordGameCheck(courseId: string, assessmentId: string 
         start: () => educationPracticeApi.startOrResumeGuidedSession(courseId, assessmentId),
         refresh: id => educationPracticeApi.getGuidedSession(id),
         send: pending => educationPracticeApi.checkGuidedAnswer(pending.sessionId, pending.questionId, {
-          requestId: pending.requestId, expectedVersion: pending.expectedVersion, answer: { type: 'text', textValue: pending.text },
+          requestId: pending.requestId, expectedVersion: pending.expectedVersion, deferToRoomRecall, answer: { type: 'text', textValue: pending.text },
         }),
         createId: () => Crypto.randomUUID(), isCurrent,
       });

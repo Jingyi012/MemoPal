@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getMilestoneCopy, milestoneAccountProgress } from '../src/features/gamification/shared/utils/milestoneDisplay.ts';
+import { getMilestoneCopy, milestoneAccountProgress, lockedMilestoneIds, newlyEarned } from '../src/features/gamification/shared/utils/milestoneDisplay.ts';
 
 test('uses the same account counters as milestone evaluation and bounds progress', () => {
   const user = { level: 4, totalXp: 650, stats: { lessonsCompleted: 3, wordsLearned: 9, currentStreak: 2, longestStreak: 7 } };
@@ -27,4 +27,13 @@ test('uses translated built-in labels and keeps server-defined names for additio
 test('administrator changes override the default translated badge', () => {
   const custom = { key: 'level_5', title: 'Pathfinder', description: 'Reach level 6.', conditionType: 'level', conditionValue: 6 };
   assert.deepEqual(getMilestoneCopy(custom, key => key), { title: 'Pathfinder', description: 'Reach level 6.' });
+});
+
+test('celebrates only server-confirmed changes from locked to earned', () => {
+  const previous = [{ id: 'old', achievedAt: 'yesterday' }, { id: 'new' }, { id: 'removed' }, { id: 'pending' }];
+  const current = [...previous.slice(0, 1), { id: 'new', achievedAt: 'today' },
+    { id: 'removed', achievedAt: 'today', isDeleted: true }, { id: 'pending' }, { id: 'unknown', achievedAt: 'today' }];
+  assert.deepEqual(newlyEarned(current, lockedMilestoneIds(previous)), [current[1]]);
+  assert.deepEqual(newlyEarned(current, lockedMilestoneIds(current)), []);
+  assert.deepEqual(newlyEarned(current, []), []);
 });

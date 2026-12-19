@@ -27,9 +27,10 @@ type LessonStarterPractice = {
   starterRoom?: { room: Room };
 };
 
-export function MemoCourseOverview({ course, progress, readingLessonId, opening, expandedUnit, onToggleUnit, onLesson, onMemory }: {
+export function MemoCourseOverview({ course, progress, recommendedId, readingLessonId, opening, expandedUnit, onToggleUnit, onLesson, onMemory }: {
   course: Course;
   progress?: EducationGuidedCourseProgress;
+  recommendedId?: string;
   expandedUnit?: string;
   readingLessonId?: string;
   opening: boolean;
@@ -57,7 +58,9 @@ export function MemoCourseOverview({ course, progress, readingLessonId, opening,
     <MemoCourseMap expandedUnit={expandedUnit} onToggleUnit={units.length === 1 ? undefined : onToggleUnit} units={units.map(unit => {
       const complete = unit.assessments.length > 0 && unit.assessments.every(({ id }) => byAssessment.get(id)?.isComplete);
       const cards = unit.objectives.reduce((total, objective) => total + objective.studyItems.length, 0);
-      return { id: unit.id, title: unit.title, complete, words: unit.objectives.flatMap(item => item.studyItems), summary: copy.courseUnitSummary(complete, unit.assessments.length, cards), content: <>
+      return { id: unit.id, title: unit.title, complete,
+        nextStep: unit.assessments.findIndex(item => item.id === recommendedId && !byAssessment.get(item.id)?.isComplete) + 1 || undefined,
+        steps: unit.assessments.map(({ id }) => !!byAssessment.get(id)?.isComplete), words: unit.objectives.flatMap(item => item.studyItems), summary: copy.courseUnitSummary(complete, unit.assessments.length, cards), content: <>
         {unit.assessments.map((item, i) => renderAssessment(item, i + 1, true))}
         <CourseMemories embedded sources={course.memorySources?.filter(source => unit.objectives.some(objective => objective.id === source.objectiveId))} />
         {unit.objectives.map(({ id, recommendedMemorySet: memory }) => memory && !course.memorySources?.some(source => source.objectiveId === id) ? <MemoMenuRow embedded key={id} title={memory.title} subtitle={copy.courseMemoryPractice} icon={DoorOpen} tone={palette.skyTint} onPress={() => onMemory(memory.id)} /> : null)}

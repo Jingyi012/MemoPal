@@ -1,6 +1,10 @@
 import { AppText as Text } from '@/components/ui/AppText';
+import { MomoLevelUp } from './MomoLevelUp';
+import { GardenResult } from './GardenResult';
+import { LearningRewards } from './LearningRewards';
 import { Momo } from '@/components/ui/Momo';
 import { useRouter } from 'expo-router';
+import { Trophy } from '@/core/icons';
 import { Check, RotateCcw, DoorOpen } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -10,7 +14,7 @@ import type { AchievementShare } from '@/features/gamification/shared/utils/achi
 import { GuestStarterFrame } from '@/features/onboarding/components/GuestStarterFrame';
 import { GuestWordArt } from '@/features/onboarding/components/GuestStarterArt';
 import { GuestResultConfetti } from '@/features/onboarding/components/GuestResultConfetti';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { RecallPlace } from '../utils/recallPlaces';
 
@@ -33,29 +37,27 @@ export function LessonComplete({ reward, title, eyebrow, message, stats, places 
   const { styles, theme } = useStyles();
   const { t, language } = useTranslation('onboarding');
   const router = useRouter();
-  const zh = language === 'zh';
-  const source = reward?.xpSourceType;
-  const reason = source === 'memory_learned' ? (zh ? '首次回想' : 'First recall')
-    : source === 'due_review_completed' ? (zh ? '按时复习' : 'Scheduled review') : (zh ? '额外练习' : 'Extra practice');
+  const [cheers, setCheers] = useState(0);
   const missed = places.filter(place => place.missed);
   const rows = missed.length ? missed : places;
   return <GuestStarterFrame onBack={onBack} celebration footer={footer}
     headerAction={share && <MemoAchievementShareButton compact label={t('guestShareResult')} result={share} />}>
-    {reward && reward.xpEarned > 0 && <View style={{ alignSelf: 'center', borderRadius: appRadii.card, backgroundColor: theme.goldStatTint, paddingVertical: appSpacing.sm, paddingHorizontal: appSpacing.md }}>
-      <Text style={[appTextStyles.figmaLabel, { color: theme.ink, textAlign: 'center' }]}>
-        {reason} · +{reward.xpEarned} XP{reward.currentLevel > reward.previousLevel ? (zh ? '  升至 ' : '  Level up · ') + reward.currentLevel : ''}
-      </Text>
-    </View>}
-    <View style={styles.celebrate}>
+    {reward && reward.currentLevel > reward.previousLevel
+      ? <MomoLevelUp before={reward.previousLevel} after={reward.currentLevel} />
+      : <Pressable style={styles.celebrate} accessibilityRole="button"
+      accessibilityLabel={language === 'zh' ? '和 Momo 一起庆祝' : 'Celebrate with Momo'}
+      onPress={() => setCheers(value => value + 1)}>
       <View style={styles.halo} />
-      <Momo size={150} mood="excited" />
-      <View style={styles.check}><Check color={theme.onAccent} size={26} /></View>
-      <GuestResultConfetti />
-    </View>
+      <Momo size={150} mood={cheers % 2 ? 'hello' : 'excited'} level={reward?.currentLevel} />
+      <View style={styles.check}>{reward?.xpSourceType === 'due_review_completed'
+        ? <Trophy color={theme.ink} size={26} /> : <Check color={theme.onAccent} size={26} />}</View>
+      <GuestResultConfetti key={cheers} />
+    </Pressable>}
       <View style={styles.guestHeading}>
         <Text style={styles.resultLabel}>{eyebrow}</Text>
         <Text accessibilityRole="header" style={styles.guestTitle}>{title}</Text>
       </View>
+    {reward && <LearningRewards reward={reward} />}
     {message ? <Text style={styles.guestLabel}>{message}</Text> : null}
     <View style={styles.guestStats}>
       {stats.map(({ value, label }, index) => <View key={label} style={[styles.guestMetric, index > 0 && styles.divider]}>
@@ -76,8 +78,12 @@ export function LessonComplete({ reward, title, eyebrow, message, stats, places 
           <Text style={styles.replayText}>{t('guestPlayAgain')}</Text>
         </Pressable>}
       </View>
+      {room && <GardenResult memorySetId={room.memorySetId} />}
       {rows.map(({ word, language, place }) => <View key={word.id} style={styles.missedRow}>
-        <GuestWordArt word={word} language={language} size={44} showFallback={false} />
+        <GuestWordArt word={word} language={language} size={44} fallback={<View style={{ width: 44, height: 44, backgroundColor: theme.mintTint,
+          borderRadius: appRadii.r15, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={styles.replayText}>{Array.from(word.name.trim())[0]?.toUpperCase()}</Text>
+        </View>} />
         <Text style={styles.missedCopy}>{word.name} · {place}</Text>
       </View>)}
     </View>}

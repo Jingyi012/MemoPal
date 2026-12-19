@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { gardenPreview, plantStage, roomGrowth } from '../src/features/palace-scenes/utils/roomGrowth.ts';
 import { roomWordPlacements } from '../src/features/palace-scenes/utils/roomWordPlacements.ts';
 import { associationRequest, roomRequest } from '../src/features/palace-scenes/utils/memoRoomRequest.ts';
 import { roomQualifier } from '../src/features/palace-scenes/utils/roomQualifier.ts';
@@ -115,4 +116,39 @@ test('room maps number placed words in lesson order, skipping missing landmarks'
   assert.deepEqual(placed.map(({ locus }) => locus.id), ['window', 'door']);
   assert.equal(items[0].id, 'a');
   assert.deepEqual(roomWordPlacements(loci), []);
+});
+
+test('the garden follows the selected room and prioritizes due words needing another recall', () => {
+  const bloom = { memoryItemId: 'a', remainingRecalls: 0, isDue: true };
+  const missed = { memoryItemId: 'b', remainingRecalls: 2, needsRelearning: true, isDue: true };
+  const other = { memoryItemId: 'c', remainingRecalls: 0 };
+  const growth = roomGrowth([bloom, missed, other], ['a', 'b']);
+  assert.equal(gardenPreview([...growth.byId.values()]).title, 'firstBloom');
+  assert.equal(growth.focus, 'b');
+  assert.equal(growth.byId.has('c'), false);
+  assert.equal(roomGrowth([], ['a']).byId.size, 0);
+});
+
+test('garden growth follows confirmed stages, including missed and maintenance reviews', () => {
+  const stage = (completedStages, remainingRecalls, needsRelearning = false) =>
+    plantStage({ completedStages, remainingRecalls, needsRelearning, isDue: true });
+  assert.deepEqual([1, 2, 3, 4, 5].map(n => stage(n, 5 - n)), ['sprout', 'bud', 'bud', 'bud', 'flower']);
+  assert.equal(stage(5, 2, true), 'sprout');
+  assert.equal(stage(5, 1), 'bud');
+  assert.equal(stage(5, 0), 'flower');
+});
+
+test('a late flower stays visible in a long garden without reordering the lesson', () => {
+  const items = Array.from({ length: 6 }, (_, index) => ({
+    memoryItemId: String(index), completedStages: index, remainingRecalls: 5 - index,
+  }));
+  const preview = gardenPreview(items);
+  assert.equal(preview.title, 'firstBloom');
+  assert.equal(gardenPreview([]).title, null);
+  assert.equal(gardenPreview(items.slice(0, 2)).title, 'planter');
+  assert.equal(gardenPreview(items.slice(0, 4)).title, 'gardener');
+  assert.equal(gardenPreview(items.slice(-1)).title, 'fullBloom');
+  assert.deepEqual(preview.groups.map(group => [group.stage, group.count]), [['sprout', 2], ['bud', 3], ['flower', 1]]);
+  assert.equal(gardenPreview(Array(100).fill(items[0])).groups.length, 1);
+  assert.equal(items[0].memoryItemId, '0');
 });

@@ -74,7 +74,7 @@ export const educationPracticeApi = {
     return readGuidedSession(dto);
   },
   async checkGuidedAnswer(sessionId: string, questionId: string, request: {
-    requestId: string; expectedVersion: number; answer: EducationAttemptAnswerDto;
+    requestId: string; expectedVersion: number; answer: EducationAttemptAnswerDto; deferToRoomRecall?: boolean;
   }, classroomId?: string): Promise<EducationGuidedCheckResult> {
     const response = await api.post<GeneralResponse<EducationGuidedCheckResult>>(
       `${guidedBase(classroomId)}/sessions/${encodeURIComponent(sessionId)}/questions/${encodeURIComponent(questionId)}/check`, request);

@@ -48,7 +48,7 @@ export function guestTrialLesson(catalog: GuestStarterCatalog, goal: TrialGoal, 
   const writing = words[level === 'beginner' ? 0 : 1];
   activities.push({ kind: 'write', wordId: writing.id });
   const id = `trial-${goal}-${level}`;
-  const lesson = { id, title: words.slice(0, 2).map(word => word.name).join(' · '), roomId: base.room.id, words, activities };
+  const lesson = { id, title: words.map(word => word.name).join(' · '), roomId: base.room.id, words, activities };
   const course = { ...base.course, id, difficultyId: level, units: [{ lessons: [lesson] }] };
   return { course, lesson, room: base.room, recallCount: words.length };
 }

@@ -148,7 +148,8 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
     || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image])));
   const title = listen ? t('guestListenFind') : speak ? t('guestSayWord', { word: word.name }) : spell ? t('guestBuildWord') : write ? t('guestWriteWord') : kind === 'picture' ? t('guestMatchPicture') : t('guestChooseMeaning');
   const label = listen ? t('guestListen') : speak ? t('guestSpeak') : t('guestWordPlay');
-  const skipWriting = write ? <MemoButton secondary label={t('guestSkipWriting')} disabled={checking}
+  const skipWriting = write && feedback !== true && failedResponse === null
+    ? <AppButton variant="tertiary" size="compact" label={t('guestSkipWriting')} disabled={checking}
     onPress={() => { if (!checkingRef.current) { Keyboard.dismiss(); onSkipWriting?.(); onNext(); } }} /> : null;
   const checkWritten = () => {
     if (!typed.trim() || checkingRef.current || feedback !== undefined || failedResponse !== null) return;
@@ -180,7 +181,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       ? t('guestWritingClue', { letter: clue.letter, position: clue.position })
       : t('guestExtraLetters', { position: clue.position }))
     : listen ? t('guestListenAgain') : kind === 'picture' ? t('guestPictureClue') : t('guestMeaningClue');
-  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
+  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} headerAction={skipWriting} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
     footer={failedResponse !== null ? <>
       <Text accessibilityRole="alert" style={styles.body}>{pendingUnreadable
         ? interfaceLanguage === 'zh' ? '无法读取此设备保存的待处理答案。你可以保留它，或放弃后继续。' : 'The pending answer on this device cannot be read. You can keep it or discard it to continue.'
@@ -209,24 +210,23 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       if (feedback) onNext();
       else {
         if (retrySlots) setBuilt(retrySlots);
+        if (write) setTyped('');
         setRetries(value => value + 1);
         setSelected(undefined);
         setFeedback(undefined);
       }
-    }} />{!feedback && skipWriting}</> : speak ? <>
+    }} /></> : speak ? <>
       <MemoButton secondary label={t('guestSkipSpeaking')} onPress={onNext} />
     </> : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
       onPress={() => { const answer = built.map(id => letters[id]).join(''); void submit(answer, answer.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase()); }} />
       {!checkAnswer && !hasSpellingClue ? <MemoButton secondary label={t('guestSkipSpelling')} onPress={onNext} /> : null}</>
-      : write ? <><MemoButton label={t('guestCheckWord')} disabled={checking || !typed.trim()} onPress={checkWritten} />
-        {skipWriting}</>
       : listen ? <MemoButton secondary label={t('guestSkipListening')} onPress={onNext} /> : null}>
     <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
     {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={styles.gameArt}>
-      <GuestWordArt word={word} language={language} size={134} showFallback={false} />
+      <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
-      {(spell || write) && word.meaning && word.meaning !== word.name ? <Text style={styles.body}>{word.meaning}</Text> : null}
-      {listening ? <View style={styles.listenSpace} /> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
+      {(spell || write) && word.meaning && !word.meaning.toLocaleLowerCase().includes(word.name.trim().toLocaleLowerCase()) ? <Text style={styles.body}>{word.meaning}</Text> : null}
+      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
     </View>}
     {speak && feedback === undefined ? <GuestSpeakingPractice word={word.name} language={language} onListening={onListening}
       onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
@@ -240,8 +240,12 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       </Pressable>)}</View>
       <View style={styles.letters}>{letters.map((letter, letterId) => <Pressable key={letterId} accessibilityRole="button" disabled={checking || failedResponse !== null || feedback !== undefined || built.includes(letterId)} style={[styles.letter, built.includes(letterId) && styles.used]}
         onPress={() => setBuilt(previous => placeTile(previous, letterId))}><Text style={styles.heading}>{letter}</Text></Pressable>)}</View>
-    </> : write ? <MemoWordAnswerInput inputRef={writingInput} label={t('guestWriteWord')} value={typed} onChange={setTyped} disabled={feedback !== undefined || checking || failedResponse !== null}
-      maxLength={120} onSubmit={checkWritten} /> : speak ? null : <View style={illustratedOptions ? styles.answerGrid : styles.answerList}>
+    </> : write ? <>
+      <MemoWordAnswerInput key={retries} inputRef={writingInput} label={t('guestWriteWord')} value={typed} onChange={setTyped} disabled={feedback !== undefined || checking || failedResponse !== null}
+      maxLength={120} onSubmit={checkWritten} />
+      {feedback === undefined && failedResponse === null && <MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')}
+        disabled={checking || !typed.trim()} onPress={checkWritten} />}
+    </> : speak ? null : <View style={illustratedOptions ? styles.answerGrid : styles.answerList}>
       {options.map(option => <AnswerChoice key={option.id} word={option} language={language}
         grid={illustratedOptions} size={illustratedOptions ? 96 : undefined}
         label={kind === 'meaning' ? option.meaning : option.name}
@@ -266,7 +270,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   wave: { width: 4, borderRadius: appRadii.r4, backgroundColor: theme.violetDeep },
   orb: { flexDirection: 'row', gap: appSpacing.xs, width: 224, height: 124, borderRadius: appRadii.pill, backgroundColor: theme.mintTint, alignItems: 'center', justifyContent: 'center' },
   volume: { position: 'absolute', right: 5, bottom: 0, borderRadius: appRadii.r30, width: 43, height: 43, backgroundColor: theme.violetDeep, alignItems: 'center', justifyContent: 'center' },
-  listenSpace: { height: 48 },
+  listenSpace: { height: 48, alignItems: 'center' },
   gameArt: { minHeight: 140, backgroundColor: theme.peachTint, borderRadius: appRadii.r25, alignItems: 'center', justifyContent: 'center', padding: appSpacing.md, gap: appSpacing.sm },
   letters: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: appSpacing.tight },
   letter: { minWidth: 44, minHeight: 46, padding: appSpacing.fine, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderRadius: appRadii.filterChip, borderWidth: 1, borderColor: theme.line },

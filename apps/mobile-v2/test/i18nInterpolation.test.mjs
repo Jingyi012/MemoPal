@@ -577,7 +577,7 @@ test('Word import flow copy is translated and interpolated in both supported lan
   assert.equal(translations.en.wordImport.typeWordsHint, 'Add a word and translation per line');
   assert.equal(translations.en.wordImport.pasteListHint, 'Comma, tab and newline friendly');
   assert.equal(translations.en.wordImport.csvTxt, 'CSV and TXT are supported');
-  assert.equal(translations.en.wordImport.scanPhoto, 'Take a Photo');
+  assert.equal(translations.en.wordImport.scanPhoto, 'Scan photo');
 
   for (const locale of [translations.en, translations.zh]) {
     for (const key of keys) {
@@ -685,7 +685,7 @@ test('profile overview copy is translated and interpolated in English and Chines
 test('course catalog copy is translated and interpolated in English and Chinese', () => {
   const keys = [
     'title', 'eyebrow', 'search', 'all', 'english', 'chinese', 'malay', 'memory', 'school',
-    'loading', 'loadError', 'noResults', 'lessonOne', 'lessonMany', 'completedLessons',
+    'loading', 'loadError', 'noResults', 'lessonOne', 'lessonMany', 'courseProgress',
     'viewCourse', 'moreFilters', 'moreFiltersBody', 'leaderboard',
   ];
 
@@ -775,4 +775,15 @@ test('a default unit name is not repeated in the course map', () => {
   assert.equal(translations.zh.education.courseUnitTitle(1, '单元 1'), '单元 1');
   assert.equal(translations.en.education.courseUnitTitle(1, 'Unit 1'), 'Unit 1');
   assert.equal(translations.en.education.courseUnitTitle(1, 'At the counter'), 'Unit 1 · At the counter');
+});
+
+test('daily plan and invitations preserve dynamic values across language changes', () => {
+  for (const { home, referral, onboarding } of [translations.en, translations.zh]) {
+    assert.match(interpolateTranslation(home.homeGoal, { count: 2, goal: 3 }), /2\/3/);
+    assert.match(interpolateTranslation(home.homeWords, { count: 7 }), /7/);
+    assert.match(interpolateTranslation(home.dashboardNextReviewDate, { date: '14:30' }), /14:30/);
+    assert.ok(onboarding.guestPlan);
+    const message = interpolateTranslation(referral.shareText, { code: 'ABC', url: 'example.test' });
+    assert.match(message, /ABC.*example\.test/);
+  }
 });

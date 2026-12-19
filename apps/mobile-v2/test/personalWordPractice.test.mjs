@@ -239,6 +239,8 @@ test('written answers accept keyboard width, case and spacing while rejecting ot
 test('speaking feedback matches complete words and phrases, not substrings', () => {
   assert.equal(matchesSpokenWord('I said APPLE!', 'apple'), true);
   assert.equal(matchesSpokenWord('New York.', 'new york'), true);
+  assert.equal(matchesSpokenWord('hot tea', 'tea'), true);
+  assert.equal(matchesSpokenWord('steam', 'tea'), false);
   assert.equal(matchesSpokenWord('catalog', 'cat'), false);
   assert.equal(matchesSpokenWord('the pear tree', 'pear'), true);
   assert.equal(matchesSpokenWord('海岸。', '海岸'), true);
@@ -321,4 +323,22 @@ test('instant recognition failure and network errors are distinct from silence',
   assert.equal(speechErrorKey('network', 5000), 'guestSpeechNetwork');
   assert.equal(speechErrorKey('language-not-supported', 200), 'guestSpeechLanguage');
   assert.equal(speechErrorKey('not-allowed', 200), 'guestMicrophoneOff');
+});
+
+test('linked two-word lessons practice both tile spelling and independent dictation once', () => {
+  const cards = [card('a', 0, 'tea', 'drink'), card('b', 1, 'cup', 'vessel')];
+  const practice = personalWordPractice(cards, 'en', () => true, ['a', 'b']);
+  const scored = practice.activities.filter(activity => ['write', 'spell'].includes(activity.kind));
+  assert.deepEqual(scored.map(({ kind, wordId }) => [kind, wordId]), [['spell', 'a'], ['write', 'b']]);
+  assert.ok(integratesAllPersonalQuestions(2, cards.map(item => ({ studyItemId: item.id, questionId: item.id })), scored));
+});
+
+test('long linked lessons alternate dictation and tiles while retaining every question', () => {
+  const names = ['apple', 'cat', 'tea', 'cup', 'egg', 'bread', 'dog', 'fish', 'milk', 'water'];
+  const cards = names.map((name, i) => card(name, i, name, name));
+  const { activities } = personalWordPractice(cards, 'en', () => true, names);
+  const scored = activities.filter(a => ['spell', 'write'].includes(a.kind));
+  assert.deepEqual(scored.map(a => a.wordId), names);
+  assert.deepEqual(scored.slice(2).map(a => a.kind), Array(4).fill(['write', 'spell']).flat());
+  assert.ok(integratesAllPersonalQuestions(10, names.map(id => ({ studyItemId: id, questionId: id })), scored));
 });

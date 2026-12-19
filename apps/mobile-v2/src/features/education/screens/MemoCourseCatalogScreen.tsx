@@ -6,6 +6,7 @@ import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
+import { courseProgressValue } from '../utils/courseLessonProgress';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import {appIconSizes, appRadii, appShadows, appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -90,9 +91,8 @@ function FeaturedCourse({ course, onPress }: { course: EducationPublicCourseSumm
   const { styles: appearance } = useCourseCatalogStyles();
   const { styles, theme, text } = appearance;
   const progress = useEducationGuidedCourseProgress(course.id);
-  const percent = progress.data?.lessons.length
-    ? Math.round(100 * progress.data.completedLessonCount / progress.data.lessons.length)
-    : undefined;
+  const lessons = progress.data?.lessons;
+  const percent = lessons && courseProgressValue(lessons.map(lesson => lesson.assessmentId), lessons);
   const description = course.description?.trim();
   const audience = courseAudienceLabels(course, language === 'zh')[0];
   const lessonCount = t(course.assessmentCount === 1 ? 'lessonOne' : 'lessonMany', { count: course.assessmentCount });
@@ -102,7 +102,7 @@ function FeaturedCourse({ course, onPress }: { course: EducationPublicCourseSumm
     <Text style={text.eyebrow}>{language === 'en' ? courseSummary.toLocaleUpperCase('en') : courseSummary}</Text>
     <Text accessibilityRole="header" style={text.featureTitle}>{course.title}</Text>
     {description ? <Text style={text.body}>{description}</Text> : null}
-    {percent !== undefined ? <View style={styles.progress} accessible accessibilityRole="progressbar" accessibilityLabel={t('completedLessons')} accessibilityValue={{ min: 0, max: 100, now: percent }}>
+    {percent !== undefined ? <View style={styles.progress} accessible accessibilityRole="progressbar" accessibilityLabel={t('courseProgress')} accessibilityValue={{ min: 0, max: 100, now: percent }}>
       <View style={styles.track}>
           <LinearGradient colors={[theme.violet, theme.violetDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${percent}%` }]} />
       </View>

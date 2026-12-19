@@ -4,7 +4,7 @@ import { wordPictureKey } from '../utils/wordPicture';
 import type { ReactNode } from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-// Vector artwork from the approved Figma Make WordIllustration component.
+// Figma Make WordIllustration artwork and additional lesson illustrations.
 const artwork: Record<string, ReactNode> = {
   tea: <>
     <Ellipse cx="80" cy="111" rx="61" ry="12" fill="#6AABA3" />
@@ -90,6 +90,27 @@ const artwork: Record<string, ReactNode> = {
         strokeWidth="4"
         opacity=".7"
       />
+  </>,
+  sofa: <>
+    <Path d="M32 104h10l-3 17h-7zm86 0h10v17h-7z" fill="#976245" />
+    <Rect x={25} y={38} width={110} height={60} rx={17} fill="#197971" />
+    {[29, 81].map(x => <G key={x}>
+      <Rect x={x} y={37} width={50} height={49} rx={13} fill="#47C3B2" />
+      <Rect x={x + 5} y={41} width={39} height={4} rx={2} fill="#86DBCA" />
+      <Circle cx={x + 25} cy={60} r={3} fill="#25978D" />
+    </G>)}
+    <Rect x={20} y={83} width={120} height={28} rx={10} fill="#197971" />
+    <Rect x={30} y={78} width={100} height={18} rx={8} fill="#78D8C3" />
+    <Rect x={37} y={56} width={26} height={26} rx={6} fill="#FFCB62" transform="rotate(-14 50 69)" />
+    {[14, 124].map(x => <Rect key={x} x={x} y={69} width={22} height={39} rx={10} fill="#31AE9F" />)}
+  </>,
+  table: <>
+    <Path d="M39 58h10v46H39zm72 0h10v46h-10z" fill="#915334" />
+    <Path d="M28 64h104v14H28z" fill="#B96B40" />
+    <Path d="M27 68h12l-3 51h-9zm94 0h12v51h-9z" fill="#D8874F" />
+    <Rect x={17} y={55} width={126} height={14} rx={6} fill="#CC7645" />
+    <Path d="M18 55l16-19q2-3 8-3h76q6 0 8 3l16 19q3 6-4 6H22q-7 0-4-6" fill="#F4B66E" />
+    <Path d="M36 42h56m-16 9h44" stroke="#FFCF87" strokeWidth={4} strokeLinecap="round" />
   </>,
   chair: <>
     <Path d="M47 28h66v57H47z" fill="#D6A267" />
@@ -197,7 +218,7 @@ const artwork: Record<string, ReactNode> = {
   </>,
 };
 const translated: Record<string, string> = {
-  茶: 'tea', 杯子: 'cup', teh: 'tea', cawan: 'cup',
+  沙发: 'sofa', 桌子: 'table', meja: 'table', 茶: 'tea', 杯子: 'cup', teh: 'tea', cawan: 'cup',
   梨: 'pear', 葡萄: 'grape', anggur: 'grape', epal: 'apple', 苹果: 'apple', 猫: 'cat', 狗: 'dog', 书: 'book', 椅子: 'chair', 门: 'door',
   花: 'flower', 太阳: 'sun', 水: 'water', 星星: 'star',
   buku: 'book', bunga: 'flower', matahari: 'sun', air: 'water', bintang: 'star',

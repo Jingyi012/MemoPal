@@ -1,6 +1,6 @@
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { formatReviewTime } from '../utils/reviewDate';
-import { MemoShortcut } from '@/components/ui/MemoShortcut';
+import { MemoShortcut, MemoShortcutGroup } from '@/components/ui/MemoShortcut';
 import { AppBottomSheet } from '@/components/AppBottomSheet';
 import { MemoSectionHeading } from '@/components/ui/MemoSectionHeading';
 import { CourseCover } from '@/features/education/components/CourseCover';
@@ -55,6 +55,7 @@ function ReviewDashboard() {
   const later = planned.filter(item => !dueIds.has(item.review.memorySetId));
   const schedule = later.slice(first || !due.data ? 0 : 1, first ? 3 : 4);
   const next = planned[0]?.review;
+  const hasChoice = rounds.length + later.length > 1;
   const formatTime = (value: string) => formatReviewTime(value, language === 'zh');
   const nextTime = next && formatTime(next.dueAt);
   const online = useOnline();
@@ -92,12 +93,12 @@ function ReviewDashboard() {
         onPress={() => start(first.review)}
         size="large"
       />
-    ) : next ? <AppButton fullWidth trailingIcon={ArrowRight} label={t('early')} onPress={() => start(next)} />
+    ) : next ? <AppButton variant="secondary" fullWidth trailingIcon={ArrowRight} label={t('early')} onPress={() => start(next)} />
       : <AppButton fullWidth trailingIcon={ArrowRight} label={t('explore')} onPress={() => router.push('/discover')} />)}
-    <View style={styles.statRow}>
+    <MemoShortcutGroup>
       <MemoShortcut icon={BookOpen} title={t('vocabulary')} tone={theme.skyTint} onPress={() => router.push('/vocabulary')} />
-      {(first || next) && <MemoShortcut icon={Layers} title={t('reviewByMemory')} tone={theme.mintTint} onPress={() => setMemoryQueuesOpen(true)} />}
-    </View>
+      {hasChoice && <MemoShortcut icon={Layers} title={t('reviewByMemory')} tone={theme.mintTint} onPress={() => setMemoryQueuesOpen(true)} />}
+    </MemoShortcutGroup>
     {weakCount ? <MemoMenuRow icon={RotateCw} title={t('weakWords')} subtitle={t('weakCount', { count: weakCount })}
       tone={theme.peachTint} onPress={() => router.push('/weak-words')} /> : null}
     {schedule.length ? <View style={styles.memoryReviewItems}>
@@ -134,6 +135,5 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   kicker: { ...appTextStyles.eyebrow, color: theme.violetDeep, marginBottom: appSpacing.sm },
   next: { ...appTextStyles.figmaBody, color: theme.inkSoft, marginTop: appSpacing.sm },
   heroLabel: { ...appTextStyles.sectionTitle, color: theme.ink },
-  statRow: { flexDirection: 'row', gap: appSpacing.md },
   memoryReviewItems: { gap: appSpacing.md },
 }));

@@ -86,7 +86,7 @@ export const CommonHeader: React.FC<HeaderProps> = ({
           accessibilityRole="header"
           style={[
             variant === 'hero'
-              ? [appTextStyles.title, { flex: 1 }]
+              ? [appTextStyles.pageTitle, { flex: 1 }]
               : [styles.title, hideBackButton ? appTextStyles.pageTitle : appTextStyles.screenTitle, compact && appTextStyles.compactTitle],
             { color: activeTheme.ink },
           ]}
@@ -135,7 +135,7 @@ export const CommonHeader: React.FC<HeaderProps> = ({
         colors={[activeTheme.pageHeaderGradientStart, activeTheme.pageHeaderGradientEnd]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.heroHeader, { paddingTop: Math.max(28, insets.top) }]}>
+        style={[styles.heroHeader, { paddingTop: insets.top + appSpacing.sm }]}>
         {backButton}
         {titleBlock}
         {actionItems}
@@ -184,14 +184,13 @@ const styles = {
     paddingBottom: appSpacing.sm,
   },
   heroHeader: {
-    minHeight: 126,
     paddingHorizontal: appLayout.pageGutter,
-    paddingBottom: 19,
+    paddingBottom: appSpacing.lg,
     borderBottomLeftRadius: appRadii.r28,
     borderBottomRightRadius: appRadii.r28,
     flexDirection: 'row' as const,
-    alignItems: 'flex-start' as const,
-    gap: appSpacing.comfortable,
+    alignItems: 'center' as const,
+    gap: appSpacing.md,
   },
   row: {
     flexDirection: 'row' as const,

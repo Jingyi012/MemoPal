@@ -4,7 +4,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
 import {appIconSizes, appSpacing, appTextStyles, fontFamilies} from '@/theme/designSystem';
 import { referralApi } from '@/features/referral/api/referral';
-import { getApiErrorMessage } from '@/core/api/apiClient';
 import { BaseCard } from '@/components/BaseCard';
 import { CommonHeader } from '@/components/CommonHeader';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -19,14 +18,14 @@ import * as Clipboard from 'expo-clipboard';
 import * as ExpoLinking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, MessageCircle, Share2 } from '@/core/icons';
+import { Check, Copy, MessageCircle, Share2, Trophy } from '@/core/icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, RefreshControl, ScrollView, Share, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { MilestoneRow } from '../components/MilestoneRow';
 import { ReferralList } from '../components/ReferralList';
 import { ShareIconBtn } from '../components/ShareIconBtn';
-import { StatBox } from '../components/StatBox';
+import { MemoStat } from '@/components/ui/MemoPage';
 
 const ReferralScreen: React.FC = () => {
   const router = useRouter();
@@ -112,14 +111,14 @@ const ReferralScreen: React.FC = () => {
     if (!summary) return;
 
     const referralUrl = ExpoLinking.createURL('register', { queryParams: { referralCode: summary.referralCode } });
-    const message = `Join me on MemoPal and use my referral code ${summary.referralCode} to unlock rewards. Open in MemoPal: ${referralUrl}`;
+    const message = t('shareText', { code: summary.referralCode, url: referralUrl });
     if (platform === 'whatsapp') {
       const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
       Linking.openURL(url).catch(() =>
         Toast.show({
           type: 'error',
-          text1: 'Error',
-          text2: 'WhatsApp is not installed on this device',
+          text1: t('shareFail'),
+          text2: t('whatsappFail'),
         })
       );
       return;
@@ -128,13 +127,13 @@ const ReferralScreen: React.FC = () => {
     try {
       await Share.share({
         message,
-        title: 'Join MemoPal',
+        title: t('shareTitle'),
       });
     } catch {
       Toast.show({
         type: 'error',
-        text1: 'Error',
-        text2: 'Unable to open share options.',
+        text1: t('shareFail'),
+        text2: t('shareOptionsFail'),
       });
     }
   };
@@ -145,8 +144,8 @@ const ReferralScreen: React.FC = () => {
     if (!normalized) {
       Toast.show({
         type: 'error',
-        text1: 'Referral code required',
-        text2: 'Enter a referral code before redeeming.',
+        text1: t('missingCode'),
+        text2: t('referralCode'),
       });
       return;
     }
@@ -166,15 +165,14 @@ const ReferralScreen: React.FC = () => {
 
       Toast.show({
         type: 'success',
-        text1: 'Referral redeemed',
-        text2: `${t('redeemSuccess', { credits: result.inviteeAwardedAiCredits, days: result.inviteeAwardedPremiumDays })}${milestoneBonus > 0 ? ' Your friend also unlocked milestone bonus rewards.' : ''}`,
+        text1: t('redeemed'),
+        text2: `${t('redeemSuccess', { credits: result.inviteeAwardedAiCredits, days: result.inviteeAwardedPremiumDays })}${milestoneBonus > 0 ? t('bonus') : ''}`,
       });
-    } catch (error: unknown) {
-      const message = getApiErrorMessage(error, 'Failed to redeem referral code.');
+    } catch {
       Toast.show({
         type: 'error',
-        text1: 'Redeem failed',
-        text2: message,
+        text1: t('failed'),
+        text2: t('checkCode'),
       });
     } finally {
       setRedeeming(false);
@@ -195,7 +193,10 @@ const ReferralScreen: React.FC = () => {
             {language === 'zh' ? '你的邀请代码' : 'Your invite code'}
           </Text>
           <Text className="mt-3 text-center text-ink-soft" style={appTextStyles.figmaLabel}>
-            {t('baseCredits', { credits: summary.config.inviterRewardAiCredits, friendCredits: summary.config.inviteeRewardAiCredits })}
+            {t('baseRewards', {
+              inviter: t('rewardSummary', { credits: summary.config.inviterRewardAiCredits, days: summary.config.inviterRewardPremiumDays }),
+              friend: t('rewardSummary', { credits: summary.config.inviteeRewardAiCredits, days: summary.config.inviteeRewardPremiumDays }),
+            })}
           </Text>
           <TouchableOpacity
             onPress={handleCopy} accessibilityRole="button" accessibilityLabel={language === 'zh' ? '复制邀请代码' : 'Copy invitation code'}
@@ -225,26 +226,14 @@ const ReferralScreen: React.FC = () => {
         </BaseCard>
 
         <View className="mb-8 flex-row gap-3">
-          <StatBox
-            icon={<Text style={appTextStyles.screenTitle}>👥</Text>}
-            value={summary.successfulReferrals}
-            label={language === 'zh' ? '已加入好友' : 'Friends joined'}
-          />
-          <StatBox
-            icon={<Text style={appTextStyles.screenTitle}>✨</Text>}
-            value={summary.totalAiCreditsEarned}
-            label={t('creditsEarned')}
-          />
-          <StatBox
-            icon={<Text style={appTextStyles.screenTitle}>👑</Text>}
-            value={summary.totalPremiumDaysEarned}
-            label={language === 'zh' ? '会员天数' : 'Premium days'}
-          />
+          <MemoStat variant="compact" value={summary.successfulReferrals} label={t('joined')} />
+          <MemoStat variant="compact" tone={theme.sunTint} value={summary.totalAiCreditsEarned} label={t('creditsEarned')} />
+          <MemoStat variant="compact" tone={theme.skyTint} value={summary.totalPremiumDaysEarned} label={t('daysEarned')} />
         </View>
 
         <BaseCard className="mb-8 overflow-hidden rounded-3xl p-2">
           <View className="flex-row p-4">
-            <Text style={appTextStyles.screenTitle}>👑</Text>
+            <Trophy size={appIconSizes.large} color={theme.violetDeep} />
             <Text className="ml-1 text-ink" style={[appTextStyles.sectionTitle, { fontFamily: fontFamilies.bodySemibold }]}>{t('milestones')}</Text>
           </View>
           {milestones.map((milestone, index) => {
@@ -252,11 +241,12 @@ const ReferralScreen: React.FC = () => {
             return (
               <MilestoneRow
                 key={milestone.key}
-                title={milestone.title}
+                title={milestone.title === 'First Invite' ? t('first') : milestone.title === 'Community Starter' ? t('starter')
+                  : milestone.title === 'Memory Ambassador' ? t('ambassador') : milestone.title === 'Master Connector' ? t('master') : milestone.title}
                 refs={milestone.referralsRequired}
                 rewardLabel={milestone.isAwarded && (milestone.rewardXp ?? 0) > 0
                   ? t('previousReward', { xp: milestone.rewardXp ?? 0, days: milestone.rewardPremiumDays })
-                  : milestone.rewardLabel || fallbackReward}
+                  : language === 'zh' ? fallbackReward : milestone.rewardLabel || fallbackReward}
                 current={summary.successfulReferrals}
                 isAwarded={milestone.isAwarded}
                 isLast={index === milestones.length - 1}
@@ -269,11 +259,10 @@ const ReferralScreen: React.FC = () => {
           {summary.hasRedeemedCode ? (
             <View>
               <Text className="text-ink" style={[appTextStyles.figmaLabel, { fontFamily: fontFamilies.bodySemibold }]}>
-                Referral code already used
+                {t('used')}
               </Text>
               <Text className="mt-1 text-ink-soft" style={appTextStyles.figmaLabel}>
-                You joined using {summary.referredByDisplayName || 'another user'}&apos;s referral
-                code.
+                {t('invitedBy', { name: summary.referredByDisplayName || t('another') })}
               </Text>
             </View>
           ) : (
@@ -317,10 +306,10 @@ const ReferralScreen: React.FC = () => {
         <View className="flex-1 items-center justify-center bg-[#2B2A3D]/60 px-6">
           <BaseCard className="w-full max-w-md p-6" radius="3xl" shadow="md" bordered={false}>
             <Text className="uppercase tracking-widest text-primary" style={[appTextStyles.figmaCaption, { fontFamily: fontFamilies.bodyBold }]}>
-              Referral Reward
+              {t('reward')}
             </Text>
             <Text className="mt-2 text-ink" style={[appTextStyles.screenTitle, { fontFamily: fontFamilies.bodyBold }]}>
-              {rewardNotice?.title ?? 'New referral activity'}
+              {rewardNotice?.title ?? t('activity')}
             </Text>
             <Text className="mt-3 text-ink-soft" style={appTextStyles.relaxedBody}>
               {rewardNotice?.body}

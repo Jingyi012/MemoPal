@@ -55,13 +55,9 @@ function MemoryAcademy() {
   const isDue = due.data?.some(item => item.memorySetId === recent.data?.id);
   const status = due.data ? (isDue ? t('reviewDue') : t('recallReady')) : null;
   return <MemoPage title={t('title')} eyebrow={t('eyebrow')}>
-    <MemoHero colors={[theme.mintTint, theme.skyTint]} style={[styles.hero, stacked && styles.stacked]}><View style={styles.copy}>
+    {!recentSummary && summaries.isSuccess && <MemoHero colors={[theme.mintTint, theme.skyTint]} style={[styles.hero, stacked && styles.stacked]}><View style={styles.copy}>
       <Text style={styles.heroEyebrow}>{t('world')}</Text><Text style={styles.heroHeading}>{t('heroTitle')}</Text><Text style={styles.body}>{t('heroBody')}</Text>
-    </View><Momo mood="curious" size={90} /></MemoHero>
-    <View style={[styles.row, stacked && styles.stacked]}>
-      <SceneChoice scene="bedroom" stacked={stacked} title={t('myRooms')} detail={roomDetail} onPress={() => router.push('/education/memory-collection')} />
-      <SceneChoice scene="castle" gold stacked={stacked} title={t('createRoom')} detail={t('createRoomDetail')} onPress={() => router.push('/palaces/create-room')} />
-    </View>
+    </View><Momo mood="curious" size={90} /></MemoHero>}
     <QueryNotice sources={[rooms, summaries, due, ...(recentSummary ? [recent] : [])]} loading={t('loadingRooms')} />
     {recent.data ? <View style={styles.recent}>
       <MemoSectionHeading eyebrow={t('recent')} title={scene ? getPalaceSceneName(scene, language) : recent.data.title}
@@ -73,11 +69,15 @@ function MemoryAcademy() {
       }))} />{status && <View pointerEvents="none" style={styles.caption}><Text style={styles.captionText}>{status}</Text></View>}</View>
         : <Pressable accessibilityRole="button" onPress={() => openRecent()} style={styles.fallback}><Text style={styles.body}>{t(recent.data.items.length === 1 ? 'recentCountOne' : 'recentCountMany', { count: recent.data.items.length, title: recent.data.title })}</Text></Pressable>}
     </View> : !recentSummary && summaries.isSuccess ? <SceneChoice scene="classroom" gold stacked title={language === 'zh' ? '开始第一课' : 'Start a lesson'} detail={t('recentEmpty')} onPress={() => router.push('/discover')} /> : null}
+    <View style={[styles.row, stacked && styles.stacked]}>
+      <SceneChoice scene="bedroom" stacked={stacked} title={t('myRooms')} detail={roomDetail} onPress={() => router.push('/education/memory-collection')} />
+      <SceneChoice scene="castle" gold stacked={stacked} title={t('createRoom')} detail={t('createRoomDetail')} onPress={() => router.push('/palaces/create-room')} />
+    </View>
   </MemoPage>;
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
-  hero: { minHeight: 171, padding: appSpacing.lgMedium, flexDirection: 'row', alignItems: 'center', gap: appSpacing.tight, backgroundColor: theme.mintTint },
+  hero: { padding: appSpacing.lgMedium, flexDirection: 'row', alignItems: 'center', gap: appSpacing.tight, backgroundColor: theme.mintTint },
   stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   copy: { flex: 1, gap: appSpacing.xs },
   heroEyebrow: { ...appTextStyles.eyebrow, color: theme.violetDeep }, heroHeading: { ...appTextStyles.pageTitle, color: theme.ink },

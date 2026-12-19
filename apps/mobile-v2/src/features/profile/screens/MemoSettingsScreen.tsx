@@ -17,7 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import Constants from 'expo-constants';
 import { Redirect, useRouter } from 'expo-router';
-import { BookOpen, Compass, Gift, Headphones, LockKeyhole, Moon, RotateCcw, UserRound, Languages } from '@/core/icons/lucide';
+import { BookOpen, Compass, Headphones, LockKeyhole, Moon, RotateCcw, UserRound, Languages } from '@/core/icons/lucide';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { usePrivacyPolicyConfig } from '../hooks/usePrivacyPolicyConfig';
@@ -65,7 +65,6 @@ export default function MemoSettingsScreen() {
           </View>)}
       </View>
       <MemoMenuRow title={t('settingsReplayStarter')} subtitle={t('settingsReplayStarterBody')} icon={RotateCcw} onPress={() => router.push('/guest-lesson?replay=1')} />
-      <MemoMenuRow title={t('helpSupport')} icon={Headphones} tone={theme.skyTint} onPress={() => router.push('/support')} />
     </> : <>
       <ProfileHeading en="Account & privacy" zh="账号与隐私" />
       <MemoMenuRow title={t('settingsPrivacy')} subtitle={t('settingsPrivacyBody')} icon={LockKeyhole} onPress={() => setView('privacy')} />
@@ -73,10 +72,10 @@ export default function MemoSettingsScreen() {
       <ProfileHeading en="Appearance & language" zh="外观与语言" />
       <MemoMenuRow title={t('language')} subtitle={languageLabel} icon={Languages} onPress={() => languageRef.current?.present()} />
       <MemoMenuRow title={t('theme')} subtitle={themeLabel} icon={Moon} tone={theme.skyTint} onPress={() => themeRef.current?.present()} />
-      <ProfileHeading en="More" zh="更多" />
-      {user.accountMode !== 'RestrictedLearner' ? <MemoMenuRow title={t('settingsInvite')} subtitle={t('settingsInviteBody')} icon={Gift} tone={theme.berryTint} onPress={() => router.push('/referral')} /> : null}
+      <ProfileHeading en="Help" zh="帮助" />
+      <MemoMenuRow title={t('helpSupport')} icon={Headphones} tone={theme.skyTint} onPress={() => router.push('/support')} />
       <MemoMenuRow title={t('settingsAppTour')} subtitle={t('settingsAppTourBody')} icon={Compass} tone={theme.mintTint} onPress={() => startTour()} />
-      <MemoMenuRow title={t('settingsHelpAbout')} subtitle="MemoPal" icon={BookOpen} tone={theme.peachTint} onPress={() => setView('about')} />
+      <MemoMenuRow title={t('settingsHelpAbout')} icon={BookOpen} tone={theme.peachTint} onPress={() => setView('about')} />
       {client.getQueryData(GUEST_LESSON_SAVE_KEY) ? <MemoButton secondary label={t('settingsClearGuest')} onPress={() => setConfirm(true)} /> : null}
       {cleared ? <MemoStatus message={t('settingsGuestCleared')} /> : null}
     </>}

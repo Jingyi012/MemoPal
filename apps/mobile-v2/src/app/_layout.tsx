@@ -1,4 +1,5 @@
 import { SpotlightTourProvider } from '@/features/onboarding/components/SpotlightTourProvider';
+import { MomoLevelProvider } from '@/components/ui/Momo';
 import { AuthProvider, useAuth } from '@/contexts/AuthProvider';
 import { NetworkStatusBanner } from '@/components/NetworkStatusBanner';
 import LoadingView from '@/components/LoadingView';
@@ -97,7 +98,7 @@ export default function RootLayout() {
         }}>
         <AuthProvider>
           <UserStateProvider>
-            <AppLayout />
+            <MomoLevelProvider><AppLayout /></MomoLevelProvider>
           </UserStateProvider>
         </AuthProvider>
         <Toast config={toastConfig} topOffset={60} />

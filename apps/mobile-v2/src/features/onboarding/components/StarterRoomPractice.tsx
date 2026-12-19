@@ -17,7 +17,7 @@ import { guestRecallOptions, type RoomPractice } from '../utils/guestStarter';
 import type { GuestRecallResult } from '../utils/guestStarterSave';
 import { AnswerChoice } from './AnswerChoice';
 import { GuestMemoryRoom, GuestPlacementToken } from './GuestMemoryRoom';
-import { GuestActivityHeading, GuestAnswerFeedback, GuestStarterFrame } from './GuestStarterFrame';
+import { PlacementHeading, GuestActivityHeading, GuestAnswerFeedback, GuestStarterFrame } from './GuestStarterFrame';
 
 type Phase = 'intro' | 'place' | 'recall' | 'result';
 
@@ -105,11 +105,10 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
         apply: onStories ? text => onStories({ [spot.id]: text }) : undefined });
     };
     return <GuestStarterFrame trialStage={guestResult ? 2 : undefined} onBack={back} progress={placed / lesson.words.length} stepLabel={guestResult ? `${placed}/${lesson.words.length}` : t('guestPlacedCount', { count: placed, total: lesson.words.length })}
-      footer={word ? <GuestPlacementToken word={word} language={course.language} association={cue.story} />
-        : <MemoButton label={t('guestTestMemory')} onPress={() => startRecall(initialRecallCount)} />}>
-      <GuestActivityHeading label={t('guestChoosePlace')} title={word ? t('guestChooseMemorablePlace') : t('guestRoomReady')}
-        subtitle={word ? t('guestTapGlowingSpot') : t('guestEveryWordHome')} />
+      footer={word ? null : <MemoButton label={t('guestTestMemory')} onPress={() => startRecall(initialRecallCount)} />}>
+      <PlacementHeading word={word?.name} paused={!!cue.story} />
       <GuestMemoryRoom room={room} placements={placements} words={lesson.words} language={course.language} onPlace={place} placementPaused={!!cue.story} />
+      {word && <GuestPlacementToken word={word} language={course.language} association={cue.story} />}
     </GuestStarterFrame>;
   }
 
@@ -136,7 +135,9 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
       });
     };
     return <GuestStarterFrame trialStage={guestResult ? 3 : undefined} onBack={back} answerResult={correct} progress={(recallIndex + 1) / recallCount} stepLabel={guestResult ? `${recallIndex + 1}/${recallCount}` : t('guestRecallStep', { step: recallIndex + 1, total: recallCount })}
-      footer={correct === undefined ? null : <GuestAnswerFeedback saving={saving} correct={correct} title={t(correct ? 'guestFoundIt' : 'guestRememberHere')}
+      footer={correct === undefined ? null : <GuestAnswerFeedback saving={saving} correct={correct} title={correct && recallIndex > 0 && responses.every(item => item.isCorrect)
+          ? (language === 'zh' ? '连续想起 ' + (recallIndex + 1) + ' 个！' : (recallIndex + 1) + ' in a row!')
+          : t(correct ? 'guestFoundIt' : 'guestRememberHere')}
         hint={correct || !spot ? [word.name, spot?.name].filter(Boolean).join(' · ') : starterCue(spot.story, word.name, spot.name, language)}
         label={last ? t('guestSeeResult') : t('guestNextPlace')} onPress={() => {
           if (advancing.current) return;

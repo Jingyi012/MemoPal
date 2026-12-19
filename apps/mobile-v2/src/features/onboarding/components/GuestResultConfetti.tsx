@@ -2,7 +2,7 @@ import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 export function GuestResultConfetti() {
   const reducedMotion = useMemoReducedMotion();
@@ -13,7 +13,7 @@ function FallingConfetti() {
   const { theme } = useStyles();
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.value = withRepeat(withTiming(1, { duration: 3000 }), -1);
+    progress.value = withTiming(1, { duration: 3100 });
     return () => cancelAnimation(progress);
   }, [progress]);
   return <Animated.View testID="guest-result-confetti" pointerEvents="none" accessibilityElementsHidden
@@ -27,7 +27,7 @@ function Piece({ index, progress, colors }: { index: number; progress: SharedVal
   const rounded = order % 3 === 0;
   const color = order % 4 === 0 ? colors[0] : rounded ? colors[1] : colors[2];
   const motion = useAnimatedStyle(() => {
-    const phase = (progress.value + index * 0.16 / 3) % 1;
+    const phase = Math.max(0, Math.min(1, (progress.value - index * 0.018) / 0.72));
     return {
       opacity: interpolate(phase, [0, 0.2, 0.8, 1], [0, 1, 1, 0]),
       transform: [{ translateY: -50 + phase * 350 }, { rotate: `${phase * 380}deg` }],

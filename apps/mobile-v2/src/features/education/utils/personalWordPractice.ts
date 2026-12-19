@@ -55,10 +55,14 @@ export function personalWordPractice(items: PracticeItems, courseLanguage: strin
   });
   for (const word of speakingTargets) activities.push({ kind: 'speak', wordId: word.id });
 
-  const spellable = words.filter(({ name }) => {
+  // Keep both skills in short linked lessons without grading the same word twice.
+  const linked = new Set(linkedWordIds);
+  const spellingLimit = words.length === 2 && words.every(word => linked.has(word.id)) ? 1 : 2;
+  const canSpell = (name: string) => {
     const compact = name.replace(/\s/g, '');
     return /^\p{Script=Latin}{2,12}$/u.test(compact) && new Set(compact.toLocaleLowerCase()).size > 1;
-  }).slice(0, 2);
+  };
+  const spellable = words.filter(word => canSpell(word.name)).slice(0, spellingLimit);
   for (const word of spellable) {
     const answer = word.name.replace(/\s/g, '');
     const letters = Array.from(answer);
@@ -69,9 +73,14 @@ export function personalWordPractice(items: PracticeItems, courseLanguage: strin
     activities.push({ kind: 'write', wordId: word.id });
   }
   const writtenIds = new Set(activities.filter(activity => activity.kind === 'spell' || activity.kind === 'write').map(activity => activity.wordId));
-  const linked = new Set(linkedWordIds);
   for (const word of words) {
-    if (linked.has(word.id) && !writtenIds.has(word.id) && word.name.length <= 120 && word.name.trim()) activities.push({ kind: 'write', wordId: word.id });
+    if (!linked.has(word.id) || writtenIds.has(word.id) || word.name.length > 120 || !word.name.trim()) continue;
+    // Break up long dictation runs without changing the order of scored words.
+    if (activities.at(-1)?.kind === 'write' && canSpell(word.name)) {
+      activities.push({ kind: 'spell', wordId: word.id, letters: Array.from(word.name.replace(/\s/g, '')) });
+    } else {
+      activities.push({ kind: 'write', wordId: word.id });
+    }
   }
 
   const picture = words.find(word => word.image || hasPicture(word.name, word.languageCode ?? language));

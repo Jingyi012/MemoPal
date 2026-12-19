@@ -1,24 +1,19 @@
 import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import {appIconSizes, appSpacing, appTextStyles} from '@/theme/designSystem';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 import Ionicons from '@/core/icons/ionicons';
 import { useUserState } from '@/contexts/UserStateContext';
-import { usePracticeStats } from '@/features/practice-attempts';
+import { useDailyGoalProgress } from '../hooks/useDailyGoalProgress';
 import { LearningChoiceMenu } from './LearningChoiceMenu';
 import { LearningProgress, useLearningCopy, useLearningStyles } from './LearningUi';
 
 export function LearningDailyGoal() {
   const { styles: s, theme } = useLearningStyles(); const { zh } = useLearningCopy();
-  const { userState, updateState } = useUserState(); const stats = usePracticeStats(); const { refetch } = stats;
+  const { updateState } = useUserState();
+  const { stats, goal, count, ready, done } = useDailyGoalProgress();
   const [error, setError] = useState(false);
-  useFocusEffect(useCallback(() => { void refetch(); }, [refetch]));
-  const goal = userState.preferences.dailyMemoryGoal ?? 1;
-  const day = new Date().toISOString().slice(0, 10);
-  const count = stats.data?.weeklyActivity.find(item => item.date.slice(0, 10) === day)?.sessions ?? 0;
-  const ready = !!stats.data; const done = ready && count >= goal;
   return <View style={{ gap: appSpacing.sm }}>
     <View style={[s.row, { justifyContent: 'space-between' }]}>
       <View style={[s.row, { flex: 1 }]}><Ionicons name={done ? 'checkmark-circle' : 'flag-outline'} size={appIconSizes.xlargePlus} color={done ? theme.successText : theme.violetDeep} /><Text style={[appTextStyles.menuTitle, { color: theme.ink, flexShrink: 1 }]}>{zh ? '每日记忆目标' : 'Daily memory goal'}</Text></View>

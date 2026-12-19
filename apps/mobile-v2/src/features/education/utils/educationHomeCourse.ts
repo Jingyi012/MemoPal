@@ -19,3 +19,13 @@ export function getEducationHomeLesson(progress: EducationGuidedCourseProgress |
   const index = progress.lessons.findIndex(lesson => lesson.assessmentId === progress.nextRecommendedAssessmentId);
   return index < 0 ? undefined : { lesson: progress.lessons[index], number: index + 1 };
 }
+
+export function dailyPracticeGoal(
+  activity: readonly { date: string; sessions: number }[] | undefined,
+  goal: number,
+  now: Date,
+) {
+  const day = now.toISOString().slice(0, 10);
+  const count = activity?.find(item => item.date.slice(0, 10) === day)?.sessions ?? 0;
+  return { goal, count, ready: activity !== undefined, done: count >= goal };
+}

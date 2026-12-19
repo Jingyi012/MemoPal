@@ -8,9 +8,10 @@ export const CURRENT_USER_KEYS = {
   all: ['current-user'] as const,
 };
 
-export function useCurrentUser() {
+export function useCurrentUser(enabled = true) {
   const query = useQuery({
     queryKey: CURRENT_USER_KEYS.all,
+    enabled,
     queryFn: async (): Promise<User | null> => {
       try {
         const remote = await authApi.getCurrentProfile();

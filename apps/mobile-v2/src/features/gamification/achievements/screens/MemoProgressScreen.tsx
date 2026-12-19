@@ -1,17 +1,17 @@
 import { QueryNotice } from '@/components/ui/QueryNotice';
-import { MemoShortcut } from '@/components/ui/MemoShortcut';
-import { AppText as Text } from '@/components/ui/AppText';
-import { Momo } from '@/components/ui/Momo';
-import { MemoMenuRow, MemoPage, MemoStat } from '@/components/ui/MemoPage';
+import { MemoShortcut, MemoShortcutGroup } from '@/components/ui/MemoShortcut';
+import { MomoGrowthCard } from '../components/MomoGrowthCard';
+import { useWeeklyRace } from '@/features/leaderboard/hooks/useCommunityLeaderboard';
+import { MemoPage } from '@/components/ui/MemoPage';
 import { usePalaceRoomSummaries } from '@/features/memory-sets/hooks/useMemorySets';
 import { usePracticeStats } from '@/features/practice-attempts';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
-import {appSpacing, appTextStyles} from '@/theme/designSystem';
+import { AppText as Text } from '@/components/ui/AppText';
+import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import { MemoHero } from '@/components/ui/MemoHero';
 import { useRouter } from 'expo-router';
-import { BookOpen, Medal, CalendarDays, ChartNoAxesColumnIncreasing, History, Trophy } from '@/core/icons/lucide';
+import { History, Trophy, Medal, CalendarDays, BookOpen, ChartNoAxesColumnIncreasing } from '@/core/icons/lucide';
 import { StyleSheet, View } from 'react-native';
 
 export default function MemoProgressScreen() {
@@ -22,49 +22,40 @@ export default function MemoProgressScreen() {
   const stats = usePracticeStats();
   const sets = usePalaceRoomSummaries(false);
   const { t: board } = useTranslation('library');
-  const { t: catalog } = useTranslation('courseCatalog');
+  const race = useWeeklyRace();
   const { t: home } = useTranslation('home');
   const roomCount = sets.data?.length;
 
   return <MemoPage title={t('progressTitle')} eyebrow={t('progressEyebrow')}>
     <QueryNotice sources={[account.query, stats, sets]} loading={t('loading')} error={t('progressDetailsError')} />
-    {account.user && <MemoHero colors={[theme.heroHalo, theme.skyTint]} style={styles.hero}>
-      <View style={styles.copy}><Text style={styles.eyebrow}>{t('progressTotalXp')}</Text>
-        <Text style={styles.number}>{account.user?.totalXp ?? '—'}</Text>
-        {account.user ? <Text style={styles.level}>{t('progressLevel', { level: account.user.level })}</Text> : null}
-      </View><Momo size={90} mood="excited" />
-    </MemoHero>}
+    {account.user && <MomoGrowthCard level={account.user.level} xp={account.user.totalXp} />}
     <View style={styles.stats}>
-      <View style={styles.row}>
-        <MemoShortcut icon={BookOpen} title={home('dashboardLearningPath')} tone={theme.mintTint} onPress={() => router.push('/education/learning-path')} />
-        <MemoShortcut icon={CalendarDays} title={t('progressCalendarTitle')} tone={theme.skyTint} onPress={() => router.push('/learning-calendar')} />
-      </View>
-      <View style={styles.row}>
-        <MemoShortcut icon={Medal} title={t('progressAchievementsTitle')} tone={theme.sunTint} onPress={() => router.push('/badge-gallery')} />
-        <MemoShortcut icon={ChartNoAxesColumnIncreasing} title={t('progressStatisticsTitle')} tone={theme.peachTint} onPress={() => router.push('/detailed-statistics')} />
-      </View>
+      {[
+        [t('progressLessons'), stats.data?.sessionsCompleted],
+        [t('progressWords'), stats.data?.wordsLearned],
+        [t('progressRecall'), stats.data && String(stats.data.firstAttemptRecallPercent) + '%'],
+        [t('progressRooms'), roomCount],
+      ].map(([label, value]) => <View key={label} style={styles.stat}>
+        <Text style={styles.value}>{value ?? '—'}</Text>
+        <Text style={styles.caption}>{label}</Text>
+      </View>)}
     </View>
-    <View style={styles.stats}>
-      <View style={styles.row}>
-        <MemoStat variant="progress" label={t('progressLessons')} value={account.user?.stats?.lessonsCompleted ?? '—'} />
-        <MemoStat variant="progress" label={t('progressWords')} value={stats.data?.wordsLearned ?? '—'} tone={theme.sunTint} />
-      </View>
-      <View style={styles.row}>
-        <MemoStat variant="progress" label={t('progressRecall')} value={stats.data ? `${stats.data.firstAttemptRecallPercent}%` : '—'} tone={theme.skyTint} />
-        <MemoStat variant="progress" label={t('progressRooms')} value={roomCount ?? '—'} tone={theme.peachTint} />
-      </View>
-    </View>
-    <MemoMenuRow icon={History} title={t('achievementRewardHistory')} tone={theme.skyTint} onPress={() => router.push('/rewards-history')} />
-    <MemoMenuRow icon={Trophy} title={catalog('leaderboard')} subtitle={board('leaderboardMenuHint')} tone={theme.mintTint} onPress={() => router.push('/community/leaderboard')} />
+    <MemoShortcutGroup>
+      {race.enabled && <MemoShortcut icon={Trophy} title={board('leaderboardTitle')} tone={theme.sunTint} onPress={() => router.push('/community/leaderboard')} />}
+      <MemoShortcut icon={Medal} title={t('progressAchievementsTitle')} tone={theme.peachTint} onPress={() => router.push('/badge-gallery')} />
+      <MemoShortcut icon={History} title={t('achievementRewardHistory')} tone={theme.mintTint} onPress={() => router.push('/rewards-history')} />
+    </MemoShortcutGroup>
+    <MemoShortcutGroup>
+      <MemoShortcut icon={BookOpen} title={home('dashboardLearningPath')} tone={theme.mintTint} onPress={() => router.push('/education/learning-path')} />
+      <MemoShortcut icon={CalendarDays} title={t('progressCalendarTitle')} tone={theme.skyTint} onPress={() => router.push('/learning-calendar')} />
+      <MemoShortcut icon={ChartNoAxesColumnIncreasing} title={t('progressStatisticsTitle')} tone={theme.peachTint} onPress={() => router.push('/detailed-statistics')} />
+    </MemoShortcutGroup>
   </MemoPage>;
 }
 
-const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  hero: { minHeight: 150, padding: appSpacing.lgPlus, flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
-  copy: { flex: 1, gap: appSpacing.xs },
-  eyebrow: { ...appTextStyles.eyebrow, color: theme.violetDeep },
-  number: { ...appTextStyles.progressNumber, color: theme.ink },
-  level: { ...appTextStyles.figmaLabel, color: theme.ink },
-  stats: { gap: appSpacing.compact, marginVertical: appSpacing.tight },
-  row: { flexDirection: 'row', gap: appSpacing.compact },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  stats: { flexDirection: 'row', flexWrap: 'wrap', padding: appSpacing.md, rowGap: appSpacing.sm, backgroundColor: theme.paper, borderRadius: appRadii.card },
+  stat: { flexGrow: 1, flexBasis: '25%', minWidth: 64, alignItems: 'center' },
+  value: { ...appTextStyles.figmaHeading, color: theme.ink },
+  caption: { ...appTextStyles.figmaCaption, color: theme.inkSoft, textAlign: 'center' },
 }));

@@ -36,7 +36,7 @@ export function GuestMemoryRoom({ room, placements, recapNumbers, activeSpot, wo
     return () => cancelAnimation(pulse);
   }, [pulse, reduceMotion]);
   const assigned = new Set(Object.values(placements));
-  const onPlace = words?.length && words.every(word => placements[word.id]) ? undefined : place;
+  const onPlace = placementPaused || (words?.length && words.every(word => placements[word.id])) ? undefined : place;
   return <View style={styles.roomWrapper}>
     <View style={[styles.room, { aspectRatio: room.aspectRatio }]} onLayout={event => {
     const { width, height } = event.nativeEvent.layout;
@@ -64,8 +64,8 @@ export function GuestMemoryRoom({ room, placements, recapNumbers, activeSpot, wo
       if (!onPlace && !active) return null;
       return <View key={spot.id} pointerEvents={filled && onPlace ? 'none' : 'auto'}
         style={[styles.hotspot, position]}>
-        {onPlace ? <Pressable accessibilityRole="button" accessibilityLabel={spot.name} disabled={filled || placementPaused}
-          accessibilityState={{ disabled: filled || placementPaused }} onPress={() => onPlace(spot)} style={styles.target}>
+        {onPlace ? <Pressable accessibilityRole="button" accessibilityLabel={spot.name} disabled={filled}
+          accessibilityState={{ disabled: filled }} onPress={() => onPlace(spot)} style={styles.target}>
           <Animated.View pointerEvents="none" style={[styles.dot, filled && styles.filled, active && styles.active, pulseStyle]}>
             {filled ? <Check size={appIconSizes.mediumPlus} color={theme.onAccent} /> : active ? <Text style={styles.activeLabel}>?</Text> : <Plus size={appIconSizes.large} color={theme.violetDeep} />}
           </Animated.View>
@@ -80,8 +80,8 @@ export function GuestMemoryRoom({ room, placements, recapNumbers, activeSpot, wo
       {showSpots ? <View style={styles.spotList}>
         {room.spots.map(spot => {
           const filled = assigned.has(spot.id);
-          return <Pressable key={spot.id} accessibilityRole="button" accessibilityState={{ disabled: filled || placementPaused }}
-            disabled={filled || placementPaused} onPress={() => onPlace(spot)} style={[styles.spotOption, filled && styles.spotOptionUsed]}>
+          return <Pressable key={spot.id} accessibilityRole="button" accessibilityState={{ disabled: filled }}
+            disabled={filled} onPress={() => onPlace(spot)} style={[styles.spotOption, filled && styles.spotOptionUsed]}>
             <Text style={styles.spotOptionText}>{spot.name}</Text>
             {filled ? <Text style={styles.spotOptionCaption}>{t('guestSpotUsed')}</Text> : <Plus size={appIconSizes.large} color={theme.violetDeep} />}
           </Pressable>;

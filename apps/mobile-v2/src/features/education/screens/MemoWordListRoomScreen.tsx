@@ -17,7 +17,7 @@ export default function MemoWordListRoomScreen() {
 }
 
 function WordListRoom() {
-  const { courseId = '', unitId = '', roomId } = useLocalSearchParams<{ courseId?: string; unitId?: string; roomId?: string }>();
+  const { courseId = '', unitId = '', roomId, skippedWriting } = useLocalSearchParams<{ skippedWriting?: string; courseId?: string; unitId?: string; roomId?: string }>();
   const router = useRouter();
   const { zh } = useLearningCopy();
   const { user } = useAuth();
@@ -36,8 +36,8 @@ function WordListRoom() {
   useEffect(() => {
     if (!roomToOpen || saving || !focused || accountId.current !== roomToOpen.owner) return;
     setRoomToOpen(undefined);
-    router.replace({ pathname: '/education/word-list-palace', params: { courseId, unitId, sceneId: roomToOpen.id } });
-  }, [roomToOpen, saving, focused, router, courseId, unitId]);
+    router.replace({ pathname: '/education/word-list-palace', params: { courseId, unitId, skippedWriting, sceneId: roomToOpen.id } });
+  }, [roomToOpen, saving, focused, router, courseId, unitId, skippedWriting]);
   const course = usePersonalStudyCourse(courseId, !!unitId);
   const activity = useLearningActivity();
   const unit = course.data?.readyToLearn ? course.data.units.find(item => item.id === unitId) : undefined;
@@ -45,7 +45,7 @@ function WordListRoom() {
   const openRoom = (id: string) => {
     if (savingRef.current || openingRef.current) return;
     openingRef.current = true;
-    router.replace({ pathname: '/education/word-list-palace', params: { courseId, unitId, sceneId: id } });
+    router.replace({ pathname: '/education/word-list-palace', params: { courseId, unitId, skippedWriting, sceneId: id } });
   };
   const chooseRoom = async (room: { id: string; name: string }) => {
     if (savingRef.current || !user?.id || !unit) return;

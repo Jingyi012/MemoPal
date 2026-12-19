@@ -8,7 +8,8 @@ namespace MemoPal.Application.Features.Education.GuidedLearning.DTOs;
 public sealed record EducationGuidedLearningCheckRequest(
     string RequestId,
     int ExpectedVersion,
-    EducationAttemptAnswerInputDto Answer);
+    EducationAttemptAnswerInputDto Answer,
+    bool DeferToRoomRecall = false);
 
 public sealed record EducationGuidedLearningQuestionProgressDto(
     string QuestionId,

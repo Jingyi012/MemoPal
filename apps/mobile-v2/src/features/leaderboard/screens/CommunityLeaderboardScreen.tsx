@@ -6,7 +6,7 @@ import { useTranslation } from '@/core/i18n/useTranslation';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
-import { useCommunityLeaderboard, useCommunityLeaderboardPreference, useLeaderboardCatalog } from '../hooks/useCommunityLeaderboard';
+import { useCommunityLeaderboard, useCommunityLeaderboardPreference, useWeeklyRace } from '../hooks/useCommunityLeaderboard';
 import { WeeklyBoard } from '../components/WeeklyBoard';
 
 export default function CommunityLeaderboardScreen() {
@@ -14,8 +14,7 @@ export default function CommunityLeaderboardScreen() {
   const { t: authText } = useTranslation('auth');
   const router = useRouter();
   const auth = useAuth();
-  const catalog = useLeaderboardCatalog();
-  const enabled = catalog.data?.boards.some(board => board.enabled && board.id === 'community-weekly' && board.kind === 'community-weekly-recall') ?? false;
+  const { catalog, enabled } = useWeeklyRace();
   const board = useCommunityLeaderboard(enabled);
   const preference = useCommunityLeaderboardPreference();
   const [decision, setDecision] = useState<'join' | 'leave'>();

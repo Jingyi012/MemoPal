@@ -173,6 +173,14 @@ public sealed class MemoryCourseMigrationTests(CustomWebApplicationFactory facto
         var questions = session.GetProperty("questions").EnumerateArray().Select(x => x.GetProperty("question")).ToArray();
         var spellingId = questions.Single(x => x.GetProperty("type").GetString() == "fill-blank").GetProperty("id").GetString();
         var choiceId = questions.Single(x => x.GetProperty("type").GetString() == "single-choice").GetProperty("id").GetString();
+        var preparePath = $"/v1/education/guided/sessions/{sessionId}/questions/{spellingId}/check";
+        var prepare = new { requestId = Guid.NewGuid().ToString("N"), check.expectedVersion, check.answer, deferToRoomRecall = true };
+        var prepared = await Data(await learner.PostAsJsonAsync(preparePath, prepare));
+        Assert.True(prepared.GetProperty("isCorrect").GetBoolean());
+        Assert.True((await Data(await learner.PostAsJsonAsync(preparePath, prepare))).GetProperty("replayed").GetBoolean());
+        Assert.Contains((await Data(await learner.GetAsync("/v1/reviews/due"))).EnumerateArray(),
+            entry => entry.GetProperty("memorySetId").GetString() == memoryId);
+        check = new { check.requestId, expectedVersion = prepared.GetProperty("sessionVersion").GetInt32(), check.answer };
         var spelling = await Data(await learner.PostAsJsonAsync($"/v1/education/guided/sessions/{sessionId}/questions/{spellingId}/check", check));
         Assert.True(spelling.GetProperty("isCorrect").GetBoolean());
         await using (var dueScope = factory.Services.CreateAsyncScope())
