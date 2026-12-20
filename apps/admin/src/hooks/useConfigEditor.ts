@@ -5,7 +5,7 @@ import { extractApiErrorMessage } from "../lib/errorMessage";
 
 interface UseConfigEditorOptions {
   configKey: string;
-  defaultValue: Record<string, unknown>;
+  defaultValue?: Record<string, unknown>;
 }
 
 interface UseConfigEditorResult {
@@ -75,16 +75,6 @@ function normalizeConfigShape(
     };
   }
 
-  if (configKey === "ai.credits" || configKey === "premium.subscription") {
-    if (parsedValue && typeof parsedValue === "object" && !Array.isArray(parsedValue)) {
-      // An omitted course price inherits the text rate. Never introduce products when editing old settings.
-      const saved = parsedValue as Record<string, unknown>;
-      if (configKey === "ai.credits") return { ...saved };
-      return { ...defaultValue, ...saved };
-    }
-    return defaultValue;
-  }
-
   if (configKey === "level.configs") {
     if (parsedValue && typeof parsedValue === "object" && !Array.isArray(parsedValue)) {
       const source = parsedValue as Record<string, unknown>;
@@ -126,7 +116,7 @@ function normalizeConfigShape(
  */
 export function useConfigEditor({
   configKey,
-  defaultValue,
+  defaultValue = {},
 }: UseConfigEditorOptions): UseConfigEditorResult {
   const queryClient = useQueryClient();
   const queryKey = useMemo(
@@ -134,6 +124,7 @@ export function useConfigEditor({
     [configKey],
   );
 
+  const monetization = configKey === "ai.credits" || configKey === "ai.rewards" || configKey === "premium.subscription";
   const query = useQuery({
     queryKey,
     queryFn: async () => {
@@ -142,17 +133,22 @@ export function useConfigEditor({
         if (setting?.value) {
           try {
             const parsedValue = JSON.parse(setting.value) as unknown;
+            // Never mix a saved catalog with new starter products, prices or plan fields.
+            if (monetization && (!parsedValue || typeof parsedValue !== "object" || Array.isArray(parsedValue)))
+              throw new Error("Invalid catalog");
             return normalizeConfigShape(configKey, parsedValue, defaultValue);
           } catch {
             throw new Error("Failed to parse configuration from server");
           }
         }
 
+        if (monetization) throw new Error("Empty configuration");
         return defaultValue;
       } catch (err) {
         const status = (err as { response?: { status?: number } })?.response
           ?.status;
         if (status === 404) {
+          if (monetization) return adminSystemSettingsApi.getDefault(configKey);
           return defaultValue;
         }
 

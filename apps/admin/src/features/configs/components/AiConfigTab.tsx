@@ -1,5 +1,4 @@
-import creditDefaults from '../../../../../../shared/monetization/credits.json';
-import { Alert, Button, Space, Tabs } from "antd";
+import { Alert, Button, Skeleton, Space, Tabs } from "antd";
 import ConfigEditorForm from "../../../components/ConfigEditorForm";
 import { normalizeTextSettings } from "../utils/normalizeTextSettings";
 import { useConfigEditor } from "../../../hooks/useConfigEditor";
@@ -30,7 +29,7 @@ const sections = [
     provider: { ...field("Provider"), enum: ["gemini"] }, model: field("Image model"),
     endpoint: field("Image API endpoint"), apiKey: field("Image API key"),
   }},
-  { key: "ai.credits", title: "Credits", defaults: creditDefaults, properties: {
+  { key: "ai.credits", title: "Credits", defaults: undefined, properties: {
     coursePremiumOnly: { type: "boolean", title: "Course AI · Require Premium", default: false },
     courseWordCost: { type: ["integer", "null"], minimum: 0, maximum: 10000, title: "Course AI · Credits per generated item",
       description: "0 makes course enrichment free. Leave blank to inherit the text rate. An existing meaning needs no generation in word practice." },
@@ -50,9 +49,10 @@ export function CreditSettings() {
 function SettingsForm({ section, fields }: {
   section: typeof sections[number]; fields?: Record<string, unknown>;
 }) {
-  const { config, isLoading, error, saveConfig, loadError, refreshConfig } = useConfigEditor({
+  const { config, isInitialLoad, isLoading, error, saveConfig, loadError, refreshConfig } = useConfigEditor({
     configKey: section.key, defaultValue: section.defaults,
   });
+  if (isInitialLoad) return <Skeleton active />;
   if (loadError) return <Alert message={loadError} type="error" showIcon
     action={<Button onClick={() => void refreshConfig()}>Retry</Button>} />;
   const submit = (values: Record<string, unknown>) => {

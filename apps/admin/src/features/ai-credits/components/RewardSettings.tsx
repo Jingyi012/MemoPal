@@ -1,6 +1,7 @@
 import { Alert, App, Button, Card, Col, Form, InputNumber, Row, Skeleton, Space, Switch, Typography } from 'antd';
 import { Link } from 'react-router-dom';
-import defaults from '../../../../../../shared/monetization/rewards.json';
+import { useQuery } from '@tanstack/react-query';
+import { adminSystemSettingsApi } from '../../../api/adminSystemSettingsApi';
 import { useConfigEditor } from '../../../hooks/useConfigEditor';
 import { adminPaths } from '../../../navigation/adminPaths';
 
@@ -17,11 +18,18 @@ const groups = [
   ] },
 ] as const;
 
+type RewardSettingsForm = { enabled: boolean } & Record<typeof groups[number]['fields'][number][0], number>;
+
 export function RewardSettings() {
   const { message } = App.useApp();
-  const editor = useConfigEditor({ configKey: 'ai.rewards', defaultValue: defaults });
-  const [form] = Form.useForm<typeof defaults>();
-  const current = Form.useWatch([], form) ?? editor.config as typeof defaults;
+  const editor = useConfigEditor({ configKey: 'ai.rewards' });
+  const defaults = useQuery({
+    queryKey: ['system-setting-default', 'ai.rewards'],
+    queryFn: () => adminSystemSettingsApi.getDefault('ai.rewards'),
+    enabled: false,
+  });
+  const [form] = Form.useForm<RewardSettingsForm>();
+  const current = Form.useWatch([], form) ?? editor.config as RewardSettingsForm;
   if (editor.isInitialLoad) return <Skeleton active />;
   if (editor.loadError) return <Alert type="error" showIcon message={editor.loadError}
     action={<Button onClick={() => void editor.refreshConfig()}>Retry</Button>} />;
@@ -55,11 +63,15 @@ export function RewardSettings() {
           {editor.error && <Alert showIcon type="error" message={editor.error} />}
           <Space wrap>
             <Button htmlType="submit" type="primary" loading={editor.isLoading}
-              disabled={Object.entries(editor.config).every(([key, value]) => current[key as keyof typeof defaults] === value)}>
+              disabled={Object.entries(editor.config).every(([key, value]) => current[key as keyof RewardSettingsForm] === value)}>
               Save rewards
             </Button>
             <Button onClick={() => form.setFieldsValue(editor.config)}>Discard edits</Button>
-            <Button type="link" onClick={() => form.setFieldsValue(defaults)}>Use defaults</Button>
+            <Button type="link" loading={defaults.isFetching} onClick={async () => {
+              const result = await defaults.refetch();
+              if (result.isError) return void message.error('Could not load reward defaults');
+              form.setFieldsValue(result.data ?? {});
+            }}>Use defaults</Button>
           </Space>
         </Card>
       </Col>

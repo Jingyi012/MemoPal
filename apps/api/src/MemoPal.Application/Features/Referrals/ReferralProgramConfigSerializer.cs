@@ -1,3 +1,5 @@
+using MemoPal.Application.Common.Settings;
+using MemoPal.Application.SeedData.Monetization;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -75,69 +77,13 @@ public static class ReferralProgramConfigSerializer
             Milestones = NormalizeMilestones(config.Milestones ?? [])
         };
 
-        if (normalized.Milestones.Count == 0)
-        {
-            normalized.Milestones = GetDefault().Milestones;
-        }
-
         return normalized;
     }
 
-    public static ReferralProgramConfigDto GetDefault()
-    {
-        return new ReferralProgramConfigDto
-        {
-            IsEnabled = true,
-            InviterRewardAiCredits = 80,
-            InviterRewardPremiumDays = 3,
-            InviteeRewardAiCredits = 40,
-            InviteeRewardPremiumDays = 2,
-            MaxSuccessfulReferralsPerUser = 100,
-            Milestones =
-            [
-                new ReferralMilestoneConfigDto
-                {
-                    Key = "referral_1",
-                    Title = "First Invite",
-                    ReferralsRequired = 1,
-                    RewardAiCredits = 100,
-                    RewardPremiumDays = 3,
-                    IsActive = true,
-                    SortOrder = 1
-                },
-                new ReferralMilestoneConfigDto
-                {
-                    Key = "referral_3",
-                    Title = "Community Starter",
-                    ReferralsRequired = 3,
-                    RewardAiCredits = 250,
-                    RewardPremiumDays = 7,
-                    IsActive = true,
-                    SortOrder = 2
-                },
-                new ReferralMilestoneConfigDto
-                {
-                    Key = "referral_5",
-                    Title = "Memory Ambassador",
-                    ReferralsRequired = 5,
-                    RewardAiCredits = 500,
-                    RewardPremiumDays = 14,
-                    IsActive = true,
-                    SortOrder = 3
-                },
-                new ReferralMilestoneConfigDto
-                {
-                    Key = "referral_10",
-                    Title = "Master Connector",
-                    ReferralsRequired = 10,
-                    RewardAiCredits = 1000,
-                    RewardPremiumDays = 30,
-                    IsActive = true,
-                    SortOrder = 4
-                }
-            ]
-        };
-    }
+    public static ReferralProgramConfigDto GetDefault() =>
+        JsonSerializer.Deserialize<ReferralProgramConfigDto>(
+            MonetizationDefaults.Read(SystemSettingKeys.GrowthReferralProgramConfig), JsonOptions)
+            ?? throw new InvalidOperationException("Missing invitation defaults.");
 
     private static IReadOnlyList<ReferralMilestoneConfigDto> NormalizeMilestones(IEnumerable<ReferralMilestoneConfigDto> milestones)
     {

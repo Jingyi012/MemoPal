@@ -22,6 +22,21 @@ public sealed class ReferralCreditEndpointsTests(CustomWebApplicationFactory fac
         using var invitee = factory.CreateClient();
         var inviterId = await Register(inviter);
         var inviteeId = await Register(invitee);
+        // Pin the previous campaign independently of fresh-install seed changes.
+        using (var setup = factory.Services.CreateScope())
+        {
+            var context = setup.ServiceProvider.GetRequiredService<AppDbContext>();
+            context.SystemSettings.Add(new()
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Key = MemoPal.Application.Common.Settings.SystemSettingKeys.GrowthReferralProgramConfig,
+                Value = """
+                    {"inviterRewardAiCredits":80,"inviteeRewardAiCredits":40,"requireCompletedRecall":false,
+                     "milestones":[{"key":"first","title":"First","referralsRequired":1,"rewardAiCredits":100}]}
+                    """
+            });
+            await context.SaveChangesAsync();
+        }
         var summary = await Data(await inviter.GetAsync("/referrals/me"));
         var code = summary.GetProperty("referralCode").GetString();
         var result = await Data(await invitee.PostAsJsonAsync("/referrals/redeem", new { code }));

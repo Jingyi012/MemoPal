@@ -5,7 +5,17 @@ import type {
   UpsertSystemSettingRequest,
 } from "../types/systemSetting";
 
+export type MonetizationKey = "ai.credits" | "ai.rewards" | "premium.subscription" | "growth.referral.program_config";
+
 export const adminSystemSettingsApi = {
+  async getDefault(key: MonetizationKey) {
+    const response = await apiClient.get<ApiResponse<Record<string, unknown>>>(
+      `/admin/system-settings/defaults/${encodeURIComponent(key)}`,
+    );
+    const value = response.data.data;
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid default settings");
+    return value;
+  },
   async list(pageNumber = 1, pageSize = 20, search = "") {
     const r = await apiClient.get<PaginatedResponse<SystemSettingDto>>(
       "/admin/system-settings",

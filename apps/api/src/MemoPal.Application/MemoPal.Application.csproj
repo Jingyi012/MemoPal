@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="SeedData/Monetization/*.json" LogicalName="Monetization.%(Filename).json" />
     <ProjectReference Include="..\MemoPal.Domain\MemoPal.Domain.csproj" />
   </ItemGroup>
 

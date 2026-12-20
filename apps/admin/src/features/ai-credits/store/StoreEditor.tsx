@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Alert, App, Button, Card, Col, Form, Input, InputNumber, Row, Skeleton, Space, Switch, Tabs, Typography } from 'antd';
-import premiumDefaults from '../../../../../../shared/monetization/premium.json';
-import creditDefaults from '../../../../../../shared/monetization/credits.json';
 import { useConfigEditor } from '../../../hooks/useConfigEditor';
 import { validateCatalog, type Catalog } from './catalog';
 import { PageCopy, StoreFields } from './StoreFields';
@@ -10,9 +8,7 @@ import { StorePreview } from './StorePreview';
 type Props = { premium: boolean; zh: boolean; onDirty: (dirty: boolean) => void };
 
 export function StoreEditor(props: Props) {
-  const editor = useConfigEditor(props.premium
-    ? { configKey: 'premium.subscription', defaultValue: premiumDefaults }
-    : { configKey: 'ai.credits', defaultValue: creditDefaults });
+  const editor = useConfigEditor({ configKey: props.premium ? 'premium.subscription' : 'ai.credits' });
   if (editor.isInitialLoad) return <Skeleton active />;
   if (editor.loadError) return <Alert type="error" message={editor.loadError}
     action={<Button onClick={() => void editor.refreshConfig()}>{props.zh ? '重试' : 'Retry'}</Button>} />;

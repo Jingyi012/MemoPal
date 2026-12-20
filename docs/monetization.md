@@ -4,7 +4,9 @@
 
 从 Admin 的 Monetization（`/admin/ai-credits`）进入。先设置免费获取方式和有效期，再定 AI 成本，最后配置积分包、Premium 和功能权限。邀请活动由独立的邀请规则管理。会员钱包可核查余额和流水。
 
-开启 `SeedStarterContent` 时，API 读取编译时嵌入的 [初始配置](../shared/monetization/)。只写缺失的设置，已有设置和软删除记录均保留。修改 JSON 需要重建 API，已有环境请在 Admin 逐项确认。
+开启 `SeedStarterContent` 时，API 读取编译时嵌入的 [初始配置](../apps/api/src/MemoPal.Application/SeedData/Monetization/)。只写缺失的设置，已有设置和软删除记录均保留。修改 JSON 需要重建 API，已有环境请在 Admin 逐项确认。
+
+Admin 先读取已保存的设置。积分、奖励、订阅只有在设置返回 404 时才从管理员接口 `GET /admin/system-settings/defaults/{key}` 载入默认值。该接口只接受以上四项对应的键，不写入数据库。奖励页的 “Use defaults” 只更新表单草稿，保存后才生效。邀请页面沿用专用接口，缺失配置时由后端读取 referrals.json。部署新版本时先更新 API，再更新 Admin。
 
 | 配置文件 | 新环境默认值 |
 | --- | --- |

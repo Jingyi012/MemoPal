@@ -30,6 +30,14 @@ public sealed class AdminSystemSettingsController : ApiControllerBase
         return Ok(result);
     }
 
+    [HttpGet("defaults/{key}")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> GetDefault([FromRoute] string key, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new GetMonetizationDefaultQuery(key), cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
     [HttpGet("{key}")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> GetByKey(

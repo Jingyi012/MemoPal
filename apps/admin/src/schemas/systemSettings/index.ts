@@ -3,10 +3,6 @@ import {
   FEATURE_LIMITS_DEFAULT,
 } from "./featureLimitsSchema";
 import {
-  REFERRAL_PROGRAM_CONFIG_SCHEMA,
-  REFERRAL_PROGRAM_CONFIG_DEFAULT,
-} from "./referralProgramConfigSchema";
-import {
   AUTH_LOGIN_METHODS_SCHEMA,
   AUTH_LOGIN_METHODS_DEFAULT,
 } from "./authLoginMethodsSchema";
@@ -23,19 +19,13 @@ import {
   PRIVACY_POLICY_CONFIG_DEFAULT,
   PRIVACY_POLICY_CONFIG_SCHEMA,
 } from "./privacyPolicyConfigSchema";
-import {
-  PREMIUM_SUBSCRIPTION_CONFIG_DEFAULT,
-  PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA,
-} from "./premiumSubscriptionConfigSchema";
 
 export * from "./featureLimitsSchema";
-export * from "./referralProgramConfigSchema";
 export * from "./authLoginMethodsSchema";
 export * from "./xpConfigsSchema";
 export * from "./levelConfigsSchema";
 export * from "./helpFaqConfigSchema";
 export * from "./privacyPolicyConfigSchema";
-export * from "./premiumSubscriptionConfigSchema";
 
 export interface ConfigSchema {
   key: string;
@@ -50,12 +40,6 @@ export const ALL_CONFIG_SCHEMAS: Record<string, ConfigSchema> = {
     title: "Feature Limits",
     schema: FEATURE_LIMITS_SCHEMA,
     default: FEATURE_LIMITS_DEFAULT,
-  },
-  referral_program: {
-    key: "growth.referral.program_config",
-    title: "Referral Program Configuration",
-    schema: REFERRAL_PROGRAM_CONFIG_SCHEMA,
-    default: REFERRAL_PROGRAM_CONFIG_DEFAULT,
   },
   auth_login_methods: {
     key: "auth.login_methods",
@@ -86,12 +70,6 @@ export const ALL_CONFIG_SCHEMAS: Record<string, ConfigSchema> = {
     title: "Privacy Policy Configuration",
     schema: PRIVACY_POLICY_CONFIG_SCHEMA,
     default: PRIVACY_POLICY_CONFIG_DEFAULT,
-  },
-  premium_subscription: {
-    key: "premium.subscription",
-    title: "Premium Subscription Configuration",
-    schema: PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA,
-    default: PREMIUM_SUBSCRIPTION_CONFIG_DEFAULT,
   },
 
 };

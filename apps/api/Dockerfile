@@ -12,7 +12,6 @@ RUN dotnet restore src/MemoPal.Api/MemoPal.Api.csproj
 
 # Copy everything else and publish
 COPY apps/api/src ./src
-COPY shared/monetization /repo/shared/monetization
 COPY shared/assets /repo/shared/assets
 RUN dotnet publish src/MemoPal.Api/MemoPal.Api.csproj -c Release -o /app/publish --no-restore
 

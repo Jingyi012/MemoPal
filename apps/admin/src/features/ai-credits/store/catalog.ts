@@ -1,4 +1,4 @@
-import type { PremiumSubscriptionConfig } from '../../../schemas/systemSettings/premiumSubscriptionConfigSchema';
+import type { PremiumSubscriptionConfig } from './premiumTypes';
 
 export type Pack = {
   key: string; label: string; labelZh?: string; badge?: string; badgeZh?: string;

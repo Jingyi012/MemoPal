@@ -14,6 +14,14 @@ namespace MemoPal.UnitTests;
 
 public sealed class ReferralModuleTests
 {
+    private static ReferralProgramConfigDto LegacyProgram() => new()
+    {
+        InviterRewardAiCredits = 80, InviteeRewardAiCredits = 40,
+        InviterRewardPremiumDays = 3, InviteeRewardPremiumDays = 2,
+        Milestones = [new() { Key = "referral_1", Title = "First Invite", ReferralsRequired = 1,
+            RewardAiCredits = 100, RewardPremiumDays = 3 }]
+    };
+
     [Fact]
     public async Task GetReferralSummary_Should_Create_Profile_When_Missing()
     {
@@ -40,6 +48,8 @@ public sealed class ReferralModuleTests
         var invitee = CreateUser("invitee-1", "invitee@example.com", "Invitee");
         db.Users.AddRange(referrer, invitee);
         SeedLevelConfigsSetting(db, (1, 0, "Novice"));
+        db.SystemSettings.Add(new() { Id = "config", Key = SystemSettingKeys.GrowthReferralProgramConfig,
+            Value = ReferralProgramConfigSerializer.Serialize(LegacyProgram()) });
         db.ReferralProfiles.Add(new ReferralProfile
         {
             Id = "profile-referrer",
@@ -138,7 +148,7 @@ public sealed class ReferralModuleTests
         db.ReferralProfiles.Add(new() { Id = "profile", UserId = referrer.Id, ReferralCode = "CODE1234" });
         db.ReferralMilestoneRewards.Add(new() { Id = "old-award", ReferrerUserId = referrer.Id,
             MilestoneKey = "referral_1", ReferralsRequired = 1, RewardXp = 100, AwardedAt = DateTime.UtcNow });
-        var config = ReferralProgramConfigSerializer.GetDefault();
+        var config = LegacyProgram();
         config.MaxSuccessfulReferralsPerUser = 1;
         db.SystemSettings.Add(new() { Id = "config", Key = SystemSettingKeys.GrowthReferralProgramConfig,
             Value = ReferralProgramConfigSerializer.Serialize(config) });
@@ -166,6 +176,8 @@ public sealed class ReferralModuleTests
         var user = CreateUser("user-1", "user1@example.com", "User One");
         db.Users.Add(user);
         SeedLevelConfigsSetting(db, (1, 0, "Novice"));
+        db.SystemSettings.Add(new() { Id = "config", Key = SystemSettingKeys.GrowthReferralProgramConfig,
+            Value = ReferralProgramConfigSerializer.Serialize(LegacyProgram()) });
         db.ReferralProfiles.Add(new ReferralProfile
         {
             Id = "profile-user",

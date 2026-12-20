@@ -41,7 +41,7 @@ public sealed class AdminBootstrapper
         await EnsureCompanionDialoguesAsync(cancellationToken);
         if (_options.SeedStarterContent)
         {
-            await MonetizationDefaults.SeedAsync(_db, cancellationToken);
+            await MonetizationSeeder.SeedAsync(_db, cancellationToken);
             await EnsureStarterPalaceSceneAsync(cancellationToken);
             await EnsurePredefinedPalaceScenesAsync(cancellationToken);
         }
