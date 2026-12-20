@@ -40,7 +40,10 @@ public sealed class MonetizationDefaultsTests(CustomWebApplicationFactory factor
 
         const string url = "/admin/system-settings/defaults/";
         Assert.Equal(HttpStatusCode.Unauthorized, (await publicClient.GetAsync(url + AiSettings.Credits)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await adminClient.GetAsync(url + AiSettings.Text)).StatusCode);
+        var missingDefault = await adminClient.GetAsync(url + AiSettings.Text);
+        Assert.Equal(HttpStatusCode.NotFound, missingDefault.StatusCode);
+        var missingDefaultResponse = await missingDefault.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, missingDefaultResponse.GetProperty("data").ValueKind);
         using var services = factory.Services.CreateScope();
         var context = services.ServiceProvider.GetRequiredService<AppDbContext>();
         var keys = MonetizationDefaults.Keys.ToArray();
