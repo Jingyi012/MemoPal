@@ -33,7 +33,7 @@ public sealed record CourseAccess(bool MultiLessonPremiumOnly = false, bool Word
     {
         var now = DateTime.UtcNow;
         return await db.UserSubscriptions.AnyAsync(x => x.UserId == userId && !x.IsDeleted &&
-            (x.Status == "active" || x.Status == "canceled") && (!x.ExpiresAt.HasValue || x.ExpiresAt > now), ct);
+            x.StartedAt <= now && (x.Status == "active" || x.Status == "canceled") && (!x.ExpiresAt.HasValue || x.ExpiresAt > now), ct);
     }
 
     public void Check(bool multiple, bool photos, bool cover)

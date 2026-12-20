@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "welcome": 50,
+  "onboarding": 10,
+  "firstCourse": 10,
+  "firstRecall": 5,
+  "firstReview": 5,
+  "achievement": 5,
+  "sevenDays": 5,
+  "thirtyDays": 20,
+  "rewardDays": 90,
+  "subscriptionDays": 60
+}

@@ -49,8 +49,25 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
         finally { if (useLocalGate) gate.Release(); }
     }
 
+    private async Task<(IReadOnlyList<AiRewardGoal> Goals, int Monthly, int Days)> SettleAsync(string userId, CancellationToken ct)
+    {
+        var values = await db.SystemSettings.AsNoTracking().Where(x => !x.IsDeleted &&
+            (x.Key == AiSettings.Rewards || x.Key == SystemSettingKeys.PremiumSubscription))
+            .ToDictionaryAsync(x => x.Key, x => x.Value, ct);
+        if (!values.TryGetValue(AiSettings.Rewards, out var raw) || CreditRewards.Parse(raw) is not { } rules)
+            return ([], 0, 0);
+        var monthly = CreditRewards.MonthlyCredits(values.GetValueOrDefault(SystemSettingKeys.PremiumSubscription, "{}")) ?? 0;
+        var goals = await LockedAsync(userId, async () =>
+        {
+            await ExpireAsync(userId, ct);
+            return await new CreditRewardSettlement(db, userId, DateTime.UtcNow).ApplyAsync(rules, monthly, ct);
+        }, ct);
+        return (goals, monthly, rules.SubscriptionDays);
+    }
+
     public async Task<AiCreditBalance> BalanceAsync(string userId, CancellationToken ct)
     {
+        var benefits = await SettleAsync(userId, ct);
         var now = DateTime.UtcNow;
         var grants = await db.AiCreditGrants.AsNoTracking().Where(x => x.UserId == userId && x.Remaining > 0 &&
             (!x.ExpiresAt.HasValue || x.ExpiresAt > now)).ToListAsync(ct);
@@ -66,13 +83,15 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             options.Value.PurchasePacks
                 .Where(x => x.IsActive)
                 .OrderBy(x => x.SortOrder)
-                .Select(x => new AiCreditPurchasePack(x.Key, x.Credits, x.Price, x.Label, x.Badge))
+                .Select(x => new AiCreditPurchasePack(x.Key, x.Credits, x.Price, x.Label, x.Badge, x.LabelZh, x.BadgeZh))
                 .ToList());
         return new AiCreditBalance(grants.Sum(x => x.Remaining), subscription,
-            grants.Where(x => x.Source != "subscription").Sum(x => x.Remaining),
+            grants.Where(x => x.Source == "purchase").Sum(x => x.Remaining),
             grants.Min(x => x.ExpiresAt), TextCost(), options.Value.ImageCost, ImagesEnabled(),
             options.Value.PurchasesEnabled, imageOptions.Value.IsConfigured, purchaseConfig,
-            CostFor("education-course-text"), await PremiumRequiredAsync(userId, "education-course-text", ct));
+            CostFor("education-course-text"), await PremiumRequiredAsync(userId, "education-course-text", ct),
+            grants.Where(x => x.Source is not ("subscription" or "purchase")).Sum(x => x.Remaining),
+            benefits.Monthly, benefits.Days, benefits.Goals, await CourseAccess.HasSubscriptionAsync(db, userId, ct));
     }
 
     public Task ReconcileAsync(string userId, CancellationToken ct) => LockedAsync(userId, async () =>
@@ -102,7 +121,7 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             .SingleOrDefaultAsync(ct);
     }
 
-    public Task<AiCreditReservation> ReserveAsync(string userId, string requestId, string kind, object input,
+    public async Task<AiCreditReservation> ReserveAsync(string userId, string requestId, string kind, object input,
         int count, CancellationToken ct, int? maxCredits = null)
     {
         if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 64)
@@ -111,7 +130,8 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             throw new ValidationAppException("Invalid AI generation request.");
         var inputJson = JsonSerializer.Serialize(input, Json);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(kind + inputJson)));
-        return LockedAsync(userId, async () =>
+        await SettleAsync(userId, ct);
+        return await LockedAsync(userId, async () =>
         {
             await ExpireAsync(userId, ct);
             var existing = await db.AiGenerations.SingleOrDefaultAsync(x => x.UserId == userId && x.RequestId == requestId, ct);
@@ -135,7 +155,7 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             if (await db.AiGenerations.CountAsync(x => x.UserId == userId && x.LeaseExpiresAt > now && (x.Status == "reserved" || x.Status == "processing"), ct) >= 3)
                 throw new AppException("Please wait for your current generations to finish.", 429);
             var grants = await db.AiCreditGrants.Where(x => x.UserId == userId && x.Remaining > 0 &&
-                (!x.ExpiresAt.HasValue || x.ExpiresAt > now)).OrderBy(x => x.ExpiresAt ?? DateTime.MaxValue).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).ToListAsync(ct);
+                (!x.ExpiresAt.HasValue || x.ExpiresAt > now)).OrderBy(x => x.ExpiresAt ?? DateTime.MaxValue).ThenBy(x => x.Source == "purchase").ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).ToListAsync(ct);
             if (grants.Sum(x => x.Remaining) < amount)
                 throw new AppException("Insufficient AI credits. Add credits or use a free template / edit manually.", 402);
             var remaining = amount;
@@ -210,7 +230,7 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             }
             db.AiCreditGrants.Add(new AiCreditGrant { Id = Guid.NewGuid().ToString("N"), UserId = userId,
                 Reference = reference, Source = source, Amount = amount, Remaining = amount, ExpiresAt = expiresAt });
-            Entry(userId, reference, source == "leaderboard" ? "leaderboard-reward" : "grant", amount);
+            Entry(userId, reference, source switch { "leaderboard" => "leaderboard-reward", "purchase" => "purchase", _ => "grant" }, amount);
             return true;
         }, ct);
     }

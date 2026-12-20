@@ -1,0 +1,21 @@
+{
+  "isEnabled": true,
+  "inviterRewardAiCredits": 30,
+  "inviteeRewardAiCredits": 20,
+  "inviterRewardPremiumDays": 0,
+  "inviteeRewardPremiumDays": 0,
+  "requireCompletedRecall": true,
+  "monthlyInviterLimit": 5,
+  "maxSuccessfulReferralsPerUser": 0,
+  "milestones": [
+    {
+      "key": "first_five",
+      "title": "Study circle",
+      "referralsRequired": 5,
+      "rewardAiCredits": 10,
+      "rewardPremiumDays": 0,
+      "isActive": false,
+      "sortOrder": 1
+    }
+  ]
+}

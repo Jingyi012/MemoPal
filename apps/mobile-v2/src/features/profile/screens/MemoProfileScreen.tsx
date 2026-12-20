@@ -13,7 +13,7 @@ import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { useRouter } from 'expo-router';
-import { Bell, Gift, ClipboardList, Settings, SlidersHorizontal, UsersRound, UserRound } from '@/core/icons/lucide';
+import { Sparkles, Bell, Gift, ClipboardList, Settings, SlidersHorizontal, UsersRound, UserRound } from '@/core/icons/lucide';
 import { StyleSheet, View } from 'react-native';
 import { MemoProfileAvatar, profilePhoto } from '../components/MemoProfileAvatar';
 import { useCurrentUser } from '../hooks/useCurrentUser';
@@ -22,6 +22,7 @@ import { useTranslation } from '@/core/i18n/useTranslation';
 export default function MemoProfileScreen() {
   const { styles, theme } = useStyles();
   const { t } = useTranslation('profile');
+  const { t: wallet } = useTranslation('numberPeg');
   const { t: home } = useTranslation('home');
   const [showGroup, setShowGroup] = useState(false);
   const router = useRouter();
@@ -54,6 +55,10 @@ export default function MemoProfileScreen() {
         <MemoShortcut icon={SlidersHorizontal} title={t('overviewLearningPreferences')} subtitle={t('overviewLearningPreferencesBody')} tone={theme.sunTint} onPress={() => router.push('/learning-preferences')} />
         <MemoShortcut icon={Bell} title={t('overviewNotifications')} subtitle={t('overviewNotificationsBody')} tone={theme.skyTint} onPress={() => router.push('/reminder-settings')} />
       </MemoShortcutGroup>
+      {user.accountMode !== 'RestrictedLearner' && <MemoShortcutGroup>
+        <MemoShortcut icon={Sparkles} title={wallet('aiCreditsTitle')} subtitle={wallet('walletEarn')}
+          tone={theme.violetTint} onPress={() => router.push('/ai-credits')} />
+      </MemoShortcutGroup>}
       <ProfileHeading en="Learn together" zh="一起学习" />
       <MemoShortcutGroup>
         {user.accountMode !== 'RestrictedLearner' && <MemoShortcut icon={Gift} title={t('settingsInvite')}

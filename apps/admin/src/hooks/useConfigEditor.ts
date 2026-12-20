@@ -77,7 +77,10 @@ function normalizeConfigShape(
 
   if (configKey === "ai.credits" || configKey === "premium.subscription") {
     if (parsedValue && typeof parsedValue === "object" && !Array.isArray(parsedValue)) {
-      return { ...defaultValue, ...(parsedValue as Record<string, unknown>) };
+      // An omitted course price inherits the text rate. Never introduce products when editing old settings.
+      const saved = parsedValue as Record<string, unknown>;
+      if (configKey === "ai.credits") return { ...saved };
+      return { ...defaultValue, ...saved };
     }
     return defaultValue;
   }

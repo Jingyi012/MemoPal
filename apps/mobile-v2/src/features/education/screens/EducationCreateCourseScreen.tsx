@@ -1,3 +1,5 @@
+import { useRefreshCourseCredits } from '../hooks/useRefreshCourseCredits';
+import { CourseCreditOptions } from '../components/CourseCreditOptions';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { DraftSkills } from '../components/LessonSkills';
@@ -56,6 +58,7 @@ function CourseDraftEditor() {
   const wordSheet = useRef<BottomSheetModal>(null);
   const scroll = useRef<ScrollView>(null);
   const { user } = useAuth();
+  useRefreshCourseCredits();
   const client = useQueryClient();
   const hydrated = useRef('');
   const editorContentRef = useRef(false);
@@ -393,7 +396,7 @@ function CourseDraftEditor() {
         : step === 1 && recoveryPending ? <LearningButton loading={generationRunning} label={educationCopy.draftEditorResume} onPress={() => generateMutation.mutate()} />
         : step === 1 && aiEnabled && needsClues && estimate.isLoading ? <LearningButton loading disabled label={educationCopy.draftEditorCheckingPriceButton} />
         : step === 1 && aiEnabled && needsClues && estimate.isError ? <LearningButton secondary label={educationCopy.draftEditorRetryPrice} onPress={() => void estimate.refetch()} />
-        : step === 1 && aiEnabled && needsClues && estimate.data?.available && estimate.data.maxCredits > estimate.data.availableCredits ? <LearningButton disabled label={educationCopy.draftEditorInsufficientCredits} />
+        : step === 1 && aiEnabled && needsClues && estimate.data?.available && estimate.data.maxCredits > estimate.data.availableCredits ? <CourseCreditOptions missing={estimate.data.maxCredits - estimate.data.availableCredits} zh={zh} free={() => { setAiEnabled(false); next(); }} />
         : step === 1 && aiEnabled && needsClues && estimate.data?.available ? <LearningButton loading={generateMutation.isPending} disabled={!draftUnitsReady(units)}
         label={generateMutation.isPending ? educationCopy.draftEditorGenerating : recoveryPending ? educationCopy.draftEditorResume : educationCopy.draftEditorPreparePreview(estimate.data.maxCredits)} onPress={() => generateMutation.mutate()} />
         : step === 1 && aiEnabled && needsClues && estimate.data && !estimate.data.available ? <LearningButton label={educationCopy.draftEditorContinueNoAI} onPress={next} />

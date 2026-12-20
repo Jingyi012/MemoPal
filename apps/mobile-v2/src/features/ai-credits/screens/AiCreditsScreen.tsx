@@ -1,158 +1,54 @@
-import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
-import { AppText as Text } from '@/components/ui/AppText';
-import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
-import { useScrollPaging } from '@/components/ui/useScrollPaging';
-import { LinearGradient } from 'expo-linear-gradient';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { History, Plus, Sparkles, WalletCards } from '@/core/icons';
-import { useRouter } from 'expo-router';
-import { useAuth } from '@/contexts/AuthProvider';
+import { useState } from 'react';
+import { RefreshControl } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { Coins, Crown, Gift, History } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import { CommonHeader } from '@/components/CommonHeader';
-import AnimatedPressable from '@/components/AnimatedPressable';
+import { MemoPage } from '@/components/ui/MemoPage';
+import { MemoShortcut, MemoShortcutGroup } from '@/components/ui/MemoShortcut';
+import { MemoActionSheet } from '@/components/ui/MemoActionSheet';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { createThemedStyles } from '@/theme/createThemedStyles';
-import { typography } from '@/theme/typography';
-import { useAiCredits, useAiGenerations } from '../hooks/useAiCredits';
-import { aiCreditsApi } from '../api/aiCredits.api';
-import { AiCreditToken } from '../components/AiCreditToken';
+import { useAiCredits } from '../hooks/useAiCredits';
+import { CreditGoals } from '../components/CreditGoals';
+import { CreditBalanceHero, CreditDetails } from '../components/CreditBalanceHero';
 
 export default function AiCreditsScreen() {
-  const { user } = useAuth();
   const { t, language } = useTranslation('numberPeg');
   const router = useRouter();
   const online = useOnline();
+  const { theme } = useStyles();
   const balance = useAiCredits();
-  const generations = useAiGenerations();
-  const { styles, theme } = useStyles();
-  const dateLocale = language === 'zh' ? 'zh-CN' : 'en-MY';
-  const formatDate = (date: string) => new Date(date).toLocaleDateString(dateLocale);
-  const history = useInfiniteQuery({
-    queryKey: ['ai-credits', user?.id, 'history', 'pages'],
-    queryFn: ({ pageParam }) => aiCreditsApi.history(pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (page, _pages, skip) => page.length === 50 ? skip + 50 : undefined,
-    enabled: Boolean(user),
-    staleTime: 0,
-  });
-  const historyEntries = [...new Map(history.data?.pages.flat().map(entry => [entry.id, entry])).values()];
-  const paging = useScrollPaging(online && history.hasNextPage && !history.isFetching && !history.isError
-    ? { cursor: history.data?.pages.length ?? 0, next: () => void history.fetchNextPage() } : undefined);
-  const refresh = () => { if (online) void Promise.allSettled([balance.refetch(), generations.refetch(), history.refetch()]); };
-  const entryLabels: Record<string, string> = {
-    grant: t('aiCreditsEntryGrant'),
-    'referral-reward': t('aiCreditsEntryReferral'),
-    'leaderboard-reward': t('aiCreditsEntryLeaderboard'),
-    reserve: t('aiCreditsEntryReserve'),
-    release: t('aiCreditsEntryRelease'),
-    charge: t('aiCreditsEntryCharge'),
-    expire: t('aiCreditsEntryExpire'),
-  };
-  const generationStates: Record<string, string> = {
-    reserved: t('aiCreditsStateReserved'),
-    processing: t('aiCreditsStateProcessing'),
-    completed: t('aiCreditsStateCompleted'),
-    failed: t('aiCreditsStateFailed'),
-  };
-  const generationLabels: Record<string, string> = {
-    'number-peg-story': t('aiCreditsGenerationPegStory'),
-    'number-peg-text': t('aiCreditsGenerationPegStory'),
-    'palace-text': t('aiCreditsGenerationPalaceText'),
-    'number-peg-image': t('aiCreditsGenerationIllustration'),
-  };
-  const visibleGenerations = generations.data?.filter((job) => job.status !== 'failed').slice(0, 5) ?? [];
-  const failedGenerationCount = generations.data?.filter((job) => job.status === 'failed').length ?? 0;
-  const visibleHistory = historyEntries.filter((entry) => ['grant', 'referral-reward', 'leaderboard-reward', 'charge', 'expire'].includes(entry.kind));
-  return <View style={styles.page}>
-    <CommonHeader variant="hero" title={t('aiCreditsTitle')} showAiCredits={false} />
-    <ScrollView {...paging} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl enabled={online} refreshing={balance.isRefetching || generations.isRefetching || history.isRefetching} onRefresh={refresh} />} contentContainerStyle={styles.content}>
-      <QueryNotice sources={[balance, history, generations]} error={t('aiCreditsLoadError')} />
-      {balance.data && <>
-      <LinearGradient colors={[theme.night, theme.nightDeep]} start={[0, 0]} end={[1, 1]} style={styles.hero}>
-        <View pointerEvents="none" style={styles.heroGlow} />
-        <View style={styles.heroTop}><Text style={styles.heroBadgeText}>{t('aiCreditsHeroBadge')}</Text><Sparkles size={appIconSizes.largePlus} color={theme.sun} /></View>
-        <View style={styles.energyRow}>
-          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.5} style={styles.heroNumber}>{balance.isPending ? '…' : balance.data?.available ?? '—'}</Text><Text style={styles.heroLabel}>{t('aiCreditsAvailable')}</Text></View>
-          <AiCreditToken size={76} />
-        </View>
-        <View style={styles.heroFoot}><Text style={styles.heroFootText}>{t('aiCreditsStory')} {balance.data?.textCost ?? '—'} · {t('aiCreditsImage')} {balance.data?.imageCost ?? '—'}</Text><Text style={styles.heroFootText}>{t('aiCreditsPerCreation')}</Text></View>
-      </LinearGradient>
-      {balance.data && <View style={styles.breakdown}><View style={styles.breakdownCell}><Text style={styles.breakdownValue}>{balance.data.subscription}</Text><Text style={styles.breakdownLabel}>{t('aiCreditsSubscription')}</Text></View><View style={styles.divider} /><View style={styles.breakdownCell}><Text style={styles.breakdownValue}>{balance.data.purchased}</Text><Text style={styles.breakdownLabel}>{t('aiCreditsPurchasedRewards')}</Text></View></View>}
-      <AnimatedPressable
-        accessibilityLabel={t('aiCreditsBuyAccessibility')}
-        onPress={() => router.push('/buy-ai-credits')}
-        style={styles.buyButton}>
-        <View style={styles.buyIcon}><Plus size={appIconSizes.large} color={theme.onAccent} strokeWidth={3} /></View>
-        <View style={styles.buyCopy}>
-          <Text style={styles.buyTitle}>{t('aiCreditsBuyTitle')}</Text>
-          <Text style={styles.buySubtitle}>{balance.data?.purchasesEnabled
-            ? t('aiCreditsTopUpOptions')
-            : t('aiCreditsExploreOptions')}</Text>
-        </View>
-        <Text style={styles.buyArrow}>›</Text>
-      </AnimatedPressable>
-      {balance.data?.nextExpiry && <View style={styles.notice}><WalletCards size={appIconSizes.medium} color={theme.ink} /><Text style={styles.noticeText}>{t('aiCreditsExpiryNotice', { date: formatDate(balance.data.nextExpiry) })}</Text></View>}
-      <View style={styles.infoCard}><Text style={styles.sectionTitle}>{t('aiCreditsHowTitle')}</Text><Text style={styles.body}>{t('aiCreditsHowBody')}{balance.data && !balance.data.purchasesEnabled ? ` ${t('aiCreditsUnavailableNote')}` : ''}</Text></View>
-      </>}
-      {generations.data && <View style={styles.sectionHeader}><History size={appIconSizes.mediumPlus} color={theme.violetDeep} /><Text style={styles.sectionTitle}>{t('aiCreditsRecentGenerations')}</Text></View>}
-      {generations.isSuccess && visibleGenerations.length === 0 && <Text style={styles.empty}>{failedGenerationCount > 0
-        ? t('aiCreditsRecentFailed', { count: failedGenerationCount })
-        : t('aiCreditsNoGenerations')}</Text>}
-      {visibleGenerations.map((job) => <View key={job.id} style={styles.job}><View style={styles.jobTop}><View style={styles.jobStatusPill}><Text style={styles.jobStatus}>{generationStates[job.status] ?? job.status}</Text></View><Text style={styles.jobCost}>{job.charged} {t('aiCreditsCost')}</Text></View><View style={styles.jobMeta}><Text style={styles.jobKind}>{generationLabels[job.kind] ?? t('aiCreditsUnknownGeneration')}</Text><Text style={styles.jobDate}>{formatDate(job.createdAt)}</Text></View></View>)}
-      {(history.data || historyEntries.length > 0) && <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{t('aiCreditsHistory')}</Text></View>}
-      {visibleHistory.map((entry) => <View key={entry.id} style={styles.historyRow}><Text style={styles.historyKind}>{entryLabels[entry.kind] ?? entry.kind}</Text><Text numberOfLines={1} style={[styles.historyAmount, entry.amount < 0 && styles.negative]}>{entry.amount > 0 ? '+' : ''}{entry.amount}</Text><Text style={styles.historyDate}>{formatDate(entry.createdAt)}</Text></View>)}
-      {history.isSuccess && visibleHistory.length === 0 && <Text style={styles.empty}>{t('aiCreditsNoHistory')}</Text>}
-      {history.isFetchingNextPage && <Text style={styles.loadMoreText}>{t('aiCreditsLoading')}</Text>}
-    </ScrollView>
-  </View>;
+  const data = balance.data;
+  const [sheet, setSheet] = useState<'details' | 'earn' | null>(null);
+  const close = () => setSheet(null);
+  const monthly = data?.monthlyCredits?.toLocaleString(language === 'zh' ? 'zh-CN' : 'en-MY');
+
+  return <MemoPage title={t('aiCreditsTitle')} onBack={() => router.back()}
+    refreshControl={<RefreshControl enabled={online} refreshing={balance.isRefetching}
+      onRefresh={() => void balance.refetch()} />}>
+    <QueryNotice sources={[balance]} />
+    {data && <>
+      <CreditBalanceHero balance={data} onDetails={() => setSheet('details')} />
+      <MemoShortcutGroup>
+        <MemoShortcut icon={Gift} title={t('walletEarn')} tone={theme.mintTint}
+          onPress={() => setSheet('earn')} />
+        <MemoShortcut icon={Coins} title={t('walletPacks')} tone={theme.sunTint}
+          subtitle={data.purchasesEnabled ? undefined : t('aiCreditsUnavailableNote')}
+          onPress={() => router.push('/buy-ai-credits')} />
+        <MemoShortcut icon={Crown} title={data.premiumActive ? 'Premium' : t('walletExplore')}
+          subtitle={data.monthlyCredits ? monthly + ' ' + t('walletMonthly') : undefined}
+          tone={theme.peachTint} onPress={() => router.push('/premium')} />
+      </MemoShortcutGroup>
+      {sheet && <MemoActionSheet title={t(sheet === 'details' ? 'walletDetails' : 'walletEarn')} onClose={close}>
+        {sheet === 'details' ? <CreditDetails balance={data} /> :
+          <CreditGoals goals={data.goals ?? []} onClose={close} />}
+      </MemoActionSheet>}
+    </>}
+    <MemoShortcutGroup>
+      <MemoShortcut icon={History} title={t('walletActivity')} tone={theme.skyTint}
+        onPress={() => router.push('/ai-credit-activity' as Href)} />
+    </MemoShortcutGroup>
+  </MemoPage>;
 }
 
-const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.canvas },
-  content: { padding: appSpacing.lg, gap: appSpacing.comfortable, paddingBottom: appSpacing.pageBottom },
-  hero: { borderRadius: appRadii.r28, padding: appSpacing.xl, overflow: 'hidden' },
-  heroGlow: { position: 'absolute', width: 190, height: 190, borderRadius: appRadii.pill, top: -86, right: -48, backgroundColor: 'rgba(255,201,60,0.12)' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroBadgeText: { color: 'rgba(255,255,255,0.82)', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, letterSpacing: 0.6 },
-  energyRow: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.lg, marginTop: appSpacing.lgPlus },
-  heroNumber: { color: '#FFF', fontFamily: typography.displayExtraBold, fontSize: appTextStyles.word.fontSize, lineHeight: appTextStyles.word.lineHeight, marginTop: appSpacing.microTight },
-  heroLabel: { color: 'rgba(255,255,255,0.72)', fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize },
-  heroFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)', marginTop: appSpacing.lgPlus, paddingTop: appSpacing.md },
-  heroFootText: { color: 'rgba(255,255,255,0.76)', fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  breakdown: { flexDirection: 'row', alignItems: 'center', padding: appSpacing.lg, borderRadius: appRadii.card, backgroundColor: theme.paper, borderWidth: 1.5, borderColor: theme.line },
-  breakdownCell: { flex: 1, alignItems: 'center' },
-  breakdownValue: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize },
-  breakdownLabel: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.micro },
-  divider: { width: 1, height: 32, backgroundColor: theme.line },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm, padding: appSpacing.md, borderRadius: appRadii.control, backgroundColor: theme.sunTint },
-  noticeText: { flex: 1, color: theme.ink, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
-  infoCard: { padding: appSpacing.lg, borderRadius: appRadii.card, backgroundColor: theme.paper, borderWidth: 1.5, borderColor: theme.line },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm, marginTop: appSpacing.xs, paddingHorizontal: appSpacing.micro },
-  sectionTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
-  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, marginTop: appSpacing.smTight },
-  error: { padding: appSpacing.comfortable, borderRadius: appRadii.control, backgroundColor: theme.berryTint, borderWidth: 1, borderColor: theme.berryLine },
-  errorText: { color: theme.berryDeep, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  retry: { minHeight: 44, marginTop: appSpacing.sm, justifyContent: 'center' },
-  retryText: { color: theme.berryDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
-  empty: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  job: { padding: appSpacing.lg, borderRadius: appRadii.card, backgroundColor: theme.paper, borderWidth: 1.5, borderColor: theme.line, gap: appSpacing.sm },
-  jobTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: appSpacing.microPlus },
-  jobStatus: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
-  jobStatusPill: { borderRadius: appRadii.pill, paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.xs, backgroundColor: theme.mintTint },
-  jobCost: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
-  jobMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: appSpacing.compact },
-  jobKind: { flex: 1, color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  jobDate: { color: theme.inkMuted, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  historyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: appSpacing.compact, borderBottomWidth: 1, borderBottomColor: theme.line },
-  historyKind: { flex: 1, color: theme.ink, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  historyAmount: { flexShrink: 0, textAlign: 'right', color: theme.successText, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
-  negative: { color: theme.berryDeep, },
-  historyDate: { width: 80, textAlign: 'right', color: theme.inkMuted, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
-  loadMoreText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
-  buyButton: { minHeight: 76, borderRadius: appRadii.card, padding: appSpacing.comfortable, flexDirection: 'row', alignItems: 'center', gap: appSpacing.md, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line },
-  buyIcon: { width: 42, height: 42, borderRadius: appRadii.control, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.violetDeep },
-  buyCopy: { flex: 1, minWidth: 0 },
-  buyTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
-  buySubtitle: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, marginTop: appSpacing.micro },
-  buyArrow: { color: theme.violetDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.pageTitle.fontSize, lineHeight: appTextStyles.pageTitle.lineHeight },
-}));
+const useStyles = createThemedStyles(() => ({}));

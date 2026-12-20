@@ -1,10 +1,18 @@
+import premiumDefaults from '../../../../../shared/monetization/premium.json';
 export interface PremiumPlanConfig {
   key: string;
   name: string;
+  nameZh?: string;
   price: string;
+  trialDays?: number;
+  androidBasePlanId?: string;
+  androidOfferId?: string;
   label: string;
+  labelZh?: string;
   savings?: string | null;
+  savingsZh?: string;
   subtext?: string;
+  subtextZh?: string;
   isBestValue: boolean;
   isActive: boolean;
   sortOrder: number;
@@ -13,39 +21,50 @@ export interface PremiumPlanConfig {
 export interface PremiumFeatureConfig {
   key: string;
   title: string;
+  titleZh?: string;
   description: string;
+  descriptionZh?: string;
   isActive: boolean;
   sortOrder: number;
 }
 
 export interface PremiumTermsSectionConfig {
   title: string;
+  titleZh?: string;
   body: string;
+  bodyZh?: string;
 }
 
 export interface PremiumSubscriptionConfig {
   monthlyAiCredits: number;
   hero: {
     title: string;
+    titleZh?: string;
     subtitle: string;
+    subtitleZh?: string;
   };
   sections: {
     includedTitle: string;
+    includedTitleZh?: string;
   };
   plans: PremiumPlanConfig[];
   features: PremiumFeatureConfig[];
   subscribeButton: {
     enabled: boolean;
     label: string;
+    labelZh?: string;
     disabledLabel: string;
     pendingMessage: string;
   };
   footer: {
     finePrint: string;
+    finePrintZh?: string;
   };
   terms: {
     buttonLabel: string;
+    buttonLabelZh?: string;
     title: string;
+    titleZh?: string;
     closeButtonLabel: string;
     sections: PremiumTermsSectionConfig[];
   };
@@ -67,7 +86,9 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
       type: 'object',
       title: 'Hero Section',
       properties: {
+        titleZh: { type: 'string' },
         title: { type: 'string', title: 'Title', minLength: 1 },
+        subtitleZh: { type: 'string' },
         subtitle: { type: 'string', title: 'Subtitle', minLength: 1 },
       },
       required: ['title', 'subtitle'],
@@ -77,6 +98,7 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
       type: 'object',
       title: 'Section Labels',
       properties: {
+        includedTitleZh: { type: 'string' },
         includedTitle: { type: 'string', title: 'Included Section Title', minLength: 1 },
       },
       required: ['includedTitle'],
@@ -89,11 +111,18 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
         type: 'object',
         title: 'Plan',
         properties: {
-          key: { type: 'string', title: 'Key', minLength: 1 },
+          key: { type: 'string', title: 'Store product ID', minLength: 1 },
+          nameZh: { type: 'string' },
           name: { type: 'string', title: 'Name', minLength: 1 },
+          trialDays: { type: 'integer', minimum: 0, maximum: 365, default: 0 },
+          androidBasePlanId: { type: 'string' },
+          androidOfferId: { type: 'string' },
           price: { type: 'string', title: 'Price', minLength: 1 },
+          labelZh: { type: 'string' },
           label: { type: 'string', title: 'Price Label', minLength: 1 },
+          savingsZh: { type: 'string' },
           savings: { type: 'string', title: 'Savings Badge', default: '' },
+          subtextZh: { type: 'string' },
           subtext: { type: 'string', title: 'Subtext', default: '' },
           isBestValue: { type: 'boolean', title: 'Is Best Value' },
           isActive: { type: 'boolean', title: 'Active' },
@@ -112,7 +141,9 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
         title: 'Feature',
         properties: {
           key: { type: 'string', title: 'Key', minLength: 1 },
+          titleZh: { type: 'string' },
           title: { type: 'string', title: 'Title', minLength: 1 },
+          descriptionZh: { type: 'string' },
           description: { type: 'string', title: 'Description', minLength: 1 },
           isActive: { type: 'boolean', title: 'Active' },
           sortOrder: { type: 'number', title: 'Sort Order', minimum: 1 },
@@ -131,10 +162,11 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
           title: 'Enable Subscription Button',
           default: false,
         },
+        labelZh: { type: 'string' },
         label: {
           type: 'string',
           title: 'Enabled Label',
-          default: 'Start 7-Day Free Trial',
+          default: 'Subscribe',
         },
         disabledLabel: {
           type: 'string',
@@ -154,6 +186,7 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
       type: 'object',
       title: 'Footer',
       properties: {
+        finePrintZh: { type: 'string' },
         finePrint: {
           type: 'string',
           title: 'Fine Print Text',
@@ -167,7 +200,9 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
       type: 'object',
       title: 'Terms & Conditions',
       properties: {
+        buttonLabelZh: { type: 'string' },
         buttonLabel: { type: 'string', title: 'Terms Button Label', minLength: 1 },
+        titleZh: { type: 'string' },
         title: { type: 'string', title: 'Sheet Title', minLength: 1 },
         closeButtonLabel: { type: 'string', title: 'Close Button Label', minLength: 1 },
         sections: {
@@ -177,7 +212,9 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
             type: 'object',
             title: 'Term Section',
             properties: {
+              titleZh: { type: 'string' },
               title: { type: 'string', title: 'Title', minLength: 1 },
+              bodyZh: { type: 'string' },
               body: { type: 'string', title: 'Body', minLength: 1 },
             },
             required: ['title', 'body'],
@@ -194,121 +231,4 @@ export const PREMIUM_SUBSCRIPTION_CONFIG_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-export const PREMIUM_SUBSCRIPTION_CONFIG_DEFAULT: PremiumSubscriptionConfig = {
-  monthlyAiCredits: 100,
-  hero: {
-    title: 'Go Premium',
-    subtitle: 'Unlock your full memory potential',
-  },
-  sections: {
-    includedTitle: "What's Included",
-  },
-  plans: [
-    {
-      key: 'annual',
-      name: 'Annual Plan',
-      price: '$39.99',
-      label: '/year',
-      savings: 'Save 33%',
-      subtext: 'Just $3.33/month',
-      isBestValue: true,
-      isActive: true,
-      sortOrder: 1,
-    },
-    {
-      key: 'monthly',
-      name: 'Monthly Plan',
-      price: '$4.99',
-      label: '/month',
-      savings: '',
-      subtext: 'Cancel anytime',
-      isBestValue: false,
-      isActive: true,
-      sortOrder: 2,
-    },
-  ],
-  features: [
-    {
-      key: 'custom-palaces',
-      title: 'Custom Memory Palaces',
-      description: 'Create unlimited custom palaces with your own locations',
-      isActive: true,
-      sortOrder: 1,
-    },
-    {
-      key: 'edit-default-palaces',
-      title: 'Edit Default Palaces',
-      description: 'Customize pre-built palaces to match your preferences',
-      isActive: true,
-      sortOrder: 2,
-    },
-    {
-      key: 'upload-custom-images',
-      title: 'Upload Custom Images',
-      description: 'Use your own photos for more personal memory locations',
-      isActive: true,
-      sortOrder: 3,
-    },
-    {
-      key: 'advanced-analytics',
-      title: 'Advanced Analytics',
-      description: 'Detailed insights into your performance',
-      isActive: true,
-      sortOrder: 4,
-    },
-    {
-      key: 'cloud-sync',
-      title: 'Cloud Sync',
-      description: 'Seamlessly sync across all your devices',
-      isActive: true,
-      sortOrder: 5,
-    },
-    {
-      key: 'ad-free',
-      title: 'Ad-Free Experience',
-      description: 'Focus on learning without interruptions',
-      isActive: true,
-      sortOrder: 6,
-    },
-  ],
-  subscribeButton: {
-    enabled: false,
-    label: 'Start 7-Day Free Trial',
-    disabledLabel: 'Coming Soon',
-    pendingMessage: 'Subscription checkout is not available yet.',
-  },
-  footer: {
-    finePrint: 'Recurring billing. Cancel anytime in App Store.',
-  },
-  terms: {
-    buttonLabel: 'Terms & Conditions',
-    title: 'Terms & Conditions',
-    closeButtonLabel: 'Close',
-    sections: [
-      {
-        title: 'Subscription Terms',
-        body: 'By subscribing to MemoPal Premium, you agree to pay the subscription fee for the selected plan. Your subscription will automatically renew unless cancelled at least 24 hours before the end of the current period.',
-      },
-      {
-        title: 'Free Trial',
-        body: 'New subscribers are eligible for a 7-day free trial. You will not be charged during the trial period. If you do not cancel before the trial ends, your payment method will be charged the subscription fee.',
-      },
-      {
-        title: 'Cancellation',
-        body: 'You can cancel your subscription at any time from the Settings page. Cancellation takes effect at the end of your current billing period. No refunds will be provided for partial subscription periods.',
-      },
-      {
-        title: 'Premium Features',
-        body: 'Premium features include unlimited custom palaces, custom images, advanced analytics, cloud sync, and an ad-free experience. Features may be updated or modified at our discretion.',
-      },
-      {
-        title: 'Data & Privacy',
-        body: 'Your learning data will be stored securely and used only to provide the service. Cloud sync requires Google login and stores your data on secure servers. We will never share your data with third parties.',
-      },
-      {
-        title: 'Changes to Terms',
-        body: 'We reserve the right to modify these terms at any time. You will be notified of significant changes. Continued use of the service after changes constitutes acceptance of the new terms.',
-      },
-    ],
-  },
-};
+export const PREMIUM_SUBSCRIPTION_CONFIG_DEFAULT: PremiumSubscriptionConfig = premiumDefaults;

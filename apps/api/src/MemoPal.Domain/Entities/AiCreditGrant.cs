@@ -10,4 +10,6 @@ public sealed class AiCreditGrant : AuditableBaseEntity
     public int Amount { get; set; }
     public int Remaining { get; set; }
     public DateTime? ExpiresAt { get; set; }
+    public string? SubscriptionId { get; set; }
+    public DateTime? AwardedForUtc { get; set; }
 }

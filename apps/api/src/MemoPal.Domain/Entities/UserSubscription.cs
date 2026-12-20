@@ -13,4 +13,5 @@ public sealed class UserSubscription : AuditableBaseEntity
     public DateTime? ExpiresAt { get; set; }
     public bool AutoRenew { get; set; }
     public DateTime? LastVerifiedAt { get; set; }
+    public string? ProtectedReceipt { get; set; }
 }

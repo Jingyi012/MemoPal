@@ -34,7 +34,8 @@ public sealed class BillingController : ApiControllerBase
         var result = await Sender.Send(new GetEntitlementQuery(GetUserIdOrThrow()), cancellationToken); return Ok(result);
     }
 
-    [Authorize]
+    // Manual simulation cannot grant an unverified membership to an ordinary learner.
+    [Authorize(Roles = UserRoles.Admin)]
     [HttpPost("subscribe")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Subscribe([FromBody] SubscribeRequest request, CancellationToken cancellationToken)

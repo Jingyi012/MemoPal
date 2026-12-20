@@ -438,9 +438,11 @@ public sealed class EducationCourseAiGenerationTests(EducationCourseAiGeneration
             if (Calls == FailAtCall) return new(HttpStatusCode.ServiceUnavailable);
             using var envelope = JsonDocument.Parse(body);
             var prompt = envelope.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
-            var includesCat = prompt.Contains("\"id\":\"cat\"", StringComparison.Ordinal);
-            var includesDog = prompt.Contains("\"id\":\"dog\"", StringComparison.Ordinal);
-            var includesBook = prompt.Contains("\"id\":\"book\"", StringComparison.Ordinal);
+            bool Includes(string id) => prompt.Contains($"\"id\":\"{id}\"", StringComparison.Ordinal)
+                || prompt.Contains($"\"entryId\":\"{id}\"", StringComparison.Ordinal);
+            var includesCat = Includes("cat");
+            var includesDog = Includes("dog");
+            var includesBook = Includes("book");
             var content = includesCat ? Content : """{"suggestions":[],"questions":[]}""";
             if (includesBook) content = """{"suggestions":[{"entryId":"book","meaning":"book","needsReview":false}],"questions":[]}""";
             if (includesCat && !includesDog)

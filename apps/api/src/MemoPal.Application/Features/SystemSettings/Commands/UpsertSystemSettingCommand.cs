@@ -34,6 +34,8 @@ public sealed class UpsertSystemSettingCommandHandler
         if (string.Equals(key, ProtectedSystemSettingKeys.LegacyJourneyPublication, StringComparison.OrdinalIgnoreCase))
             return ApiResponse<SystemSettingDto>.Fail("This archived setting cannot be edited through system settings.");
         var normalizedValue = request.Request.Value ?? string.Empty;
+        if (key == SystemSettingKeys.PremiumSubscription && PremiumOffers.Validate(normalizedValue) is { } offerError)
+            return ApiResponse<SystemSettingDto>.Fail(offerError);
         if (key == SystemSettingKeys.TrialRules)
         {
             var trial = TrialRules.Parse(normalizedValue);
@@ -50,7 +52,7 @@ public sealed class UpsertSystemSettingCommandHandler
         }
         if (key.StartsWith("ai.", StringComparison.OrdinalIgnoreCase))
         {
-            if (key is not (AiSettings.Text or AiSettings.Images or AiSettings.Credits))
+            if (key is not (AiSettings.Text or AiSettings.Images or AiSettings.Credits or AiSettings.Rewards))
                 return ApiResponse<SystemSettingDto>.Fail("Unknown AI settings key.");
             try { AiSettings.Validate(key, normalizedValue); }
             catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)

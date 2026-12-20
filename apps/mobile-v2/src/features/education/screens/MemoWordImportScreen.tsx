@@ -1,3 +1,5 @@
+import { useRefreshCourseCredits } from '../hooks/useRefreshCourseCredits';
+import { CourseCreditOptions } from '../components/CourseCreditOptions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LoadingView from '@/components/LoadingView';
 import { useOnline } from '@/components/ui/QueryNotice';
@@ -51,6 +53,7 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
   const router = useRouter();
   const { t, language: interfaceLanguage } = useTranslation('wordImport');
   const { ocrDraftId, auto, roomId = initialRoom, memoryFolderId } = useLocalSearchParams<{ auto?: string; ocrDraftId?: string; roomId?: string; memoryFolderId?: string }>();
+  useRefreshCourseCredits();
   const client = useQueryClient();
   const { touchAsync, saveError: roomSaveError } = useLearningActivity();
   const [step, setStep] = useState<'input' | 'edit' | 'saved'>('input');
@@ -94,6 +97,7 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
   const automatic = connected && autoRequested && !aiLocked;
   const cost = credits.data?.courseWordCost ?? credits.data?.textCost;
   const zh = interfaceLanguage === 'zh';
+  const estimatedCost = (cost ?? 0) * parsed.filter(item => !item.meaning?.trim()).length;
   const [prepareRequested, setPrepareRequested] = useState(false);
   const savingRef = useRef(false);
   useEffect(() => {
@@ -126,6 +130,7 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       entries: entries.slice(index * miniLessonSize, (index + 1) * miniLessonSize).map(entry => ({ id: `word-${entry.id}`, text: entry.text.trim(), meaning: entry.meaning?.trim() || null })) })) }) : null,
   [valid, title, language, interfaceLanguage, groupCount, entries]);
   const needsClues = entries.some(entry => !entry.meaning?.trim());
+  const acceptedCost = useRef<number | undefined>(undefined);
   const ai = useWordListGeneration(userId, step === 'edit' && needsClues && automatic ? aiInput : null);
   useEffect(() => {
     if (!prepareRequested || step !== 'edit' || !ai.recoveryReady) return;
@@ -136,8 +141,17 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       estimatePending: ai.estimate.isLoading || ai.estimate.isFetching, estimate: ai.estimate.data });
     if (decision === 'wait') return;
     setPrepareRequested(false);
-    if (decision === 'start') void ai.begin().catch(() => undefined);
-  }, [prepareRequested, step, ai, aiInput, needsClues, automatic, valid]);
+    if (decision === 'start') {
+      if (acceptedCost.current !== undefined && (ai.estimate.data?.maxCredits ?? 0) > acceptedCost.current) {
+        void credits.refetch();
+        return;
+      }
+      void ai.begin().catch(() => undefined);
+    }
+  }, [prepareRequested, step, ai, aiInput, needsClues, automatic, valid, credits]);
+  const freePreview = automatic && !!credits.data && estimatedCost > credits.data.available;
+  const quote = ai.estimate.data;
+  const shortage = quote ? Math.max(0, quote.maxCredits - quote.availableCredits) : 0;
   const generatedPayload = wordListGenerationPayload(ai.result, title, language, entries);
 
   const preparingCourse = prepareRequested && valid && needsClues && automatic;
@@ -148,8 +162,9 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       generated.input.units.flatMap(unit => unit.entries).find(entry => entry.id === item.entryId)?.text ?? '', item.meaning)).map(item => [item.entryId, item.meaning]));
     setTitle(generated.input.title); setLanguage(generated.input.languageCode);
     setEntries(generated.input.units.flatMap(unit => unit.entries.map(entry => ({ id: Number(entry.id.slice(5)), text: entry.text, meaning: entry.meaning || suggestions.get(entry.id) || null }))));
+    void client.invalidateQueries({ queryKey: ['ai-credits', userId] });
     setAppliedGeneration(generated.value.generationId); setStep('edit');
-  }, [ai.result, appliedGeneration]);
+  }, [ai.result, appliedGeneration, client, userId]);
   const save = useMutation({
     mutationFn: ({ input }: { input: StudyCourseDraftInput; roomId: string | null }) => createStudyCourseDraft(input),
     retry: false,
@@ -245,7 +260,7 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
   }) : eyebrow[step]} onBack={back}
     footer={step !== 'saved' && <View ref={footer} collapsable={false} style={{ paddingBottom: overlap }}>
       {step === 'input' ? (
-      <MemoButton label={t('previewWords')} disabled={!source.trim() || picking || ai.working} onPress={() => {
+      <MemoButton label={freePreview ? (zh ? '免费预览，不使用 AI' : 'Preview free without AI') : t('previewWords')} disabled={!source.trim() || picking || ai.working} onPress={() => {
         Keyboard.dismiss();
         if (parsed.length > 50) { setInputError(t('importLimit')); return; }
         setInputError('');
@@ -253,12 +268,14 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
           autoTitle.current = parsed.slice(0, 3).map(item => item.text).filter(Boolean).join(' · ').slice(0, 120);
           setTitle(autoTitle.current);
         }
+        acceptedCost.current = estimatedCost;
+        if (freePreview) setAutomatic(false);
         setEditingWord(null);
         setEntries(parsed.map((entry, id) => ({ ...entry, id, imagePath: entries.find(old => old.text === entry.text)?.imagePath })));
         if (ai.result && (parsed.length !== entries.length || language !== ai.result.input.languageCode || parsed.some((entry, index) => entry.text !== entries[index]?.text || entry.meaning !== entries[index]?.meaning))) {
           ai.defer();
           setPrepareRequested(automatic);
-        } else setPrepareRequested(automatic && !ai.result);
+        } else setPrepareRequested(!freePreview && automatic && !ai.result);
         setStep('edit');
       }} />
     ) : <MemoButton label={!connected ? (zh ? '联网后创建课程' : 'Connect to create course') : save.isPending ? t('saving') : t('createCourse')}
@@ -298,6 +315,14 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
             : `Sends words to AI · ${cost} credit${cost === 1 ? '' : 's'} per meaning`}</Text></View>
         <Switch disabled={aiLocked || !connected} value={automatic} onValueChange={setAutomatic} accessibilityLabel={zh ? 'AI 自动补词义' : 'Add meanings with AI'} trackColor={{ true: theme.violetDeep, false: theme.line }} />
       </View>
+      {aiLocked ? <Pressable accessibilityRole="link" onPress={() => router.push('/premium')}>
+        <Text style={text.label}>{zh ? '了解 Premium' : 'Explore Premium'} ›</Text>
+      </Pressable> : automatic && credits.data && estimatedCost > credits.data.available ?
+        <CourseCreditOptions missing={estimatedCost - credits.data.available} zh={zh} />
+      : automatic && credits.data && estimatedCost > 0 ? <Pressable accessibilityRole="link" onPress={() => router.push('/ai-credits')}>
+        <Text style={text.label}>{zh ? `预计最多 ${estimatedCost} 积分 · 可用 ${credits.data.available}` :
+          `Up to ${estimatedCost} credits · ${credits.data.available} available`} ›</Text>
+      </Pressable> : null}
       {inputError ? <MemoStatus message={inputError} /> : null}
       {resumeDraft}
 
@@ -322,11 +347,18 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
         onBusy={setUploadingCover} disabled={save.isPending} /> : null}
       {(aiInput || ai.result) && !ai.working && !preparingCourse ? <View style={[styles.heading, { flexWrap: 'wrap' }]}>
         {aiInput ? <DraftSkills groups={aiInput.units.map(unit => unit.entries.map(item => ({ ...item, imagePath: entries.find(entry => item.id === 'word-' + entry.id)?.imagePath })))} language={language} /> : null}
-        {ai.result ? <Text style={text.caption}>{zh ? `AI 整理 · ${ai.result.value.charged} 积分` : `AI preparation · ${ai.result.value.charged} credits`}
+        {ai.result?.value.charged ? <Text style={text.caption}>{zh ? `AI 整理 · ${ai.result.value.charged} 积分` : `AI preparation · ${ai.result.value.charged} credits`}
           {needsClues ? (zh ? ' · 部分词义待补充' : ' · Some meanings missing') : ''}</Text> : null}
       </View> : null}
-      {needsClues && !preparingCourse && !ai.working && automatic && !ai.result && !ai.recovery && valid && !ai.estimate.isFetching ?
-        <MemoStatus message={zh ? '词义未补全，可手动填写或直接创建。' : 'Some meanings are missing. Edit them or create now.'}
+      {automatic && needsClues && !ai.result && shortage > 0 && !ai.working && !preparingCourse ?
+        <CourseCreditOptions missing={shortage} zh={zh} /> : null}
+      {ai.result && !ai.result.value.charged && needsClues && automatic && !ai.working ?
+        <MemoStatus message={zh ? 'AI 暂未补全词义，未扣积分。可免费创建。' : 'AI returned no meanings. No credits used. You can still create for free.'}
+          retry={() => { acceptedCost.current = estimatedCost; ai.defer(); setPrepareRequested(true); }} /> : null}
+      {shortage === 0 && needsClues && !preparingCourse && !ai.working && automatic && !ai.result && !ai.recovery && valid && !ai.estimate.isFetching ?
+        <MemoStatus message={quote?.available && acceptedCost.current !== undefined && quote.maxCredits > acceptedCost.current
+            ? (zh ? `价格已更新，重试最多使用 ${quote.maxCredits} 积分。` : `Price changed. Retry for up to ${quote.maxCredits} credits.`)
+            : (zh ? '词义未补全，可手动填写或直接创建。' : 'Some meanings are missing. Edit them or create now.')}
           retry={ai.estimate.data?.available && ai.estimate.data.maxCredits <= ai.estimate.data.availableCredits ? () => void ai.begin().catch(() => undefined) : ai.estimate.isError ? () => void ai.estimate.refetch() : undefined} /> : null}
       {locked ? <MemoStatus message={interfaceLanguage === 'zh' ? '多课节课程需要高级会员。单节最多 ' + miniLessonSize + ' 个词。' : 'Multiple lessons require Premium. Keep up to ' + miniLessonSize + ' words for one lesson.'} />
         : !valid ? <MemoStatus message={t('validation')} /> : null}

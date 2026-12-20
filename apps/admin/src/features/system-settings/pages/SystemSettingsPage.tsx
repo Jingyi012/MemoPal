@@ -15,7 +15,6 @@ import type {
 import AuthLoginMethodsConfigTab from "../../configs/components/AuthLoginMethodsConfigTab";
 import HelpFaqConfigTab from "../../configs/components/HelpFaqConfigTab";
 import PrivacyPolicyConfigTab from "../../configs/components/PrivacyPolicyConfigTab";
-import PremiumSubscriptionConfigTab from "../../configs/components/PremiumSubscriptionConfigTab";
 import { useAdminSystemSettingsApi } from "../hooks/useAdminSystemSettingsApi";
 
 const SYSTEM_SETTINGS_SECTIONS = [
@@ -23,7 +22,6 @@ const SYSTEM_SETTINGS_SECTIONS = [
   "auth-login-methods",
   "help-faq",
   "privacy-policy",
-  "premium-subscription",
   "advanced",
 ] as const;
 
@@ -68,6 +66,7 @@ export default function SystemSettingsPage() {
     },
   });
 
+  if (requestedSection === 'premium-subscription') return <Navigate replace to={adminPaths.aiCredits + '?tab=premium'} />;
   if (requestedSection === 'feature-limits') return <Navigate replace to={adminPaths.configLimits} />;
   if (requestedSection === 'referral-program') return <Navigate replace to={adminPaths.referralConfig} />;
   if (requestedSection === 'number-peg-definitions') return <Navigate replace to={adminPaths.configPractice} />;
@@ -106,11 +105,6 @@ export default function SystemSettingsPage() {
             key: "privacy-policy",
             label: "Privacy Policy",
             children: <PrivacyPolicyConfigTab />,
-          },
-          {
-            key: "premium-subscription",
-            label: "Premium Subscription",
-            children: <PremiumSubscriptionConfigTab />,
           },
           {
             key: "advanced",

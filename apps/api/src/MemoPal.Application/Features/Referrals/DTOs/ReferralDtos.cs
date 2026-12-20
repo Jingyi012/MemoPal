@@ -29,6 +29,8 @@ public sealed class ReferralProgramConfigDto
     public int InviteeRewardXp { get; set; }
     public int InviteeRewardAiCredits { get; set; } = 40;
     public int InviteeRewardPremiumDays { get; set; } = 2;
+    public bool RequireCompletedRecall { get; set; }
+    public int MonthlyInviterLimit { get; set; }
     public int MaxSuccessfulReferralsPerUser { get; set; } = 100;
     public IReadOnlyList<ReferralMilestoneConfigDto> Milestones { get; set; } = [];
 }

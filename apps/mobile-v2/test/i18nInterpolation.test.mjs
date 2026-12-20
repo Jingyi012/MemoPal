@@ -263,6 +263,8 @@ test('guest listening, speaking, and spelling activity copy is translated in bot
 test('Premium plan and account copy is complete and interpolated in both languages', () => {
   const keys = [
     'billingCycleTitle', 'billingCycleBody', 'secureCheckout', 'monthlyCreditsAllowance',
+    'shop', 'once', 'recurring', 'packTitle', 'packBody', 'monthly', 'planBody', 'validDays', 'balance',
+    'planChoice', 'packChoice', 'storeOff', 'noPacks', 'planOnly', 'connecting', 'packAction', 'subAction',
     'monthlyCreditsAllowanceBody', 'selectionLabel', 'premiumPlanFallback', 'statusTrial',
     'statusPaymentDue', 'statusCancelled', 'statusActive', 'renewalAuto', 'renewalEndOfPeriod',
     'syncedFromAccount', 'memberActiveTitle', 'memberActiveBody', 'currentPlanLabel',
@@ -279,12 +281,15 @@ test('Premium plan and account copy is complete and interpolated in both languag
     }
   }
 
+  assert.equal(interpolateTranslation(translations.zh.subscription.validDays, { days: 60 }), '每批积分有效期 60 天。');
+  assert.equal(interpolateTranslation(translations.en.subscription.monthly, { count: '1,000' }), '1,000 credits a month');
   assert.equal(interpolateTranslation(translations.en.subscription.monthlyCreditsAllowance, { count: '8,000' }), '8,000 AI credits / month');
   assert.equal(interpolateTranslation(translations.zh.subscription.cancelRenewalBody, { date: '12/31/2026' }), '取消后你仍可使用 Premium 至 12/31/2026。之后不会再次扣款。');
 });
 
 test('AI Credits screen copy is complete and interpolated in both languages', () => {
   const keys = [
+    'walletBadgeReward', 'walletDetails', 'walletPacks', 'walletActivity', 'walletAdjustment', 'aiCreditsRefund',
     'aiCreditsTitle', 'aiCreditsHeroBadge', 'aiCreditsAvailable', 'aiCreditsStory', 'aiCreditsImage',
     'aiCreditsOpenWallet', 'aiCreditsExpiring', 'aiCreditsAvailableShort', 'aiCreditsWalletAccessibility',
     'aiCreditsPerCreation', 'aiCreditsSubscription', 'aiCreditsPurchasedRewards', 'aiCreditsBuyAccessibility',
@@ -306,9 +311,9 @@ test('AI Credits screen copy is complete and interpolated in both languages', ()
   }
 
   assert.equal(interpolateTranslation(translations.en.numberPeg.aiCreditsExpiryNotice, { date: 'Dec 31, 2026' }), 'Some credits expire on Dec 31, 2026 and will be used first.');
-  assert.equal(interpolateTranslation(translations.zh.numberPeg.aiCreditsRecentFailed, { count: 2 }), '最近有 2 次生成失败，未扣除 credits。');
+  assert.equal(interpolateTranslation(translations.zh.numberPeg.aiCreditsRecentFailed, { count: 2 }), '最近有 2 次生成失败，未扣除积分。');
   assert.equal(interpolateTranslation(translations.en.numberPeg.aiCreditsWalletAccessibility, { available: 42 }), 'Open AI credit wallet. 42 credits available');
-  assert.equal(interpolateTranslation(translations.zh.numberPeg.aiCreditsWalletAccessibility, { available: 42 }), '打开 AI 点数钱包，可用 42 点');
+  assert.equal(interpolateTranslation(translations.zh.numberPeg.aiCreditsWalletAccessibility, { available: 42 }), '打开 AI 积分钱包，可用 42 积分');
 });
 
 test('AI credit purchase copy is translated and interpolated in both languages', () => {
@@ -329,7 +334,7 @@ test('AI credit purchase copy is translated and interpolated in both languages',
   }
 
   assert.equal(interpolateTranslation(translations.en.numberPeg.aiPurchaseRange, { min: 100, max: 1000, step: 50 }), '100–1000, in steps of 50');
-  assert.equal(interpolateTranslation(translations.zh.numberPeg.aiPurchaseMonthlyCredits, { credits: '8,000' }), '每月 8,000 AI 点数');
+  assert.equal(interpolateTranslation(translations.zh.numberPeg.aiPurchaseMonthlyCredits, { credits: '8,000' }), '每月 8,000 AI 积分');
 });
 
 test('Companion learning presence copy is complete in English and Chinese', () => {

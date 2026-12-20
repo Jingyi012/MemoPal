@@ -1,0 +1,63 @@
+{
+  "textCost": 1,
+  "courseWordCost": 1,
+  "imageCost": 5,
+  "imagesEnabled": false,
+  "purchasesEnabled": false,
+  "coursePremiumOnly": false,
+  "associationPremiumOnly": false,
+  "imagePremiumOnly": false,
+  "currencyCode": "MYR",
+  "currencySymbol": "RM",
+  "customPurchaseEnabled": false,
+  "customMinCredits": 50,
+  "customMaxCredits": 5000,
+  "customStep": 10,
+  "pricePerCredit": 0.08,
+  "purchasePacks": [
+    {
+      "key": "memopal_credits_50",
+      "credits": 50,
+      "price": 3.9,
+      "label": "Mini",
+      "badge": "",
+      "isActive": true,
+      "sortOrder": 1,
+      "labelZh": "迷你包",
+      "badgeZh": ""
+    },
+    {
+      "key": "memopal_credits_150",
+      "credits": 150,
+      "price": 9.9,
+      "label": "Standard",
+      "badge": "",
+      "isActive": true,
+      "sortOrder": 2,
+      "labelZh": "标准包",
+      "badgeZh": ""
+    },
+    {
+      "key": "memopal_credits_400",
+      "credits": 400,
+      "price": 22.9,
+      "label": "Plus",
+      "badge": "",
+      "isActive": true,
+      "sortOrder": 3,
+      "labelZh": "加量包",
+      "badgeZh": ""
+    },
+    {
+      "key": "memopal_credits_1000",
+      "credits": 1000,
+      "price": 49.9,
+      "label": "Max",
+      "badge": "",
+      "isActive": true,
+      "sortOrder": 4,
+      "labelZh": "超值包",
+      "badgeZh": ""
+    }
+  ]
+}

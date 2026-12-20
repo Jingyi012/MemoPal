@@ -1,1 +1,1 @@
-export { default as PremiumScreen } from './screens/PremiumScreen';
+export { default as ShopScreen } from './screens/ShopScreen';

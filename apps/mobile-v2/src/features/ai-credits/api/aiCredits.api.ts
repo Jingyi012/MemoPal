@@ -2,14 +2,16 @@ import api from '@/core/api/apiClient';
 import type { GeneralResponse } from '@/core/types/general';
 
 export type AiCreditPurchasePack = {
-  key: string; credits: number; price: number; label: string; badge: string | null;
+  key: string; credits: number; price: number; label: string; badge: string | null; labelZh?: string | null; badgeZh?: string | null;
 };
 export type AiCreditPurchaseConfig = {
   currencyCode: string; currencySymbol: string; customPurchaseEnabled: boolean;
   customMinCredits: number; customMaxCredits: number; customStep: number; pricePerCredit: number;
   packs: AiCreditPurchasePack[];
 };
+export type CreditGoal = { key: string; amount: number; progress: number; target: number; earned: boolean };
 export type AiCreditBalance = {
+  rewards?: number; goals?: CreditGoal[]; monthlyCredits?: number; subscriptionDays?: number; premiumActive?: boolean;
   available: number; subscription: number; purchased: number; nextExpiry: string | null;
   courseWordCost?: number | null; courseAiLocked?: boolean;
   textCost: number; imageCost: number; imagesEnabled: boolean; purchasesEnabled: boolean; imagesConfigured: boolean;
@@ -30,6 +32,11 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const aiCreditsApi = {
+  store: () => get<{ accountToken: string; android: boolean; ios: boolean }>('/v1/ai-credits/store'),
+  async verify(input: { platform: string; productId: string; receipt: string; subscription: boolean }) {
+    const { data } = await api.post<GeneralResponse<boolean>>('/v1/ai-credits/store/verify', input);
+    if (!data.success || !data.data) throw new Error('Purchase verification failed.');
+  },
   balance: () => get<AiCreditBalance>('/v1/ai-credits'),
   history: (skip = 0) => get<AiCreditEntry[]>(`/v1/ai-credits/history?skip=${skip}`),
   generations: () => get<AiGeneration[]>('/v1/ai-credits/generations'),

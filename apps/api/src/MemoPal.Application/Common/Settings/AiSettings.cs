@@ -6,10 +6,16 @@ public static class AiSettings
 {
     public const string Text = "ai.text";
     public const string Images = "ai.images";
+    public const string Rewards = "ai.rewards";
     public const string Credits = "ai.credits";
 
     public static void Validate(string key, string json)
     {
+        if (key == Rewards)
+        {
+            if (CreditRewards.Parse(json) is null) throw new ArgumentException("Invalid credit rewards.");
+            return;
+        }
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new ArgumentException("AI settings must be a JSON object.");
@@ -76,7 +82,7 @@ public static class AiSettings
         foreach (var pack in value.EnumerateArray())
         {
             if (pack.ValueKind != JsonValueKind.Object) throw new ArgumentException("Invalid credit pack.");
-            var allowed = new HashSet<string>(["key", "credits", "price", "label", "badge", "isActive", "sortOrder"], StringComparer.Ordinal);
+            var allowed = new HashSet<string>(["key", "credits", "price", "label", "badge", "labelZh", "badgeZh", "isActive", "sortOrder"], StringComparer.Ordinal);
             if (pack.EnumerateObject().Any(x => !allowed.Contains(x.Name))) throw new ArgumentException("Unknown credit pack field.");
             var key = pack.TryGetProperty("key", out var keyElement) ? keyElement.GetString()?.Trim() : null;
             var label = pack.TryGetProperty("label", out var labelElement) ? labelElement.GetString()?.Trim() : null;
@@ -86,8 +92,10 @@ public static class AiSettings
                 throw new ArgumentException("Invalid credit pack amount.");
             if (!pack.TryGetProperty("price", out var price) || !price.TryGetDecimal(out var priceAmount) || priceAmount <= 0 || priceAmount > 1_000_000)
                 throw new ArgumentException("Invalid credit pack price.");
-            if (pack.TryGetProperty("badge", out var badge) && badge.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
-                throw new ArgumentException("Invalid credit pack badge.");
+            foreach (var name in new[] { "labelZh", "badge", "badgeZh" })
+                if (pack.TryGetProperty(name, out var copy) && copy.ValueKind != JsonValueKind.Null &&
+                    (copy.ValueKind != JsonValueKind.String || copy.GetString()!.Length > (name == "labelZh" ? 80 : 40)))
+                    throw new ArgumentException("Invalid credit pack translation or badge.");
             if (pack.TryGetProperty("isActive", out var active) && active.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
                 throw new ArgumentException("Invalid credit pack state.");
             if (pack.TryGetProperty("sortOrder", out var order) && (!order.TryGetInt32(out var orderValue) || orderValue is < 0 or > 1000))

@@ -35,6 +35,7 @@
       "favicon": "../../shared/assets/images/momo-ray-icon.png"
     },
     "plugins": [
+      "expo-iap",
       "expo-router",
       "./plugins/withAndroidMonorepoEntry",
       "./plugins/withChineseMlkitOcr",

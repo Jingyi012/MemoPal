@@ -68,12 +68,26 @@ public sealed class RedeemReferralCodeCommandHandler
             throw new ValidationAppException("Referral rewards are currently disabled.");
         }
 
+        if (config.RequireCompletedRecall && !await _db.PracticeAttempts.AsNoTracking().AnyAsync(
+            a => a.UserId == invitee.Id && !a.IsDeleted && a.Mode == PracticeModes.Recall &&
+                a.TotalCount > 0 && a.CorrectCount > 0, cancellationToken))
+            throw new ValidationAppException("Complete a room recall before redeeming your invitation.");
+
         var successfulReferrals = await _db.ReferralRecords
             .AsNoTracking()
             .CountAsync(x => x.ReferrerUserId == referrer.Id && !x.IsDeleted, cancellationToken);
 
         var canReceiveBaseReferrerReward = config.MaxSuccessfulReferralsPerUser <= 0
             || successfulReferrals < config.MaxSuccessfulReferralsPerUser;
+
+        if (canReceiveBaseReferrerReward && config.MonthlyInviterLimit > 0)
+        {
+            var month = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var count = await _db.ReferralRecords.AsNoTracking().CountAsync(x =>
+                x.ReferrerUserId == referrer.Id && !x.IsDeleted && x.RedeemedAt >= month &&
+                (x.InviterRewardAiCredits > 0 || x.InviterRewardPremiumDays > 0), cancellationToken);
+            canReceiveBaseReferrerReward = count < config.MonthlyInviterLimit;
+        }
 
         var inviterRewardAiCredits = canReceiveBaseReferrerReward ? config.InviterRewardAiCredits : 0;
         var inviterRewardPremiumDays = canReceiveBaseReferrerReward ? Math.Max(0, config.InviterRewardPremiumDays) : 0;

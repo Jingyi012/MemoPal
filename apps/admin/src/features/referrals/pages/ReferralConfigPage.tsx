@@ -200,6 +200,16 @@ export default function ReferralConfigPage() {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
+                  <Form.Item name="monthlyInviterLimit" label="Inviter rewards per UTC month (0 = unlimited)">
+                    <InputNumber min={0} max={10000} precision={0} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12} lg={8}>
+                  <Form.Item name="requireCompletedRecall" label="Require a successful room recall" valuePropName="checked">
+                    <Switch />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12} lg={8}>
                   <Form.Item
                     name='maxSuccessfulReferralsPerUser'
                     label='Max Rewarded Referrals Per User (0 = unlimited)'

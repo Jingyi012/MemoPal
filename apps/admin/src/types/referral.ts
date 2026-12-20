@@ -15,6 +15,8 @@ export interface ReferralProgramConfigDto {
   inviterRewardPremiumDays: number;
   inviteeRewardAiCredits: number;
   inviteeRewardPremiumDays: number;
+  monthlyInviterLimit?: number;
+  requireCompletedRecall?: boolean;
   maxSuccessfulReferralsPerUser: number;
   milestones: ReferralMilestoneConfigDto[];
 }

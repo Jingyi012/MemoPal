@@ -45,6 +45,13 @@ public static class DependencyInjection
             .Validate(x => x.TextCost is > 0 and <= 10000 && x.ImageCost is > 0 and <= 10000, "AI credit costs must be between 1 and 10000.")
             .ValidateOnStart();
         services.AddScoped<AiCreditService>();
+        services.AddDataProtection();
+        services.AddScoped<Billing.StoreBilling>();
+        services.AddScoped<IStoreBilling>(sp => sp.GetRequiredService<Billing.StoreBilling>());
+        services.Configure<Billing.StoreOptions>(configuration.GetSection("Store"));
+        services.AddHttpClient<IStoreVerifier, Billing.StoreVerifier>(client => client.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
         services.AddScoped<DatabaseAiSettings>();
         services.AddScoped<IOptions<AiCreditOptions>>(sp => sp.GetRequiredService<DatabaseAiSettings>().Read(AiSettings.Credits, sp.GetRequiredService<IOptionsFactory<AiCreditOptions>>()));
         services.AddScoped<IOptions<AiImageGenerationOptions>>(sp => sp.GetRequiredService<DatabaseAiSettings>().Read(AiSettings.Images, sp.GetRequiredService<IOptionsFactory<AiImageGenerationOptions>>()));
@@ -56,6 +63,7 @@ public static class DependencyInjection
             client.MaxResponseContentBufferSize = 10_000_000;
         }).RemoveAllLoggers();
         services.AddHostedService<AiImageWorker>();
+        services.AddHostedService<SubscriptionCreditWorker>();
         services.AddHostedService<LeaderboardRewardWorker>();
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();

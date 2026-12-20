@@ -1,8 +1,5 @@
-import { PremiumScreen } from '@/features/subscription';
-import React from 'react';
+import { ShopScreen } from '@/features/subscription';
 
-const Premium = () => {
-  return <PremiumScreen />;
-};
-
-export default Premium;
+export default function Premium() {
+  return <ShopScreen initialTab="premium" />;
+}

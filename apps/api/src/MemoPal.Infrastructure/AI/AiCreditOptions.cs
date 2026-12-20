@@ -29,6 +29,8 @@ public sealed class AiCreditPackOptions
     public decimal Price { get; set; }
     public string Label { get; set; } = string.Empty;
     public string? Badge { get; set; }
+    public string? LabelZh { get; set; }
+    public string? BadgeZh { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
 }

@@ -69,6 +69,8 @@ public static class ReferralProgramConfigSerializer
             InviteeRewardXp = 0,
             InviteeRewardAiCredits = Math.Clamp(config.InviteeRewardAiCredits, 0, 1_000_000),
             InviteeRewardPremiumDays = Math.Max(0, config.InviteeRewardPremiumDays),
+            RequireCompletedRecall = config.RequireCompletedRecall,
+            MonthlyInviterLimit = Math.Clamp(config.MonthlyInviterLimit, 0, 10000),
             MaxSuccessfulReferralsPerUser = Math.Max(0, config.MaxSuccessfulReferralsPerUser),
             Milestones = NormalizeMilestones(config.Milestones ?? [])
         };

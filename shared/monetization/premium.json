@@ -1,0 +1,90 @@
+{
+  "monthlyAiCredits": 300,
+  "hero": {
+    "title": "MemoPal Premium",
+    "subtitle": "Make more lessons from your own words.",
+    "titleZh": "MemoPal Premium",
+    "subtitleZh": "把自己的词表变成更多练习。"
+  },
+  "sections": {
+    "includedTitle": "Included with Premium",
+    "includedTitleZh": "会员权益"
+  },
+  "plans": [
+    {
+      "key": "memopal_annual",
+      "name": "Annual",
+      "price": "RM 119.90",
+      "label": "/year",
+      "savings": "Save 33%",
+      "subtext": "Billed yearly",
+      "isBestValue": true,
+      "isActive": true,
+      "sortOrder": 1,
+      "nameZh": "年付",
+      "labelZh": "／年",
+      "savingsZh": "省 33%",
+      "subtextZh": "每年扣款",
+      "trialDays": 0
+    },
+    {
+      "key": "memopal_monthly",
+      "name": "Monthly",
+      "price": "RM 14.90",
+      "label": "/month",
+      "savings": "",
+      "subtext": "Billed monthly",
+      "isBestValue": false,
+      "isActive": true,
+      "sortOrder": 2,
+      "nameZh": "月付",
+      "labelZh": "／月",
+      "savingsZh": "",
+      "subtextZh": "每月扣款",
+      "trialDays": 0
+    }
+  ],
+  "features": [
+    {
+      "key": "credits",
+      "title": "Monthly AI credits",
+      "description": "Enhance your word lists with AI.",
+      "isActive": true,
+      "sortOrder": 1,
+      "titleZh": "每月 AI 积分",
+      "descriptionZh": "使用 AI 为词表补充词义。"
+    }
+  ],
+  "subscribeButton": {
+    "enabled": false,
+    "label": "Subscribe",
+    "disabledLabel": "Store unavailable",
+    "pendingMessage": "Waiting for store confirmation",
+    "labelZh": "订阅"
+  },
+  "footer": {
+    "finePrint": "Your store shows the final price and renewal date before payment.",
+    "finePrintZh": "最终价格和续订日期以商店确认页面为准。"
+  },
+  "terms": {
+    "buttonLabel": "Subscription terms",
+    "title": "Subscription terms",
+    "closeButtonLabel": "Close",
+    "sections": [
+      {
+        "title": "Renewal",
+        "body": "Manage automatic renewal and cancellation in your store account. Access continues through your paid period.",
+        "titleZh": "续订与取消",
+        "bodyZh": "可在商店账号中管理续订或取消订阅。取消后可继续使用至已付费期结束。"
+      },
+      {
+        "title": "Credits",
+        "body": "Included credits are issued monthly and expire separately. Purchased credits do not expire.",
+        "titleZh": "积分有效期",
+        "bodyZh": "会员积分每月发放，分批到期。另行购买的积分永久有效。"
+      }
+    ],
+    "titleZh": "订阅条款",
+    "buttonLabelZh": "订阅条款"
+  }
+}

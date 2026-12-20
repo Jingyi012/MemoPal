@@ -48,8 +48,7 @@ export const adminMenuItems: AdminMenuItem[] = [
       { path: adminPaths.referralUsers, name: "Referrer Users" },
     ],
   },
-  { path: adminPaths.subscriptions, name: "Subscriptions", icon: "subscriptions" },
-  { path: adminPaths.aiCredits, name: "AI Credits", icon: "credits" },
+  { path: adminPaths.aiCredits, name: "Monetization", icon: "credits" },
   { path: adminPaths.systemSettings, name: "System Settings", icon: "generic" },
 ];
 

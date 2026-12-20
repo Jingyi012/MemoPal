@@ -1,3 +1,4 @@
+import { authApi } from '@/features/auth/api/auth';
 import LoadingView from '@/components/LoadingView';
 import { MemoButton, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -56,6 +57,13 @@ export default function MemoGuestStarterSaveScreen() {
         });
       verify();
       await importMemoryCourse(memory.id, language);
+      if (user && user.onboardingStatus !== 'completed' && !user.onboardingCompletedAt) {
+        verify();
+        await authApi.linkOnboardingMemory(memory.id);
+        verify();
+        await authApi.completeOnboarding(memory.id);
+      }
+      await client.invalidateQueries({ queryKey: ['ai-credits', accountId] });
       return { accountId, reward };
     },
     retry: false,

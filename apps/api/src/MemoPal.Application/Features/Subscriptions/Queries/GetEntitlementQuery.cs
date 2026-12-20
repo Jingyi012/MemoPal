@@ -12,13 +12,17 @@ public sealed class GetEntitlementQueryHandler : IRequestHandler<GetEntitlementQ
 {
     private readonly IAppDbContext _db;
 
-    public GetEntitlementQueryHandler(IAppDbContext db)
+    private readonly IStoreBilling _store;
+
+    public GetEntitlementQueryHandler(IAppDbContext db, IStoreBilling store)
     {
         _db = db;
+        _store = store;
     }
 
     public async Task<ApiResponse<SubscriptionEntitlementDto>> Handle(GetEntitlementQuery request, CancellationToken cancellationToken)
     {
+        await _store.RefreshEntitlementsAsync(request.UserId, cancellationToken);
         var now = DateTime.UtcNow;
         var subscriptions = await _db.UserSubscriptions
             .Where(x => x.UserId == request.UserId && !x.IsDeleted)
@@ -32,7 +36,7 @@ public sealed class GetEntitlementQueryHandler : IRequestHandler<GetEntitlementQ
         }
 
         var active = subscriptions
-            .Where(x => (x.Status == "active" || x.Status == "canceled") && (!x.ExpiresAt.HasValue || x.ExpiresAt > now))
+            .Where(x => x.StartedAt <= now && (x.Status == "active" || x.Status == "canceled") && (!x.ExpiresAt.HasValue || x.ExpiresAt > now))
             .OrderByDescending(x => x.ExpiresAt ?? DateTime.MaxValue)
             .ThenByDescending(x => x.StartedAt)
             .FirstOrDefault();

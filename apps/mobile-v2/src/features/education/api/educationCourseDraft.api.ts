@@ -19,7 +19,7 @@ export async function estimateStudyCourseGeneration(input: EducationCourseAiInpu
   return response.data.data;
 }
 export async function generateStudyCourseDraft(requestId: string, maxCredits: number, input: EducationCourseAiInput): Promise<StudyCourseGenerationResult> {
-  const response = await api.post<GeneralResponse<StudyCourseGenerationResult>>('/v1/education/course-drafts/generate', { requestId, maxCredits, input });
+  const response = await api.post<GeneralResponse<StudyCourseGenerationResult>>('/v1/education/course-drafts/generate', { requestId, maxCredits, input }, { timeout: 130_000 });
   if (!response.data.success || !response.data.data) throw new Error(response.data.message ?? 'Could not prepare the study content.');
   return response.data.data;
 }

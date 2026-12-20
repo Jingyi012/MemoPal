@@ -16,6 +16,16 @@ public sealed class AiCreditsController(ISender sender) : ApiControllerBase(send
     [RestrictedLearner(RestrictedLearnerAccess.Conditional)]
     public async Task<IActionResult> Balance(CancellationToken ct) => Ok(await Sender.Send(new GetAiCreditBalanceQuery(GetUserIdOrThrow()), ct));
 
+    [HttpGet("store")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> Store(CancellationToken ct) =>
+        Ok(await Sender.Send(new GetStoreAvailability(GetUserIdOrThrow()), ct));
+
+    [HttpPost("store/verify")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> Verify([FromBody] MemoPal.Application.Common.Interfaces.StorePurchase purchase, CancellationToken ct) =>
+        Ok(await Sender.Send(new RedeemStorePurchase(GetUserIdOrThrow(), purchase), ct));
+
     [HttpGet("history")]
     [RestrictedLearner(RestrictedLearnerAccess.Conditional)]
     public async Task<IActionResult> History([FromQuery] int skip, CancellationToken ct) =>
