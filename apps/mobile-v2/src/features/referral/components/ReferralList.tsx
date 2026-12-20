@@ -1,37 +1,36 @@
 import { AppText as Text } from '@/components/ui/AppText';
 import { appTextStyles, fontFamilies } from '@/theme/designSystem';
-import { BaseCard } from '@/components/BaseCard';
+import { MemoShortcutGroup } from '@/components/ui/MemoShortcut';
+import { useTranslation } from '@/core/i18n/useTranslation';
 import { ReferralUser } from '@/features/referral/types/referral';
 import { View } from 'react-native';
 
 export function ReferralList({ referrals, zh }: { referrals: ReferralUser[]; zh: boolean }) {
+  const { t } = useTranslation('referral');
   if (!referrals || referrals.length === 0) return null;
 
   return (
-    <BaseCard className="mb-8 rounded-3xl p-2">
+    <MemoShortcutGroup>
       <View className="flex-row p-3">
-        <Text style={appTextStyles.screenTitle}>👥</Text>
-        <Text className="ml-1 text-ink" style={[appTextStyles.sectionTitle, { fontFamily: fontFamilies.bodySemibold }]}>{zh ? '邀请的朋友' : 'Friends invited'}</Text>
+        <Text className="ml-1 text-ink" style={[appTextStyles.sectionTitle, { fontFamily: fontFamilies.bodySemibold }]}>{t('friendsList')}</Text>
       </View>
-      {referrals.map((user, i) => {
+      {referrals.map((user) => {
         const isPremium = user.isPremium;
-        const isLast = i === referrals.length - 1;
+
 
         return (
           <View
             key={user.referralId}
-            className={`flex-row items-center justify-between p-3 ${
-              !isLast ? 'border-b border-line' : ''
-            }`}>
-            <View className="flex-row items-center">
+            className="flex-row items-center justify-between p-3 gap-2">
+            <View className="flex-1 flex-row items-center">
               <View className="h-10 w-10 items-center justify-center rounded-full bg-tint-sky">
                 <Text className="text-primary" style={{ fontFamily: fontFamilies.bodyBold }}>
                   {user.displayName.charAt(0).toUpperCase()}
                 </Text>
               </View>
-              <View className="ml-3">
+              <View className="flex-1 ml-3">
                 <Text className="text-ink" style={{ fontFamily: fontFamilies.bodySemibold }}>{user.displayName}</Text>
-                <Text className="text-ink-soft" style={appTextStyles.figmaCaption}>{new Date(user.redeemedAt).toLocaleDateString()}</Text>
+                <Text className="text-ink-soft" style={appTextStyles.figmaCaption}>{new Date(user.redeemedAt).toLocaleDateString(zh ? 'zh-CN' : 'en-MY')}</Text>
               </View>
             </View>
 
@@ -42,13 +41,13 @@ export function ReferralList({ referrals, zh }: { referrals: ReferralUser[]; zh:
                   isPremium ? 'text-ink' : 'text-ink-soft'
                 }`}
                 style={[appTextStyles.label, { fontFamily: fontFamilies.bodyBold }]}>
-                {isPremium ? 'Premium' : zh ? '已加入' : 'Active'}
+                {isPremium ? 'Premium' : t('active')}
               </Text>
             </View>
           </View>
         );
       })}
 
-    </BaseCard>
+    </MemoShortcutGroup>
   );
 };
