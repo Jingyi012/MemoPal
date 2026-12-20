@@ -1,7 +1,7 @@
 import { adminPaths } from "./adminPaths";
 
 export type AdminMenuIcon =
-  "dashboard" | "users" | "content" | "learning" | "config" | "referral" | "moderation" | "generic";
+  "dashboard" | "users" | "learning" | "referral" | "moderation" | "reports" | "classes" | "subscriptions" | "credits" | "generic";
 
 export interface AdminMenuItem {
   path: string;
@@ -10,51 +10,34 @@ export interface AdminMenuItem {
   routes?: AdminMenuItem[];
 }
 
-export const learningStudioMenuItem: AdminMenuItem = {
+const classroomRoutes = [
+  { path: adminPaths.educationClassrooms, name: "Classrooms" },
+  { path: `${adminPaths.education}/guardians`, name: "Guardian relationships" },
+  { path: adminPaths.educationFamilyAssignments, name: "Family practice" },
+];
+
+const teachingMenu: AdminMenuItem = {
   path: adminPaths.education,
-  name: "Learning Studio",
+  name: "Teaching",
   icon: "learning",
   routes: [
     { path: adminPaths.educationHome, name: "Overview" },
-    { path: adminPaths.educationClassrooms, name: "Classrooms" },
     { path: adminPaths.educationCourses, name: "Courses" },
-    { path: `${adminPaths.education}/guardians`, name: "Guardian relationships" },
-    { path: adminPaths.educationFamilyAssignments, name: "Family practice" },
+    ...classroomRoutes,
   ],
 };
 
 export const adminMenuItems: AdminMenuItem[] = [
   { path: adminPaths.dashboard, name: "Overview", icon: "dashboard" },
+  { path: adminPaths.education, name: "Learning setup", icon: "learning" },
   { path: adminPaths.users, name: "Users", icon: "users" },
   { path: adminPaths.communityMemorySets, name: "Community Memory Sets", icon: "moderation" },
-  { path: adminPaths.educationCourseReports, name: "Public Learning Reports", icon: "moderation" },
-  learningStudioMenuItem,
+  { path: adminPaths.educationCourseReports, name: "Public Learning Reports", icon: "reports" },
   {
-    path: adminPaths.contentRoot,
-    name: "Content Studio",
-    icon: "content",
-    routes: [
-      { path: adminPaths.memoryCollections, name: "Content library" },
-      { path: adminPaths.palaceScenes, name: "Palace scenes" },
-      {
-        path: adminPaths.predefinedMemoryLessonCategories,
-        name: "Categories",
-      },
-    ],
-  },
-  {
-    path: adminPaths.configsRoot,
-    name: "Gamification Config",
-    icon: "config",
-    routes: [
-      { path: adminPaths.configLimits, name: "Feature Limits" },
-      { path: adminPaths.configXp, name: "XP Configs" },
-      { path: adminPaths.configLevels, name: "Level Configs" },
-      { path: adminPaths.configMilestones, name: "Achievements" },
-      { path: adminPaths.configAvatars, name: "Avatar Gallery" },
-      { path: adminPaths.configAppearance, name: "Appearance Studio" },
-      { path: adminPaths.configLeaderboards, name: "Leaderboards" },
-    ],
+    path: "/education/people",
+    name: "Classes & families",
+    icon: "classes",
+    routes: classroomRoutes,
   },
   {
     path: adminPaths.referralsRoot,
@@ -65,7 +48,17 @@ export const adminMenuItems: AdminMenuItem[] = [
       { path: adminPaths.referralUsers, name: "Referrer Users" },
     ],
   },
-  { path: adminPaths.subscriptions, name: "Subscriptions", icon: "generic" },
-  { path: adminPaths.aiCredits, name: "AI Credits", icon: "generic" },
+  { path: adminPaths.subscriptions, name: "Subscriptions", icon: "subscriptions" },
+  { path: adminPaths.aiCredits, name: "AI Credits", icon: "credits" },
   { path: adminPaths.systemSettings, name: "System Settings", icon: "generic" },
 ];
+
+export function portalMenu(isAdmin: boolean, guardian: boolean, zh: boolean): AdminMenuItem[] {
+  return (isAdmin ? adminMenuItems : [teachingMenu]).map(item => ({
+    ...item,
+    name: zh && item.path === adminPaths.education
+      ? (isAdmin ? "学习设置" : "教学")
+      : item.name,
+    routes: item.routes?.filter(route => guardian || route.path !== adminPaths.educationFamilyAssignments),
+  }));
+}

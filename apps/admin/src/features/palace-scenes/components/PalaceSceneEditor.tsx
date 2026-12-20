@@ -40,8 +40,8 @@ export function PalaceSceneEditor({ scene, onClose }: { scene?: PalaceSceneDto; 
     selectPoint(index + offset);
   };
   return <div>
-    <Button type='link' style={{ padding: 0, marginBottom: 16 }} disabled={busy} onClick={close}>← Back to Palace scenes</Button>
-    <header className='studio-header'><div><div className='studio-eyebrow'>CONTENT STUDIO / SCENE EDITOR</div><Typography.Title level={2}>{scene ? scene.name : 'New Palace scene'}</Typography.Title><Typography.Paragraph type='secondary'>Build a memorable route, one point at a time.</Typography.Paragraph></div>
+    <Button type='link' style={{ padding: 0, marginBottom: 16 }} disabled={busy} onClick={close}>← Back to Memory rooms</Button>
+    <header className='studio-header'><div><div className='studio-eyebrow'>MEMORY ROOMS / SCENE EDITOR</div><Typography.Title level={2}>{scene ? scene.name : 'New Palace scene'}</Typography.Title><Typography.Paragraph type='secondary'>Build a memorable route, one point at a time.</Typography.Paragraph></div>
       <Space><Button disabled={busy} onClick={close}>Cancel</Button><Button aria-label='Save scene' type='primary' size='large' icon={<SaveOutlined />} loading={save.isPending} disabled={!valid || uploading} onClick={() => {
         if (draft.status === 'published' && scene?.status !== 'published') modal.confirm({ title: 'Publish this scene?', content: 'It will become available in the mobile Palace catalogue.', okText: 'Publish scene', onOk: () => save.mutateAsync() });
         else save.mutate();

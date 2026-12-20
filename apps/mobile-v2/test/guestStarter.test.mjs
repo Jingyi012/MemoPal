@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { courseRoomGroups, matchesRoomPlacement, savedPublicPlacement, savePublicRoomWithIdentity } from '../src/features/education/utils/publicRoomSave.ts';
-import { findGuestStarter, findPublishedStarterPractice, guestActivityOptions, guestRecallOptions } from '../src/features/onboarding/utils/guestStarter.ts';
+import { guestActivityOptions, guestRecallOptions } from '../src/features/onboarding/utils/guestStarter.ts';
 import { guestCourseLanguage, buildGuestMemoryRequest, buildGuestPracticeAttempt, saveGuestStarterDraft } from '../src/features/onboarding/utils/guestStarterSave.ts';
 
 const words = [
@@ -19,19 +19,14 @@ const words = [
   { id: 'b', name: 'Book', meaning: '书' },
   { id: 'c', name: 'Chair', meaning: '椅子' },
 ];
-const lesson = { id: 'words', roomId: 'room', words, activities: [] };
-const course = { id: 'basic', subjectId: 'english', difficultyId: 'beginner', units: [{ lessons: [lesson] }] };
-const room = { id: 'room', spots: [{ id: 'seat' }, { id: 'door' }, { id: 'window' }] };
-const catalog = { courses: [course], rooms: [room], rules: { recallQuestions: 5 } };
-
 test('ships a playable first lesson and local media for every guest goal and level', () => {
-  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-curriculum.json', import.meta.url), 'utf8'));
+  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-rooms.json', import.meta.url), 'utf8'));
   const asset = path => new URL(`../../../shared/assets/journey/words/${path}`, import.meta.url);
   assert(existsSync(new URL('../../../shared/assets/palaces/cozy-living-room.webp', import.meta.url)));
   const englishStarters = new Set();
   for (const subject of ['english', 'chinese', 'malay']) {
     for (const level of ['beginner', 'some', 'confident']) {
-      const starter = findGuestStarter(content, subject, level);
+      const starter = guestTrialLesson(content, subject, level, false);
       assert(starter, `${subject} · ${level}`);
       if (subject === 'english') englishStarters.add(starter.lesson.id);
       assert.equal(starter.room.palaceSceneId, 'palace-guest-living-room');
@@ -55,7 +50,7 @@ test('ships a playable first lesson and local media for every guest goal and lev
         if (activity.kind === 'spell') {
           const letters = value => Array.from(value.replace(/\s/gu, '').toLocaleLowerCase()).sort();
           assert.deepEqual(letters(activity.letters.join('')), letters(words.get(activity.wordId).name));
-        } else if (activity.kind !== 'speak') {
+        } else if (activity.kind !== 'speak' && activity.kind !== 'write') {
           assert(activity.options.includes(activity.wordId));
           assert(activity.options.every(id => words.has(id)));
         }
@@ -63,48 +58,13 @@ test('ships a playable first lesson and local media for every guest goal and lev
     }
   }
   assert.equal(englishStarters.size, 3);
-  assert.equal(findGuestStarter(content, 'memory', 'beginner'), null);
-});
-
-test('selects a published course for the requested level or falls back within the subject', () => {
-  const advanced = { ...course, id: 'advanced', difficultyId: 'confident' };
-  assert.equal(findGuestStarter({ ...catalog, courses: [course, advanced] }, 'english', 'confident').course.id, 'advanced');
-  assert.equal(findGuestStarter(catalog, 'english', 'confident').course.id, 'basic');
-  assert.equal(findGuestStarter(catalog, 'english', 'beginner').recallCount, words.length);
-  assert.equal(findGuestStarter(catalog, 'malay', 'beginner'), null);
-  assert.equal(findGuestStarter({ ...catalog, rooms: [{ ...room, spots: [] }] }, 'english', 'beginner'), null);
+  assert.equal(guestTrialLesson({ rooms: [] }, 'english', 'beginner', false), null);
 });
 
 test('activity and recall choices are unique and use published words', () => {
   assert.deepEqual(guestActivityOptions(words, { options: ['b', 'missing', 'b', 'a'] }), [words[1], words[0]]);
   assert.deepEqual(guestRecallOptions(words, 1, 2), [words[0], words[1]]);
   assert.equal(new Set(guestRecallOptions(words, 2, 4).map(word => word.id)).size, 3);
-});
-
-test('packaged study games cover each guest lesson and reject revised assessments or cards', () => {
-  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-curriculum.json', import.meta.url), 'utf8'));
-  const packaged = content;
-  let matched = 0;
-  for (const course of packaged.courses) {
-    for (const unit of course.units) {
-      for (const lesson of unit.lessons) {
-        const courseId = `system-v2-${course.id}`;
-        const assessmentId = `${courseId}-${lesson.id}`;
-        const items = lesson.words.map((word, index) => ({ position: index + 1, primary: word.name, secondary: word.meaning }));
-        const practice = findPublishedStarterPractice(content, courseId, assessmentId, 2, [...items].reverse());
-        assert(practice, assessmentId);
-        assert.deepEqual(practice.activities, lesson.activities);
-        assert.equal(practice.language, course.language);
-        assert.equal(practice.starterRoom.room.palaceSceneId, 'palace-guest-living-room');
-        assert.equal(practice.starterRoom.recallCount, Math.min(5, lesson.words.length));
-        assert.equal(findPublishedStarterPractice(content, courseId, assessmentId, 3, items), undefined);
-        assert.equal(findPublishedStarterPractice(content, courseId, assessmentId, 2, items.slice(1)), undefined);
-        assert.equal(findPublishedStarterPractice(content, courseId, assessmentId, 2, [{ ...items[0], secondary: 'Edited' }, ...items.slice(1)]), undefined);
-        matched++;
-      }
-    }
-  }
-  assert.equal(matched, 11);
 });
 
 test('saves guest choices using the published scene locus IDs and a stable create key', () => {
@@ -128,8 +88,8 @@ test('saves guest choices using the published scene locus IDs and a stable creat
 });
 
 test('builds a private Palace save request for all words in a starter lesson', () => {
-  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-curriculum.json', import.meta.url), 'utf8'));
-  const starter = findGuestStarter(content, 'english', 'beginner');
+  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-rooms.json', import.meta.url), 'utf8'));
+  const starter = guestTrialLesson(content, 'english', 'beginner', false);
   const placements = Object.fromEntries(starter.lesson.words.map((word, index) => [word.id, starter.room.spots[index].id]));
   const scene = {
     id: starter.room.palaceSceneId,
@@ -290,7 +250,7 @@ test('public review restores the selected layout and personal association only f
 });
 
 test('all built-in associations follow the interface without changing saved landmark identity', () => {
-  const room = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-curriculum.json', import.meta.url), 'utf8')).rooms[0];
+  const room = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-rooms.json', import.meta.url), 'utf8')).rooms[0];
   const localized = displayStarterRoom(room, 'zh');
   assert.equal(room.name, 'Cozy Living Room');
   for (const [index, spot] of localized.spots.entries()) {
@@ -351,7 +311,7 @@ test('single word room recall borrows distinct options without changing the less
 });
 
 test('all nine trial lessons have distinct illustrated vocabulary, playable exercises and a real room', () => {
-  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-curriculum.json', import.meta.url), 'utf8'));
+  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-rooms.json', import.meta.url), 'utf8'));
   const original = JSON.stringify(content);
   for (const zh of [true, false]) for (const goal of ['english', 'chinese', 'malay']) {
     const used = new Set();
@@ -401,7 +361,7 @@ test('trial language tags map to supported private course languages', () => {
 });
 
 test('the completion card resolves places and missed words by ID rather than response order', () => {
-  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-curriculum.json', import.meta.url), 'utf8'));
+  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-rooms.json', import.meta.url), 'utf8'));
   const trial = guestTrialLesson(content, 'chinese', 'beginner', true);
   const words = trial.lesson.words;
   const spots = trial.room.spots.slice(0, words.length).reverse();
@@ -420,4 +380,34 @@ test('a saved trial highlights scheduled words only before the first full lesson
   for (const changed of [{ isStarted: true }, { isComplete: true }, { questionsSolved: 1 }]) {
     assert.equal(showScheduledWords(3, [lesson, { ...lesson, ...changed }]), false);
   }
+});
+
+test('configured trials use the chosen words and omit disabled or unplayable activities', async () => {
+  const { defaultTrialRules, isTrialRules } = await import('../../../shared/learning/trialRules.ts');
+  const content = JSON.parse(readFileSync(new URL('../src/features/onboarding/assets/starter-rooms.json', import.meta.url), 'utf8'));
+  const rules = structuredClone(defaultTrialRules);
+  const plan = rules.beginner;
+  plan.words[2].english = 'unpictured object';
+  plan.speak = false;
+  plan.write = false;
+  plan.meaning = true;
+  assert.ok(isTrialRules(rules));
+  const trial = guestTrialLesson(content, 'english', 'beginner', false, rules);
+  assert.equal(trial.lesson.words[2].name, 'unpictured object');
+  assert.deepEqual(trial.lesson.activities.map(a => a.kind), ['listen', 'meaning', 'spell']);
+  plan.words.push(plan.words[0]);
+  assert.equal(isTrialRules(rules), false);
+});
+
+test('room choices respect admin limits without duplicating answers or padding short lessons', () => {
+  const four = [...words, { id: 'd', name: 'Table', meaning: '桌子' }];
+  for (const limit of [2, 3, 4]) {
+    for (const [index, target] of four.entries()) {
+      const choices = guestRecallOptions(four, index, limit);
+      assert.equal(choices.length, limit);
+      assert.equal(new Set(choices.map(word => word.id)).size, limit);
+      assert.ok(choices.includes(target));
+    }
+  }
+  assert.equal(guestRecallOptions(four.slice(0, 2), 0, 4).length, 2);
 });

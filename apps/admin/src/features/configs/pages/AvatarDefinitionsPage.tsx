@@ -3,7 +3,6 @@ import { Image, Tabs, Tag } from 'antd';
 import { DefinitionCrudTab } from '../components/DefinitionCrudTab';
 import { ImageUploadField } from '../../../components/media/ImageUploadField';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
-import { PortalSectionNav } from '../../../components/PortalSectionNav';
 import { useAdminAvatarsApi } from '../hooks/useAdminAvatarsApi';
 import { useAdminMediaApi } from '../../../hooks/useAdminMediaApi';
 import type { AvatarDefinitionDto } from '../../../types/avatar';
@@ -47,7 +46,7 @@ export default function AvatarDefinitionsPage() {
         }
       />;
   return (
-    <PortalPageContainer title="Companion gallery" description="Manage companion artwork, unlock levels, relationship progression, and in-game dialogue." eyebrow="COMPANION EXPERIENCE" navigation={<PortalSectionNav section="configs" />}>
+    <PortalPageContainer title="Companions" description="Manage companion artwork, unlock levels, relationship progression, and in-game dialogue." eyebrow="Access & personalization">
       <Tabs defaultActiveKey="companions" items={[
         { key: 'companions', label: 'Companions', children: catalog },
         { key: 'progression', label: 'Relationship progression', children: <CompanionBondStagesCard /> },

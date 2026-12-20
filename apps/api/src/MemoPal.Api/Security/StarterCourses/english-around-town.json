@@ -1,0 +1,144 @@
+{
+  "id": "english-around-town",
+  "title": "English Around Town",
+  "description": "Play through familiar trips to the market and around the neighbourhood.",
+  "subjectId": "english",
+  "language": "en-US",
+  "units": [
+    {
+      "id": "around-the-neighbourhood",
+      "title": "Around the Neighbourhood",
+      "lessons": [
+        {
+          "id": "english-market",
+          "title": "At the Market",
+          "words": [
+            { "id": "apple", "name": "Apple", "meaning": "苹果" },
+            { "id": "basket", "name": "Basket", "meaning": "篮子" },
+            { "id": "price", "name": "Price", "meaning": "价格" },
+            { "id": "vendor", "name": "Vendor", "meaning": "摊贩" },
+            { "id": "change", "name": "Change", "meaning": "找回的零钱" },
+            { "id": "receipt", "name": "Receipt", "meaning": "收据" }
+          ]
+        },
+        {
+          "id": "english-directions",
+          "title": "Ask for Directions",
+          "words": [
+            { "id": "corner", "name": "Corner", "meaning": "街角" },
+            { "id": "opposite", "name": "Opposite", "meaning": "在对面" },
+            { "id": "crossing", "name": "Crossing", "meaning": "人行横道" },
+            { "id": "entrance", "name": "Entrance", "meaning": "入口" },
+            { "id": "straight", "name": "Straight", "meaning": "直走" },
+            { "id": "nearby", "name": "Nearby", "meaning": "在附近" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "Getting around",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "At the bus stop",
+          "words": [
+            { "id": "w2-1-1", "name": "Route", "meaning": "路线" },
+            { "id": "w2-1-2", "name": "Timetable", "meaning": "时刻表" },
+            { "id": "w2-1-3", "name": "Fare", "meaning": "车费" },
+            { "id": "w2-1-4", "name": "Passenger", "meaning": "乘客" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "On the train",
+          "words": [
+            { "id": "w2-2-1", "name": "Platform", "meaning": "站台" },
+            { "id": "w2-2-2", "name": "Ticket", "meaning": "车票" },
+            { "id": "w2-2-3", "name": "Station", "meaning": "车站" },
+            { "id": "w2-2-4", "name": "Transfer", "meaning": "换乘" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "Running errands",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "At the post office",
+          "words": [
+            { "id": "w3-1-1", "name": "Parcel", "meaning": "包裹" },
+            { "id": "w3-1-2", "name": "Stamp", "meaning": "邮票" },
+            { "id": "w3-1-3", "name": "Envelope", "meaning": "信封" },
+            { "id": "w3-1-4", "name": "Address", "meaning": "地址" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "At the bank",
+          "words": [
+            { "id": "w3-2-1", "name": "Account", "meaning": "账户" },
+            { "id": "w3-2-2", "name": "Deposit", "meaning": "存款" },
+            { "id": "w3-2-3", "name": "Withdraw", "meaning": "取款" },
+            { "id": "w3-2-4", "name": "Balance", "meaning": "余额" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "Local services",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "At the library",
+          "words": [
+            { "id": "w4-1-1", "name": "Borrow", "meaning": "借入" },
+            { "id": "w4-1-2", "name": "Return", "meaning": "归还" },
+            { "id": "w4-1-3", "name": "Shelf", "meaning": "书架" },
+            { "id": "w4-1-4", "name": "Librarian", "meaning": "图书管理员" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "Visiting a clinic",
+          "words": [
+            { "id": "w4-2-1", "name": "Appointment", "meaning": "预约" },
+            { "id": "w4-2-2", "name": "Nurse", "meaning": "护士" },
+            { "id": "w4-2-3", "name": "Medicine", "meaning": "药物" },
+            { "id": "w4-2-4", "name": "Pharmacy", "meaning": "药房" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "Weekend plans",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "At the cinema",
+          "words": [
+            { "id": "w5-1-1", "name": "Screen", "meaning": "银幕" },
+            { "id": "w5-1-2", "name": "Seat", "meaning": "座位" },
+            { "id": "w5-1-3", "name": "Trailer", "meaning": "预告片" },
+            { "id": "w5-1-4", "name": "Subtitle", "meaning": "字幕" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "A park visit",
+          "words": [
+            { "id": "w5-2-1", "name": "Fountain", "meaning": "喷泉" },
+            { "id": "w5-2-2", "name": "Bench", "meaning": "长椅" },
+            { "id": "w5-2-3", "name": "Playground", "meaning": "游乐场" },
+            { "id": "w5-2-4", "name": "Pond", "meaning": "池塘" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 1
+}

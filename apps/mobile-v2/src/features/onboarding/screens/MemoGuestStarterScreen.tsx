@@ -1,3 +1,4 @@
+import { useTrialRules } from '../utils/useTrialRules';
 import LoadingView from '@/components/LoadingView';
 import { useIsFocused } from '@react-navigation/native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -12,12 +13,11 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 import { ChevronRight } from '@/core/icons/lucide';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
-import starterCurriculum from '../assets/starter-curriculum.json';
+import starterRooms from '../assets/starter-rooms.json';
 import { GuestWordArt } from '../components/GuestStarterArt';
 import { GuestStarterFrame } from '../components/GuestStarterFrame';
 import { guestTrialLesson, type TrialGoal } from '../utils/guestTrialLesson';
 import { GuestStarterTrial } from '../components/GuestStarterTrial';
-import type { GuestStarterCatalog } from '../types/guestStarter.types';
 import { guestGoals, type GuestStarter } from '../utils/guestStarter';
 import { GUEST_LESSON_SAVE_KEY, GUEST_LESSON_SAVE_PATH, type GuestStarterSave } from '../utils/guestStarterSave';
 
@@ -27,7 +27,7 @@ const levels = [
   { id: 'confident', titleKey: 'guestConfident', subtitleKey: 'guestConfidentDescription' },
 ] as const;
 const goalCopy = { english: 'guestGoalEnglish', chinese: 'guestGoalChinese', malay: 'guestGoalMalay' } as const;
-const catalog = starterCurriculum as GuestStarterCatalog;
+const catalog = starterRooms;
 
 export default function MemoGuestStarterScreen() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -45,6 +45,7 @@ function GuestStarterOnboarding({ signedIn, canSave }: { signedIn: boolean; canS
   const router = useRouter();
   const client = useQueryClient();
   const zh = language === 'zh';
+  const rules = useTrialRules();
   const [goal, setGoal] = useState<TrialGoal>();
   const [trial, setTrial] = useState<GuestStarter>();
   const [trialId, setTrialId] = useState('');
@@ -76,6 +77,7 @@ function GuestStarterOnboarding({ signedIn, canSave }: { signedIn: boolean; canS
       else router.push({ pathname: route, params: { returnTo: GUEST_LESSON_SAVE_PATH } });
     }} />;
 
+  if (!rules) return <LoadingView />;
   const colors = [theme.mintTint, theme.sunTint, theme.skyTint];
   return <GuestStarterFrame onBack={back} onboardingStep={goal ? 2 : 1}
     footer={!goal && <Pressable accessibilityRole="button" style={styles.customWords}
@@ -89,8 +91,8 @@ function GuestStarterOnboarding({ signedIn, canSave }: { signedIn: boolean; canS
       </View>
       <Momo size={86} mood="excited" />
     </View>
-    {!goal ? guestGoals.map(({ id }, index) => {
-      const sample = guestTrialLesson(catalog, id, 'beginner', zh);
+    {!goal ? guestGoals.map((id, index) => {
+      const sample = guestTrialLesson(catalog, id, 'beginner', zh, rules);
       if (!sample) return null;
       const word = sample.lesson.words[index];
       return <Pressable key={id} accessibilityRole="button" style={styles.choice} onPress={() => setGoal(id)}>
@@ -104,14 +106,14 @@ function GuestStarterOnboarding({ signedIn, canSave }: { signedIn: boolean; canS
         <ChevronRight size={appIconSizes.xlarge} color={theme.violetDeep} />
       </Pressable>;
     }) : levels.map(({ id, titleKey, subtitleKey }, index) => {
-      const sample = guestTrialLesson(catalog, goal, id, zh);
+      const sample = guestTrialLesson(catalog, goal, id, zh, rules);
       if (!sample) return <Text key={id} style={styles.body}>{t('guestLessonUnavailable')}</Text>;
       return <Pressable key={id} accessibilityRole="button" accessibilityHint={zh ? '开始体验课' : 'Start trial lesson'}
         style={styles.choice} onPress={() => { setTrialId(Crypto.randomUUID()); setTrial(sample); }}>
         <View style={styles.copy}>
           <View style={styles.row}>
             <Text style={[appTextStyles.figmaHeading, styles.title]}>{t(titleKey)}</Text>
-            <Text style={[appTextStyles.figmaCaption, styles.link]}>{t(subtitleKey)}</Text>
+            <Text style={[appTextStyles.figmaCaption, styles.link]}>{t(subtitleKey, { count: sample.lesson.words.length })}</Text>
           </View>
           <View style={styles.row}>
             {sample.lesson.words.map(word => <View key={word.id} style={[styles.sample, { backgroundColor: colors[index] }]}>

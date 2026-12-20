@@ -1,3 +1,4 @@
+import { PracticeWeek } from '../components/PracticeWeek';
 import { MemoHero } from '@/components/ui/MemoHero';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { XpProgressCard } from '@/features/gamification/shared/components/XpProgressCard';
@@ -141,11 +142,14 @@ function LearnDashboard() {
       <LinearGradient colors={[theme.violetTint, theme.sand]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
         style={[styles.header, { paddingTop: top + appSpacing.sm }]}>
         <View pointerEvents="none" style={styles.headerDecoration}><View style={styles.headerRing} /></View>
-        <View style={styles.copy}>
-          <Text style={text.eyebrow}>{goalLabel}</Text>
-          <Text accessibilityRole="header" style={text.title}>{firstVisit ? t('dashboardWelcomeFirst') : dailyTitle}</Text>
+        <View style={styles.titleRow}>
+          <View style={styles.copy}>
+            <Text style={text.eyebrow}>{goalLabel}</Text>
+            <Text accessibilityRole="header" style={text.title}>{firstVisit ? t('dashboardWelcomeFirst') : dailyTitle}</Text>
+          </View>
+          <Momo size={68} mood={firstVisit ? 'hello' : daily.done ? 'excited' : 'happy'} />
         </View>
-        <Momo size={68} mood={firstVisit ? 'hello' : daily.done ? 'excited' : 'happy'} />
+        {!firstVisit && daily.stats.data && <PracticeWeek days={daily.stats.data.weeklyActivity} />}
       </LinearGradient>
       <View style={styles.content}>
         <QueryNotice sources={[...courseSources, profile.query, level.query, daily.stats, due, ...(due.isSuccess && !due.data.length && !firstVisit ? [upcoming] : []), ...(preferences.query.isError ? [preferences.query] : [])]} loading={t('dashboardLoadingLesson')} />
@@ -198,7 +202,8 @@ const useLearnStyles = createThemedStyles((theme) => ({
   },
   styles: StyleSheet.create({
     page: { flex: 1, backgroundColor: theme.canvas },
-    header: { paddingHorizontal: appSpacing.xlPlus, paddingBottom: appSpacing.comfortable, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    header: { paddingHorizontal: appSpacing.xlPlus, paddingBottom: appSpacing.sm },
+    titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     headerDecoration: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
     headerRing: { position: 'absolute', width: 180, height: 180, borderRadius: appRadii.pill, right: -65, top: -60, borderWidth: 25, borderColor: 'rgba(255,255,255,0.4)' },
     row: { flexDirection: 'row', gap: appSpacing.compact },

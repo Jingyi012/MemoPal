@@ -6,31 +6,28 @@ import { fileURLToPath } from 'node:url';
 import { compareJourneyPublication } from './compare-journey-publication.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./journey-vocabulary.audit.json', import.meta.url)));
-const bundled = JSON.parse(readFileSync(new URL('../apps/mobile-v2/src/features/onboarding/assets/starter-curriculum.json', import.meta.url)));
-const compare = (input, bundle = bundled) => compareJourneyPublication(input, baseline, bundle,
-  (url, asset) => url === `/assets/journey/words/${asset}.webp`);
 const firstLesson = catalog => catalog.courses[0].units[0].lessons[0];
 const cli = input => spawnSync(process.execPath,
   [fileURLToPath(new URL('./compare-journey-publication.mjs', import.meta.url)), '-'], { input, encoding: 'utf8' });
 
-test('checks the vocabulary-only starter catalog against the bundled lessons', () => {
+test('checks the captured legacy catalog against its frozen audit baseline', () => {
   const catalog = structuredClone(baseline);
   catalog.rooms[0].palaceSceneId = 'published-room-123';
   firstLesson(catalog).activities[0].letters = null;
   const result = cli(JSON.stringify({ success: true, data: { version: 'fixture', catalog, lessonRevisions: {} } }));
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), {
-    inputKind: 'publication', publishedCourses: 5, publishedLessons: 11, bundledLessons: 11,
-    contentStatus: 'matches-starter-edition', deploymentChanges: [], bundleDifferences: [],
+    inputKind: 'publication', publishedCourses: 5, publishedLessons: 11,
+    contentStatus: 'matches-starter-edition', deploymentChanges: [],
   });
 });
 
 test('still reports an unclassified extra lesson as course outline drift', () => {
-  const changed = structuredClone(bundled);
+  const changed = structuredClone(baseline);
   changed.courses[0].units[0].lessons.push({ ...changed.courses[0].units[0].lessons[0], id: 'unpublished-extra' });
-  const report = compare(baseline, changed);
+  const report = compareJourneyPublication(changed, baseline);
   assert.equal(report.contentStatus, 'review-required');
-  assert(report.bundleDifferences.includes('everyday-english.outline'));
+  assert(report.deploymentChanges.some(({ entry }) => entry.at(-1) === 'unpublished-extra'));
 });
 
 test('reports changed activities, settings, room geometry, publication structure and media without echoing values', () => {
@@ -56,19 +53,6 @@ test('reports changed activities, settings, room geometry, publication structure
   assert.equal(activityChange.activityKindOrderChanged, true);
   assert(changes.some(({ fields }) => fields?.includes('audio') && fields.includes('meaning')));
   assert(!result.stdout.includes(sampleContent) && !result.stdout.includes('https://example.test'));
-});
-
-test('flags drift between the packaged API seed and installed V2 content', () => {
-  const changed = structuredClone(bundled);
-  firstLesson(changed).words[0].image = 'missing-asset';
-  firstLesson(changed).activities.reverse();
-  changed.rooms[0].palaceSceneId = '';
-  const report = compare(baseline, changed);
-  assert.equal(report.contentStatus, 'review-required');
-  assert.deepEqual(report.deploymentChanges, []);
-  assert(report.bundleDifferences.includes('everyday-english.first-words.activities'));
-  assert(report.bundleDifferences.includes('everyday-english.first-words.apple.media'));
-  assert(report.bundleDifferences.includes('everyday-english.first-words.room'));
 });
 
 test('distinguishes confirmed absence of a publication from an invalid or unsuccessful response', () => {

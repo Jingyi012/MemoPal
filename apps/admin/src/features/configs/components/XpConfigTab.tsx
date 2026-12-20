@@ -1,10 +1,13 @@
-import { Alert, Button, Card, Col, Form, InputNumber, Row, Space, Statistic, Typography } from "antd";
+import { Alert, Button, Card, Skeleton, Col, Form, InputNumber, Row, Space, Statistic, Typography } from "antd";
 import { useConfigEditor } from "../../../hooks/useConfigEditor";
 import { XP_CONFIGS_DEFAULT, XP_CONFIGS_SCHEMA, LEVEL_CONFIGS_DEFAULT } from "../../../schemas/systemSettings";
 
 export function XpConfigTab() {
   const rewards = useConfigEditor({ configKey: "xp.configs", defaultValue: { ...XP_CONFIGS_DEFAULT } });
   const levels = useConfigEditor({ configKey: "level.configs", defaultValue: { ...LEVEL_CONFIGS_DEFAULT } });
+  if (rewards.isInitialLoad) return <Skeleton active />;
+  if (rewards.loadError) return <Alert type="error" showIcon message={rewards.loadError}
+    action={<Button onClick={() => void rewards.refreshConfig()}>Retry</Button>} />;
   return <RewardEditor key={JSON.stringify(rewards.config)} rewards={rewards} levels={levels} />;
 }
 
@@ -42,6 +45,8 @@ function RewardEditor({ rewards, levels }: { rewards: Editor; levels: Editor }) 
     <Col xs={24} lg={9}>
       <Card title="Reward preview">
         <Space direction="vertical" size="large">
+          {levels.error && <Alert type="warning" showIcon message="Level target unavailable"
+            action={<Button onClick={() => void levels.refreshConfig()}>Retry</Button>} />}
           <Statistic title="Perfect first recall" value={first ? first + bonus : 0} suffix="XP" />
           <Statistic title="Perfect scheduled review" value={due ? due + bonus : 0} suffix="XP" />
           <Statistic title="Early practice limit per set per UTC day" value={settings.extraPracticeDailyLimit * settings.extraPracticeXp} suffix="XP" />

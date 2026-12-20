@@ -1,4 +1,4 @@
-import { Alert, Space, Tabs } from "antd";
+import { Alert, Button, Skeleton, Space, Tabs } from "antd";
 import AdvancedJsonEditor from "../../../components/AdvancedJsonEditor";
 import ConfigEditorForm from "../../../components/ConfigEditorForm";
 import { useConfigEditor } from "../../../hooks/useConfigEditor";
@@ -8,10 +8,14 @@ import {
 } from "../../../schemas/systemSettings";
 
 export function LevelConfigTab() {
-  const { config, isLoading, error, saveConfig } = useConfigEditor({
+  const { config, isLoading, error, saveConfig, loadError, isInitialLoad, refreshConfig } = useConfigEditor({
     configKey: "level.configs",
     defaultValue: LEVEL_CONFIGS_DEFAULT as unknown as Record<string, unknown>,
   });
+
+  if (isInitialLoad) return <Skeleton active />;
+  if (loadError) return <Alert type="error" showIcon message={loadError}
+    action={<Button onClick={() => void refreshConfig()}>Retry</Button>} />;
 
   const handleSubmit = async (data: Record<string, unknown>) => {
     await saveConfig(data);
@@ -32,7 +36,7 @@ export function LevelConfigTab() {
       <Alert
         type="info"
         message="Level Progress"
-        description="Set XP targets and level titles. Avatar companions are managed separately in Avatar Gallery, where each one can have its own artwork and unlock level."
+        description="Saving a new XP target recalculates levels for existing learners. Their earned XP stays unchanged. Manage companion unlock levels in Companions."
         showIcon
         style={{ marginBottom: 16 }}
       />

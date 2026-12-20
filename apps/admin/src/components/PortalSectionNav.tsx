@@ -2,10 +2,8 @@ import { NavLink } from 'react-router-dom';
 import { adminMenuItems } from '../navigation/adminMenu';
 import { adminPaths } from '../navigation/adminPaths';
 
-export function PortalSectionNav({ section }: { section: 'configs' | 'referrals' }) {
-  const group = adminMenuItems.find((item) => item.path === (
-    section === 'configs' ? adminPaths.configsRoot : adminPaths.referralsRoot
-  ));
+export function PortalSectionNav() {
+  const group = adminMenuItems.find(item => item.path === adminPaths.referralsRoot);
 
   return (
     <nav className="portal-section-nav" aria-label={group?.name}>

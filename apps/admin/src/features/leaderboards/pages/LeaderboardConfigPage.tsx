@@ -140,7 +140,7 @@ export default function LeaderboardConfigPage() {
   return <PortalPageContainer
     title="Leaderboard center"
     description="Manage the live leaderboard and prepare future formats as unpublished drafts."
-    eyebrow="Gamification"
+    eyebrow="Progress & rewards"
   >
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
       <Alert

@@ -4,7 +4,7 @@ import { Alert, App, Button, Empty, Flex, Input, Select, Skeleton, Space, Tag, T
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminPredefinedMemoryLessonCategoriesApi } from '../../../api/adminPredefinedMemoryLessonsApi';
-import { ContentStudioNav } from '../../../components/content/ContentStudioNav';
+import '../../../components/content/contentStudio.css';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import { extractApiErrorMessage } from '../../../lib/errorMessage';
 import { adminPaths } from '../../../navigation/adminPaths';
@@ -29,8 +29,7 @@ export default function PredefinedMemoryLessonCategoriesPage() {
     onSuccess: async () => { await invalidateContentLibrary(client); message.success('Category deleted.'); },
     onError: error => message.error(extractApiErrorMessage(error, 'Could not delete category.')) });
   return <PortalPageContainer>
-    <ContentStudioNav />
-    <header className='studio-header'><div><div className='studio-eyebrow'>CONTENT STUDIO / ORGANIZATION</div><Typography.Title level={2}>Categories</Typography.Title><Typography.Paragraph type='secondary'>Give your library a clear structure. Group lessons and collections by topic.</Typography.Paragraph></div><Button aria-label='New category' type='primary' size='large' icon={<PlusOutlined />} onClick={() => setEditing('new')}>New category</Button></header>
+    <header className='studio-header'><div><div className='studio-eyebrow'>LEGACY LIBRARY / ORGANIZATION</div><Typography.Title level={2}>Categories</Typography.Title><Typography.Paragraph type='secondary'>Give your library a clear structure. Group lessons and collections by topic.</Typography.Paragraph></div><Button aria-label='New category' type='primary' size='large' icon={<PlusOutlined />} onClick={() => setEditing('new')}>New category</Button></header>
     <div className='studio-stats'>{[['Total categories', categories.length], ['Active in catalogue', categories.filter(c => c.isActive).length], ['Hidden categories', categories.filter(c => !c.isActive).length]].map(([label, value]) => <div className='studio-stat' key={label}><span>{label}</span><strong>{library.loading ? '—' : value}</strong></div>)}</div>
     <div className='studio-toolbar'><Input prefix={<SearchOutlined />} allowClear aria-label='Search categories' placeholder='Search English, Chinese, or key…' value={search} onChange={e => filter('q', e.target.value)} /><Select aria-label='Category visibility' value={status} onChange={value => filter('status', value)} options={[{ value: 'all', label: 'All visibility' }, { value: 'active', label: 'Active' }, { value: 'hidden', label: 'Hidden' }]} /><Button aria-label='Refresh categories' icon={<ReloadOutlined />} loading={library.categories.isFetching} onClick={() => void library.retry()} /></div>
     {library.error ? <Alert showIcon type='error' message='Could not load categories and their usage' action={<Button onClick={() => void library.retry()}>Retry</Button>} /> : library.loading ? <Skeleton active /> : !filtered.length ? <Empty description={categories.length ? 'No categories match your filters' : 'Create a category to organize your first lessons'}><Button onClick={() => categories.length ? setParams({}) : setEditing('new')}>{categories.length ? 'Clear filters' : 'New category'}</Button></Empty> : <div className='studio-card-grid'>

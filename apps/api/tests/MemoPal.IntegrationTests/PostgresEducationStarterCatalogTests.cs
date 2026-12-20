@@ -47,8 +47,8 @@ public sealed class PostgresEducationStarterCatalogTests
             {
                 context.Users.Add(new User { Id = userId, Email = $"{userId}@example.test", DisplayName = "Starter learner", PasswordHash = "test" });
                 Assert.Equal(16, await context.EducationCourses.CountAsync());
-                Assert.Equal(197, await context.EducationQuestions.CountAsync());
-                Assert.Equal(197, await context.EducationQuestions.CountAsync(question => context.EducationAssessments.Any(assessment =>
+                Assert.Equal(437, await context.EducationQuestions.CountAsync());
+                Assert.Equal(437, await context.EducationQuestions.CountAsync(question => context.EducationAssessments.Any(assessment =>
                     assessment.Id == question.AssessmentId && assessment.Status == EducationAssessmentStatuses.Published && assessment.IsPublicPractice)));
                 await context.SaveChangesAsync();
             }
@@ -90,9 +90,10 @@ public sealed class PostgresEducationStarterCatalogTests
                 const string v2CourseId = "system-v2-everyday-english";
                 var visible = await new GetEducationGuidedCourseProgressHandler(context)
                     .Handle(new(userId, v2CourseId), CancellationToken.None);
-                Assert.Equal(new[] { "Everyday Words", "At Home", "Food & Drinks", "Around Town", "Tell a Story" },
+                Assert.Equal(new[] { "Everyday Words", "At Home", "Food & Drinks", "Around Town", "Tell a Story",
+                    "In my pencil case", "At recess", "Weather today", "In the garden", "Getting ready for bed" },
                     visible.Data!.Lessons.Select(lesson => lesson.AssessmentTitle));
-                Assert.Equal(131, await context.EducationObjectiveStudyItems.CountAsync(item => item.Id.StartsWith("system-v2-")));
+                Assert.Equal(371, await context.EducationObjectiveStudyItems.CountAsync(item => item.Id.StartsWith("system-v2-")));
 
                 var firstLesson = visible.Data.Lessons[0];
                 Assert.Equal(firstLesson.AssessmentId, visible.Data.NextRecommendedAssessmentId);

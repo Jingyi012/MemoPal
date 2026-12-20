@@ -53,7 +53,7 @@ export default function MemoWelcomeScreen() {
           </View>)}
         </View>
         <Text accessibilityRole="header" style={[appTextStyles.title, styles.title, titleMetrics]}>{zh ? '跟着 Momo' : 'Learn it. Picture it.'}{'\n'}<Text style={styles.accent}>{zh ? '把词藏进房间' : 'Remember it.'}</Text></Text>
-        <Text style={[appTextStyles.figmaBody, styles.subtitle]}>{zh ? '看图学词，听音跟读，再从房间里找回它们。' : 'Try a free lesson. Listen, speak, spell, then find the words in a memory room.'}</Text>
+        <Text style={[appTextStyles.figmaBody, styles.subtitle]}>{zh ? '听一听，把新词放进房间，再试着找回来。' : 'Learn a few words, place them in a room and see how many you remember.'}</Text>
       </View>
     </ScrollView>
     <View style={[styles.actions, { left: pageGutter, right: pageGutter }]}>

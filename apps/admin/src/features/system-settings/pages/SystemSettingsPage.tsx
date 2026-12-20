@@ -5,30 +5,25 @@ import { useMutation } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { App, Button, Grid, Tabs } from "antd";
 import { useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { adminPaths } from "../../../navigation/adminPaths";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { PortalPageContainer } from "../../../components/PortalPageContainer";
 import type {
   SystemSettingDto,
   UpsertSystemSettingRequest,
 } from "../../../types/systemSetting";
-import FeatureLimitsConfigTab from "../../configs/components/FeatureLimitsConfigTab";
-import ReferralProgramConfigTab from "../../configs/components/ReferralProgramConfigTab";
 import AuthLoginMethodsConfigTab from "../../configs/components/AuthLoginMethodsConfigTab";
 import HelpFaqConfigTab from "../../configs/components/HelpFaqConfigTab";
 import PrivacyPolicyConfigTab from "../../configs/components/PrivacyPolicyConfigTab";
 import PremiumSubscriptionConfigTab from "../../configs/components/PremiumSubscriptionConfigTab";
-import NumberPegDefinitionsConfigTab from "../../configs/components/NumberPegDefinitionsConfigTab";
 import { useAdminSystemSettingsApi } from "../hooks/useAdminSystemSettingsApi";
 
 const SYSTEM_SETTINGS_SECTIONS = [
-  "feature-limits",
-  "referral-program",
+  "ai",
   "auth-login-methods",
   "help-faq",
   "privacy-policy",
   "premium-subscription",
-  "number-peg-definitions",
-  "ai",
   "advanced",
 ] as const;
 
@@ -62,12 +57,20 @@ export default function SystemSettingsPage() {
 
   const upsertMutation = useMutation({
     mutationFn: upsertSystemSetting,
-    onSuccess: () => {
+    onSuccess: async (_, values) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-system-settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["config-editor", "system-setting", values.key.trim()] }),
+      ]);
       message.success("Setting saved");
       setOpen(false);
       actionRef.current?.reload();
     },
   });
+
+  if (requestedSection === 'feature-limits') return <Navigate replace to={adminPaths.configLimits} />;
+  if (requestedSection === 'referral-program') return <Navigate replace to={adminPaths.referralConfig} />;
+  if (requestedSection === 'number-peg-definitions') return <Navigate replace to={adminPaths.configPractice} />;
 
   const columns: ProColumns<SystemSettingDto>[] = [
     { title: "Key", dataIndex: "key" },
@@ -90,16 +93,6 @@ export default function SystemSettingsPage() {
         items={[
           { key: "ai", label: "AI Configuration", children: <AiConfigTab /> },
           {
-            key: "feature-limits",
-            label: "Feature Limits",
-            children: <FeatureLimitsConfigTab />,
-          },
-          {
-            key: "referral-program",
-            label: "Referral Program",
-            children: <ReferralProgramConfigTab />,
-          },
-          {
             key: "auth-login-methods",
             label: "Auth Login Methods",
             children: <AuthLoginMethodsConfigTab />,
@@ -120,17 +113,12 @@ export default function SystemSettingsPage() {
             children: <PremiumSubscriptionConfigTab />,
           },
           {
-            key: "number-peg-definitions",
-            label: "Number Peg Definitions",
-            children: <NumberPegDefinitionsConfigTab />,
-          },
-          {
             key: "advanced",
             label: "Advanced (All Settings)",
             children: (
               <>
                 <ProTable<SystemSettingDto>
-        scroll={{ x: 960 }}
+                  scroll={{ x: 960 }}
                   rowKey="id"
                   actionRef={actionRef}
                   columns={columns}

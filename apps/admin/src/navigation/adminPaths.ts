@@ -27,6 +27,7 @@ export const adminPaths = {
 
   configsRoot: '/admin/configs',
   configLimits: '/admin/configs/limits',
+  configPractice: '/admin/configs/practice',
   configXp: '/admin/configs/xp',
   configLevels: '/admin/configs/levels',
   configMilestones: '/admin/configs/milestones',

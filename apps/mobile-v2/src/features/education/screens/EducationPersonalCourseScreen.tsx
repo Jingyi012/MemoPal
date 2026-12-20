@@ -33,8 +33,14 @@ import { useEducationCopy } from '../i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EducationGuidedLearningPlayer } from '../components/EducationGuidedLearningPlayer';
 import type { EducationGuidedLearningSession } from '../types/educationPractice.types';
+import { PracticeRulesBoundary } from '../components/PracticeRulesBoundary';
+import type { PracticeRules } from '../../../../../../shared/learning/practiceRules.ts';
 
 export default function EducationPersonalCourseScreen() {
+  return <PracticeRulesBoundary>{rules => <Course rules={rules} />}</PracticeRulesBoundary>;
+}
+
+function Course({ rules }: { rules: PracticeRules }) {
   const { courseId = '', start, reviewObjectiveId, reviewMemoryId, roomId: startRoomId } = useLocalSearchParams<{ courseId: string; start?: string; reviewObjectiveId?: string; reviewMemoryId?: string; roomId?: string }>();
   const { user } = useAuth(); const router = useRouter(); const copy = useEducationCopy(); const { styles: s, theme: palette } = useLearningStyles();
   const { zh } = useLearningCopy();
@@ -116,12 +122,22 @@ export default function EducationPersonalCourseScreen() {
     ? courseProgressPercent([...assessmentIds], guidedProgress?.lessons) : '—';
   const savedBeforePractice = showScheduledWords(scheduledWords, currentLessons);
   const subjectTheme = learningThemeFor('', palette, course.data?.languageCode?.startsWith('en') ? 'english' : 'chinese');
+  function practiceFor(target: typeof units[number]) {
+    return personalWordPractice(
+      target.studyItems,
+      course.data?.languageCode ?? null,
+      (word, language) => !!vocabularyArtwork(word, language),
+      target.wordQuestions?.map(link => link.studyItemId),
+      rules,
+    );
+  }
+
   const savePosition = (value: NonNullable<typeof positionRef.current>) => {
     if (reviewing) return;
     positionRef.current = value;
     const target = units.find(item => item.objectiveId === value.objectiveId);
     if (isWordCourse && target) {
-      const games = personalWordPractice(target.studyItems, course.data?.languageCode ?? null, (word, language) => !!vocabularyArtwork(word, language), target.wordQuestions?.map(link => link.studyItemId));
+      const games = practiceFor(target);
       activity.touch({ source: 'personal', courseId, sectionId: target.id, position: value.readingPosition, finished: value.readingFinished,
         gameStep: value.gameStep, gameRevision: games ? personalWordGameRevision(target.studyItems, games.activities) : null, syncPending: true });
       if (!needsChoice) sync.update({ ...value, gameVersion: 1,
@@ -136,13 +152,16 @@ export default function EducationPersonalCourseScreen() {
     const last = activity.data?.find(item => item.source === 'personal' && item.courseId === courseId && item.sectionId === units[index]?.id);
     const current = resume && positionRef.current?.objectiveId === target.objectiveId ? positionRef.current : undefined;
     const remote = !current && positionChoice !== 'device' && resume && sync.cursor?.contentCurrent && sync.cursor.gameVersion === 1 && sync.cursor.objectiveId === target.objectiveId ? sync.cursor : undefined;
-    const targetGames = personalWordPractice(target.studyItems, course.data?.languageCode ?? null, (word, language) => !!vocabularyArtwork(word, language), target.wordQuestions?.map(link => link.studyItemId));
+    const targetGames = practiceFor(target);
     const targetRevision = targetGames ? personalWordGameRevision(target.studyItems, targetGames.activities) : null;
     const resumeReading = resume && !current && (!sync.cursor || positionChoice === 'device') && !!last && (!last.syncPending || last.gameRevision === targetRevision);
     const nextReading = current ? { position: current.readingPosition, finished: current.readingFinished }
       : remote ? { position: Math.min(remote.readingPosition, Math.max(0, target.studyItems.length - 1)), finished: remote.readingFinished }
       : resumeReading ? { position: last.position ?? 0, finished: last.finished ?? false } : { position: 0, finished: false };
-    const savedStep = current ? current.gameStep : remote ? remote.gameStep : resumeReading ? last.gameStep ?? null : null;
+    // Keep reading progress, but never use a step index from a different activity sequence.
+    const planChanged = !!last?.gameRevision && last.gameRevision !== targetRevision;
+    const savedStep = current ? current.gameStep : planChanged ? null
+      : remote ? remote.gameStep : resumeReading ? last.gameStep ?? null : null;
     const nextStep = resumeWordStep(savedStep, targetGames?.activities ?? [],
       !!targetGames && !reviewObjectiveId && !!target.assessmentId && !completed(index));
     setReading(nextReading);
@@ -218,8 +237,7 @@ export default function EducationPersonalCourseScreen() {
     },
   } : undefined;
   const objective = unit ? { id: unit.objectiveId, title: unit.title, studyItems: unit.studyItems, recommendedMemorySet: null } : undefined;
-  const wordGames = unit ? personalWordPractice(unit.studyItems, course.data?.languageCode ?? null,
-    (word, language) => !!vocabularyArtwork(word, language), unit.wordQuestions?.map(link => link.studyItemId)) : undefined;
+  const wordGames = unit ? practiceFor(unit) : undefined;
   const currentGameRevision = unit && wordGames ? personalWordGameRevision(unit.studyItems, wordGames.activities) : null;
   const integratedQuestions = !!unit && integratesAllPersonalQuestions(
     guidedProgress?.lessons.find(lesson => lesson.assessmentId === unit.assessmentId)?.questionCount, unit.wordQuestions ?? [], wordGames?.activities ?? []);

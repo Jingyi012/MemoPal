@@ -1,0 +1,83 @@
+{
+  "rooms": [
+    {
+      "id": "living-room",
+      "name": "Cozy Living Room",
+      "imageUrl": "/assets/palace-scenes/cozy-living-room.webp",
+      "aspectRatio": 1.5,
+      "spots": [
+        {
+          "id": "armchair",
+          "name": "Armchair",
+          "x": 0.15,
+          "y": 0.64,
+          "story": "A shiny {word} sits in the armchair!"
+        },
+        {
+          "id": "bookshelf",
+          "name": "Bookshelf",
+          "x": 0.87,
+          "y": 0.37,
+          "story": "{word} peeks between the books!"
+        },
+        {
+          "id": "window",
+          "name": "Window",
+          "x": 0.44,
+          "y": 0.27,
+          "story": "A huge {word} taps on the window!"
+        },
+        {
+          "id": "plant",
+          "name": "Plant",
+          "x": 0.79,
+          "y": 0.79,
+          "story": "A {word} grows from the plant!"
+        },
+        {
+          "id": "table",
+          "name": "Table",
+          "x": 0.48,
+          "y": 0.77,
+          "story": "A tiny {word} dances on the table!"
+        },
+        {
+          "id": "clock",
+          "name": "Clock",
+          "x": 0.73,
+          "y": 0.12,
+          "story": "{word} spins around the clock!"
+        },
+        {
+          "id": "cushion",
+          "name": "Cushion",
+          "x": 0.14,
+          "y": 0.54,
+          "story": "A giant {word} rests on the cushion!"
+        },
+        {
+          "id": "rug",
+          "name": "Rug",
+          "x": 0.37,
+          "y": 0.93,
+          "story": "The rug rolls around the {word}!"
+        },
+        {
+          "id": "picture",
+          "name": "Picture",
+          "x": 0.1,
+          "y": 0.35,
+          "story": "A {word} appears in the picture!"
+        },
+        {
+          "id": "wall-shelf",
+          "name": "Wall shelf",
+          "x": 0.14,
+          "y": 0.21,
+          "story": "A {word} sits on the wall shelf!"
+        }
+      ],
+      "palaceSceneId": "palace-guest-living-room"
+    }
+  ]
+}

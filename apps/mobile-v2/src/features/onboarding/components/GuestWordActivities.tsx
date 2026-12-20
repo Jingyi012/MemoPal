@@ -148,9 +148,20 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
     || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image])));
   const title = listen ? t('guestListenFind') : speak ? t('guestSayWord', { word: word.name }) : spell ? t('guestBuildWord') : write ? t('guestWriteWord') : kind === 'picture' ? t('guestMatchPicture') : t('guestChooseMeaning');
   const label = listen ? t('guestListen') : speak ? t('guestSpeak') : t('guestWordPlay');
-  const skipWriting = write && feedback !== true && failedResponse === null
-    ? <AppButton variant="tertiary" size="compact" label={t('guestSkipWriting')} disabled={checking}
-    onPress={() => { if (!checkingRef.current) { Keyboard.dismiss(); onSkipWriting?.(); onNext(); } }} /> : null;
+  // Keep Skip away from the previous screen's Next button to prevent double-tap skips.
+  const skipLabel = write ? t('guestSkipWriting') : speak ? t('guestSkipSpeaking') : t('guestSkipListening');
+  const canSkip = (write || speak || listen) && feedback !== true && failedResponse === null;
+  const skipAction = canSkip ? (
+    <AppButton variant="tertiary" size="compact" label={t('guestSkip')} accessibilityLabel={skipLabel}
+      disabled={checking} onPress={() => {
+        if (checkingRef.current) return;
+        if (write) {
+          Keyboard.dismiss();
+          onSkipWriting?.();
+        }
+        onNext();
+      }} />
+  ) : null;
   const checkWritten = () => {
     if (!typed.trim() || checkingRef.current || feedback !== undefined || failedResponse !== null) return;
     Keyboard.dismiss();
@@ -181,7 +192,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       ? t('guestWritingClue', { letter: clue.letter, position: clue.position })
       : t('guestExtraLetters', { position: clue.position }))
     : listen ? t('guestListenAgain') : kind === 'picture' ? t('guestPictureClue') : t('guestMeaningClue');
-  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} headerAction={skipWriting} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
+  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} headerAction={skipAction} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
     footer={failedResponse !== null ? <>
       <Text accessibilityRole="alert" style={styles.body}>{pendingUnreadable
         ? interfaceLanguage === 'zh' ? '无法读取此设备保存的待处理答案。你可以保留它，或放弃后继续。' : 'The pending answer on this device cannot be read. You can keep it or discard it to continue.'
@@ -215,12 +226,10 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
         setSelected(undefined);
         setFeedback(undefined);
       }
-    }} /></> : speak ? <>
-      <MemoButton secondary label={t('guestSkipSpeaking')} onPress={onNext} />
-    </> : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
+    }} /></> : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
       onPress={() => { const answer = built.map(id => letters[id]).join(''); void submit(answer, answer.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase()); }} />
       {!checkAnswer && !hasSpellingClue ? <MemoButton secondary label={t('guestSkipSpelling')} onPress={onNext} /> : null}</>
-      : listen ? <MemoButton secondary label={t('guestSkipListening')} onPress={onNext} /> : null}>
+      : null}>
     <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
     {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={styles.gameArt}>
       <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />

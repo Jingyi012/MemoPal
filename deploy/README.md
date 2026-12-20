@@ -76,6 +76,28 @@ deployment can bring the schema up to the latest migration automatically. Set
 it to `false` when migrations are managed separately, then enable it for an
 intentional migration release.
 
+## Starter courses in production
+
+The API embeds one JSON file per course from
+`apps/api/src/MemoPal.Api/Security/StarterCourses`. Keep unit, lesson and word
+IDs stable. Validate the release against an isolated PostgreSQL instance
+before rollout. The integration suite uses `MEMOPAL_CREDIT_TEST_CONNECTION`
+to create disposable databases. Never set it to a production connection.
+
+With `EducationStarterCatalog__Enabled=true`, startup seeds missing courses
+under a transaction-scoped PostgreSQL advisory lock. A clean database receives
+9 courses, each with 10 titled lessons and one published word assessment per
+lesson, for 371 cards in total. Enable `AdminBootstrap__SeedStarterContent`
+for the matching Palace templates. Leave demo gamification data disabled.
+
+The first-release outline is identified by `originalUnitCount`, stable IDs,
+card text, lesson revisions and publication state. An intact outline receives
+only the extra units. An edited, withdrawn, deleted or partial outline stays
+in place for administrator review. Existing sessions keep their assessment IDs.
+Additional lessons can reduce the percentage shown for an expanded course.
+Back up the database before rollout. Disable the catalog flag to stop future
+runs. Rolling back the API image alone does not remove published lessons.
+
 ## Legacy Journey cutover
 
 The current API source has removed the legacy Journey catalog, progress,
@@ -119,12 +141,9 @@ curl --fail --silent --show-error "$API_BASE/v1/journey/catalog" | node deploy/c
 
 Exit code `0` means the publication matches the checked-in starter edition or
 the API explicitly returned no publication. Code `2` reports deployment changes
-or drift in the V2 bundle, with catalog IDs and field names. Code `1` means the
-input could not be compared. A 404 from the retired route is not an empty
-publication: use the captured pre-deployment response for the comparison. The
-comparison checks activities in order and verifies registered word-image bytes
-in the V2 bundle. V2 uses its Cozy Living Room template for the built-in
-lessons. Existing saved rooms keep their own images and landmarks.
+with catalog IDs and field names. Code `1` means the input could not be compared.
+The legacy snapshot audit is independent of the current mobile release. The
+retired route returning 404 does not establish that no publication existed.
 
 Confirm active clients and Admin usage from deployment records. Resolve any
 distinct published content and recovery dependencies before deploying the
@@ -134,7 +153,7 @@ cover persisted references and local release files. Traffic, active recovery,
 and the availability of deployed replacements require those separate checks.
 
 This source cleanup does not delete the `journey.publication` setting, private
-checkpoint rows, bundled starter catalog, or files under `Assets/Journey/Media`;
+checkpoint rows or files under `Assets/Journey/Media`;
 Palace rooms can still reference those media URLs, which the API continues to
 serve. Shared Practice Attempts remain available. Any future data retirement
 requires a separate reviewed backup and migration plan.

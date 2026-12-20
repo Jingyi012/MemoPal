@@ -17,7 +17,7 @@
 	</ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Security\EducationV2Starter.v1.json" />
+    <EmbeddedResource Include="Security\StarterCourses\*.json" />
     <Content Include="$(SharedArt)/palaces/*.png;$(SharedArt)/palaces/cozy-living-room.webp" Link="Assets/PalaceScenes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(SharedArt)/companions/**/*.png" Link="Assets/Companions/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(SharedArt)/journey/**/*.webp" Link="Assets/Journey/Media/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -61,7 +61,7 @@ public sealed class EducationStarterCatalogSeederTests
         Assert.Equal("Useful words for home, school and daily life.",
             (await verify.EducationCourses.SingleAsync(x => x.Id == "system-v2-everyday-english")).Description);
         Assert.Equal(9, await verify.EducationCourses.CountAsync());
-        Assert.Equal(131, await verify.EducationQuestions.CountAsync());
+        Assert.Equal(371, await verify.EducationQuestions.CountAsync());
         Assert.False(await verify.EducationCourses.AnyAsync(x => x.Id == "system-v2-memory-foundations" || x.Id == "system-v2-school-science"));
         Assert.False(await verify.EducationCourses.AnyAsync(x => x.Id == "system-learn-fractions-v1" || x.Id == "system-learn-patterns-v1"));
     }
@@ -106,13 +106,19 @@ public sealed class EducationStarterCatalogSeederTests
         Assert.Equal(5, courses.Count(x => x.SubjectCode == "english"));
         Assert.Equal(2, courses.Count(x => x.SubjectCode == "chinese"));
         Assert.Equal(2, courses.Count(x => x.SubjectCode == "malay"));
-        Assert.Equal(30, await db.EducationAssessments.CountAsync());
-        Assert.Equal(131, await db.EducationObjectiveStudyItems.CountAsync());
+        Assert.Equal(90, await db.EducationAssessments.CountAsync());
+        Assert.Equal(371, await db.EducationObjectiveStudyItems.CountAsync());
         Assert.All(await db.EducationAssessments.Include(x => x.Questions).ToListAsync(), lesson => {
             Assert.True(lesson.IsPublicPractice);
             Assert.NotEmpty(lesson.Questions);
-            Assert.All(lesson.Questions, question => Assert.Contains(question.Type, new[] { "single-choice", "fill-blank" }));
+            Assert.All(lesson.Questions, question => Assert.Equal("fill-blank", question.Type));
         });
+        foreach (var course in courses)
+        {
+            var lessons = await db.EducationAssessments.Where(a => a.CourseId == course.Id).ToListAsync();
+            Assert.Equal(10, lessons.Select(l => l.Title).Distinct().Count());
+            Assert.All(lessons, l => Assert.False(string.IsNullOrWhiteSpace(l.Title)));
+        }
         var edited = courses.First();
         edited.Title = "Edited by an administrator";
         edited.SetPublic(false, DateTime.UtcNow);
@@ -121,6 +127,49 @@ public sealed class EducationStarterCatalogSeederTests
         var preserved = await db.EducationCourses.SingleAsync(x => x.Id == edited.Id);
         Assert.Equal("Edited by an administrator", preserved.Title);
         Assert.False(preserved.IsPublic);
+    }
+
+    [Theory]
+    [InlineData(false, false, 10)]
+    [InlineData(true, false, 1)]
+    [InlineData(false, true, 10)]
+    [InlineData(true, true, 1)]
+    public async Task Only_extends_an_unmodified_original_outline(bool edited, bool migrated, int expectedLessons)
+    {
+        const string id = "system-v2-cafe-english";
+        await using var source = CreateContext("full", new());
+        await new EducationStarterCatalogSeeder(source).SeedAsync();
+        source.ChangeTracker.Clear();
+
+        // Build the original one-unit installation in an independent database.
+        await using var original = CreateContext("original", new());
+        var course = await source.EducationCourses.AsNoTracking().SingleAsync(c => c.Id == id);
+        var unit = await source.EducationCourseUnits.AsNoTracking().SingleAsync(u => u.CourseId == id && u.Position == 0);
+        var objective = await source.EducationObjectives.AsNoTracking().Include(o => o.StudyItems)
+            .SingleAsync(o => o.UnitId == unit.Id);
+        var lesson = await source.EducationAssessments.AsNoTracking().Include(a => a.Questions)
+            .SingleAsync(a => a.CourseId == id && a.Title == objective.Title);
+        if (edited) objective.StudyItems.First().Secondary = "An administrator's clue";
+        original.AddRange(course, unit, objective, lesson);
+        if (migrated)
+        {
+            course.OutlineVersion++;
+            var archived = new EducationAssessment
+                { Id = $"{id}-tea-break", CourseId = id, UserId = "system", Title = lesson.Title };
+            archived.Questions.Add(new EducationQuestion { Id = $"{archived.Id}-q01", AssessmentId = archived.Id });
+            archived.Publish(DateTime.UtcNow);
+            original.EducationAssessments.Add(archived);
+        }
+        original.EducationGuidedLearningSessions.Add(new EducationGuidedLearningSession
+            { UserId = "learner", CourseId = id, AssessmentId = lesson.Id, Version = 7 });
+        await original.SaveChangesAsync();
+
+        await new EducationStarterCatalogSeeder(original).SeedAsync();
+        await new EducationStarterCatalogSeeder(original).SeedAsync();
+        Assert.Equal(expectedLessons, await original.EducationAssessments.CountAsync(a => a.CourseId == id && a.IsPublicPractice));
+        Assert.Equal(expectedLessons, await original.EducationObjectives.CountAsync(o => o.CourseId == id));
+        Assert.Equal(7, (await original.EducationGuidedLearningSessions.SingleAsync(s => s.AssessmentId == lesson.Id)).Version);
+        if (edited) Assert.True(await original.EducationObjectiveStudyItems.AnyAsync(c => c.Secondary == "An administrator's clue"));
     }
 
     private static AppDbContext CreateContext(string name,

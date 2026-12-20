@@ -2,7 +2,6 @@ import { Image } from 'antd';
 import { DefinitionCrudTab } from '../components/DefinitionCrudTab';
 import { AppearanceDefinitionForm } from '../components/AppearanceDefinitionForm';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
-import { PortalSectionNav } from '../../../components/PortalSectionNav';
 import { useAdminAppearanceApi } from '../hooks/useAdminAppearanceApi';
 import { useAdminMediaApi } from '../../../hooks/useAdminMediaApi';
 import type { AppearanceDefinitionDto, AppearanceDefinitionUpsertRequest } from '../../../types/appearance';
@@ -19,7 +18,7 @@ export default function AppearanceDefinitionsPage() {
     assetKey: payload.assetKey?.trim() || payload.key.trim(),
   });
   return (
-    <PortalPageContainer title="Appearance Studio" description="Configure profile frames and companion wardrobe items, including companion compatibility and outfit sets." eyebrow="Gamification" navigation={<PortalSectionNav section="configs" />}>
+    <PortalPageContainer title="Appearance" description="Configure profile frames and companion wardrobe items, including companion compatibility and outfit sets." eyebrow="Access & personalization">
       <DefinitionCrudTab<AppearanceDefinitionDto>
         title="Appearance item"
         modalWidth={1120}

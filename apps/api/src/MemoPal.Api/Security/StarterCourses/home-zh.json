@@ -1,0 +1,140 @@
+{
+  "id": "home-zh",
+  "title": "我的一天",
+  "subjectId": "chinese",
+  "language": "zh-Hans",
+  "description": "从起床到放学回家，学习一天里看见和用到的东西。",
+  "units": [
+    {
+      "id": "part-1",
+      "title": "早安，家里",
+      "lessons": [
+        {
+          "id": "u1-l1",
+          "title": "我的卧室",
+          "words": [
+            { "id": "w1-1-1", "name": "床", "meaning": "bed" },
+            { "id": "w1-1-2", "name": "窗户", "meaning": "window" },
+            { "id": "w1-1-3", "name": "门", "meaning": "door" },
+            { "id": "w1-1-4", "name": "灯", "meaning": "lamp" }
+          ]
+        },
+        {
+          "id": "u1-l2",
+          "title": "早餐时间",
+          "words": [
+            { "id": "w1-2-1", "name": "鸡蛋", "meaning": "egg" },
+            { "id": "w1-2-2", "name": "牛奶", "meaning": "milk" },
+            { "id": "w1-2-3", "name": "面包", "meaning": "bread" },
+            { "id": "w1-2-4", "name": "苹果", "meaning": "apple" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "一起上学",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "整理书包",
+          "words": [
+            { "id": "w2-1-1", "name": "书", "meaning": "book" },
+            { "id": "w2-1-2", "name": "铅笔", "meaning": "pencil" },
+            { "id": "w2-1-3", "name": "尺子", "meaning": "ruler" },
+            { "id": "w2-1-4", "name": "橡皮", "meaning": "eraser" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "走进教室",
+          "words": [
+            { "id": "w2-2-1", "name": "椅子", "meaning": "chair" },
+            { "id": "w2-2-2", "name": "桌子", "meaning": "table" },
+            { "id": "w2-2-3", "name": "黑板", "meaning": "blackboard" },
+            { "id": "w2-2-4", "name": "老师", "meaning": "teacher" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "放学以后",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "公园散步",
+          "words": [
+            { "id": "w3-1-1", "name": "花", "meaning": "flower" },
+            { "id": "w3-1-2", "name": "树", "meaning": "tree" },
+            { "id": "w3-1-3", "name": "小鸟", "meaning": "bird" },
+            { "id": "w3-1-4", "name": "太阳", "meaning": "sun" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "回到家里",
+          "words": [
+            { "id": "w3-2-1", "name": "猫", "meaning": "cat" },
+            { "id": "w3-2-2", "name": "狗", "meaning": "dog" },
+            { "id": "w3-2-3", "name": "鱼", "meaning": "fish" },
+            { "id": "w3-2-4", "name": "兔子", "meaning": "rabbit" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "晚饭时光",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "准备晚餐",
+          "words": [
+            { "id": "w4-1-1", "name": "厨房", "meaning": "kitchen" },
+            { "id": "w4-1-2", "name": "蔬菜", "meaning": "vegetables" },
+            { "id": "w4-1-3", "name": "米饭", "meaning": "cooked rice" },
+            { "id": "w4-1-4", "name": "汤", "meaning": "soup" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "餐桌礼仪",
+          "words": [
+            { "id": "w4-2-1", "name": "筷子", "meaning": "chopsticks" },
+            { "id": "w4-2-2", "name": "碗", "meaning": "bowl" },
+            { "id": "w4-2-3", "name": "勺子", "meaning": "spoon" },
+            { "id": "w4-2-4", "name": "盘子", "meaning": "plate" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "准备休息",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "洗漱时间",
+          "words": [
+            { "id": "w5-1-1", "name": "牙刷", "meaning": "toothbrush" },
+            { "id": "w5-1-2", "name": "牙膏", "meaning": "toothpaste" },
+            { "id": "w5-1-3", "name": "毛巾", "meaning": "towel" },
+            { "id": "w5-1-4", "name": "肥皂", "meaning": "soap" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "睡前故事",
+          "words": [
+            { "id": "w5-2-1", "name": "月亮", "meaning": "moon" },
+            { "id": "w5-2-2", "name": "星星", "meaning": "stars" },
+            { "id": "w5-2-3", "name": "枕头", "meaning": "pillow" },
+            { "id": "w5-2-4", "name": "晚安", "meaning": "good night" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 3
+}

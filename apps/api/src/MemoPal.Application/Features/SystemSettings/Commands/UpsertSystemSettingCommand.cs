@@ -34,6 +34,20 @@ public sealed class UpsertSystemSettingCommandHandler
         if (string.Equals(key, ProtectedSystemSettingKeys.LegacyJourneyPublication, StringComparison.OrdinalIgnoreCase))
             return ApiResponse<SystemSettingDto>.Fail("This archived setting cannot be edited through system settings.");
         var normalizedValue = request.Request.Value ?? string.Empty;
+        if (key == SystemSettingKeys.TrialRules)
+        {
+            var trial = TrialRules.Parse(normalizedValue);
+            if (trial is null)
+                return ApiResponse<SystemSettingDto>.Fail("Each trial level needs 3–5 distinct words, translations and clues.");
+            normalizedValue = JsonSerializer.Serialize(trial, JsonSerializerOptions.Web);
+        }
+        if (key == SystemSettingKeys.PracticeRules)
+        {
+            var rules = PracticeRules.Parse(normalizedValue);
+            if (rules is null)
+                return ApiResponse<SystemSettingDto>.Fail("Invalid practice settings. Check the lesson limits, choices and spelling intervals.");
+            normalizedValue = JsonSerializer.Serialize(rules, JsonSerializerOptions.Web);
+        }
         if (key.StartsWith("ai.", StringComparison.OrdinalIgnoreCase))
         {
             if (key is not (AiSettings.Text or AiSettings.Images or AiSettings.Credits))

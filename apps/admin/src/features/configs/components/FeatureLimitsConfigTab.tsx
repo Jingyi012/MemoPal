@@ -1,87 +1,141 @@
-import React from "react";
-import { Tabs, Space, Alert } from "antd";
-import AdvancedJsonEditor from "../../../components/AdvancedJsonEditor";
-import ConfigEditorForm from "../../../components/ConfigEditorForm";
-import { useConfigEditor } from "../../../hooks/useConfigEditor";
 import {
-  FEATURE_LIMITS_DEFAULT,
-  FEATURE_LIMITS_SCHEMA,
-} from "../../../schemas/systemSettings";
+  Alert,
+  Button,
+  Card,
+  Col,
+  Form,
+  InputNumber,
+  Row,
+  Segmented,
+  Skeleton,
+  Space,
+  Typography,
+  message,
+} from 'antd';
+import { useConfigEditor } from '../../../hooks/useConfigEditor';
+import { FEATURE_LIMITS_DEFAULT } from '../../../schemas/systemSettings';
 
-/**
- * Feature Limits Configuration Editor
- * Allows admins to set resource limits for free and premium users
- */
-export const FeatureLimitsTab: React.FC = () => {
-  const { config, isLoading, error, saveConfig } =
-    useConfigEditor({
-      configKey: "feature.limits",
-      defaultValue: FEATURE_LIMITS_DEFAULT as unknown as Record<
-        string,
-        unknown
-      >,
-    });
+const access = [
+  ['multiLessonPremiumOnly', 'Multiple lessons per course'],
+  ['wordPhotosPremiumOnly', 'Photos for individual words'],
+  ['customCoverPremiumOnly', 'Uploaded course covers'],
+] as const;
 
-  const handleFormSubmit = async (data: Record<string, unknown>) => {
-    await saveConfig(data);
-  };
+const limits = [
+  ['customPalaces', 'Custom rooms'],
+  ['customLocationsPerPalace', 'Landmarks per room'],
+] as const;
 
-  const handleAdvancedSubmit = async (data: any) => {
-    await saveConfig(data);
-  };
+export default function FeatureLimitsTab() {
+  const editor = useConfigEditor({
+    configKey: 'feature.limits',
+    defaultValue: { ...FEATURE_LIMITS_DEFAULT },
+  });
+  const [toast, context] = message.useMessage();
+  if (editor.isInitialLoad) return <Skeleton active />;
+  if (editor.loadError)
+    return (
+      <Alert
+        type="error"
+        message={editor.loadError}
+        showIcon
+        action={<Button onClick={() => void editor.refreshConfig()}>Retry</Button>}
+      />
+    );
+
+  async function save(values: Record<string, unknown>) {
+    try {
+      // Keep stored limits for older clients without presenting them as current course restrictions.
+      await editor.saveConfig({ ...editor.config, ...values });
+      void toast.success('Access and limits saved');
+    } catch {
+      // The editor displays the API error without discarding the form.
+    }
+  }
 
   return (
-    <Space direction="vertical" style={{ width: "100%" }}>
-      {error && (
-        <Alert
-          type="error"
-          message="Error"
-          description={error}
-          showIcon
-          closable
-        />
-      )}
-
-      <Alert
-        type="info"
-        message="Personal course creation"
-        description="Check a feature to require an active subscription when saving a new personal course. Unchecked features are open. Existing lessons, review and built-in covers remain accessible."
-        showIcon
-        style={{ marginBottom: 16 }}
-      />
-
-      <Tabs
-        items={[
-          {
-            key: "form",
-            label: "Access & limits",
-            children: (
-              <ConfigEditorForm
-                schema={FEATURE_LIMITS_SCHEMA}
-                formData={config}
-                onSubmit={handleFormSubmit}
-                title="Feature Limits Configuration"
-                loading={isLoading}
-              />
-            ),
-          },
-          {
-            key: "advanced",
-            label: "Advanced (JSON)",
-            children: (
-              <AdvancedJsonEditor
-                value={config}
-                schema={FEATURE_LIMITS_SCHEMA}
-                onSubmit={handleAdvancedSubmit}
-                title="Advanced Feature Limits Configuration"
-                loading={isLoading}
-              />
-            ),
-          },
-        ]}
-      />
-    </Space>
+    <>
+      {context}
+      <Form
+        key={JSON.stringify(editor.config)}
+        layout="vertical"
+        disabled={editor.isLoading}
+        initialValues={{
+          ...FEATURE_LIMITS_DEFAULT,
+          multiLessonPremiumOnly: false,
+          wordPhotosPremiumOnly: false,
+          customCoverPremiumOnly: false,
+          ...editor.config,
+        }}
+        onFinish={save}
+        requiredMark={false}
+      >
+        <Row gutter={[20, 20]}>
+          <Col xs={24} lg={12}>
+            <Card title="Personal courses">
+              <Typography.Paragraph type="secondary">
+                Applies when saving a course. Existing lessons and reviews stay accessible.
+              </Typography.Paragraph>
+              {access.map(([name, label]) => (
+                <Form.Item
+                  key={name}
+                  name={name}
+                  label={label}
+                  getValueProps={(value) => ({ value: value ? 'premium' : 'all' })}
+                  normalize={(value) => value === 'premium'}
+                >
+                  <Segmented
+                    options={[
+                      { value: 'all', label: 'Everyone' },
+                      { value: 'premium', label: 'Premium only' },
+                    ]}
+                  />
+                </Form.Item>
+              ))}
+            </Card>
+          </Col>
+          <Col xs={24} lg={12}>
+            <Card title="Memory rooms">
+              <Typography.Paragraph type="secondary">
+                Set the maximum for each plan. A zero room limit disables new custom rooms.
+              </Typography.Paragraph>
+              {limits.map(([name, label]) => (
+                <div key={name}>
+                  <Typography.Text strong>{label}</Typography.Text>
+                  <Row gutter={12}>
+                    {(['free', 'premium'] as const).map((tier) => (
+                      <Col span={12} key={tier}>
+                        <Form.Item
+                          name={[name, tier]}
+                          label={tier === 'free' ? 'Free' : 'Premium'}
+                          rules={[
+                            {
+                              required: true,
+                              type: 'integer',
+                              min: 0,
+                              max: 2147483647,
+                              message: 'Enter a non-negative whole number.',
+                            },
+                          ]}
+                        >
+                          <InputNumber min={0} style={{ width: '100%' }} />
+                        </Form.Item>
+                      </Col>
+                    ))}
+                  </Row>
+                </div>
+              ))}
+            </Card>
+          </Col>
+        </Row>
+        {editor.error && <Alert type="error" showIcon message={editor.error} />}
+        <Space style={{ marginTop: 20 }}>
+          <Button type="primary" htmlType="submit" loading={editor.isLoading}>
+            Save access and limits
+          </Button>
+          <Button htmlType="reset">Discard edits</Button>
+        </Space>
+      </Form>
+    </>
   );
-};
-
-export default FeatureLimitsTab;
+}

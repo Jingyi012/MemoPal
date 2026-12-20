@@ -25,7 +25,7 @@ export default function ReferralUsersPage() {
   }, [selectedReferrer]);
 
   return (
-    <PortalPageContainer title="Referral activity" description="Explore referrers, redeemed invitations and the rewards they earned." eyebrow="Referral program" navigation={<PortalSectionNav section="referrals" />}>
+    <PortalPageContainer title="Referral activity" description="Explore referrers, redeemed invitations and the rewards they earned." eyebrow="Referral program" navigation={<PortalSectionNav />}>
       <Space direction='vertical' size={16} style={{ width: '100%' }}>
         <Card className='portal-table-card' title='Referrers'>
           <ProTable<ReferralUserView>

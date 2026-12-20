@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MemoPal.Api.Security;
+using MemoPal.Application.Common.Settings;
 using MemoPal.Domain.Common;
 using MemoPal.Infrastructure.Persistence;
 using MemoPal.IntegrationTests.Fixtures;
@@ -18,16 +19,16 @@ public sealed class EducationStarterCatalogEndpointsTests(StarterCatalogWebAppli
     [InlineData("nature-trip")]
     [InlineData("home-zh")]
     [InlineData("market-ms")]
-    public async Task New_courses_have_three_units_six_lessons_and_playable_progress(string key)
+    public async Task New_courses_have_five_units_ten_lessons_and_playable_progress(string key)
     {
         using var client = factory.CreateClient();
         await RegisterAsync(client);
         var id = "system-v2-" + key;
         using var course = await DataAsync(await client.GetAsync($"/v1/education/public/courses/{id}"));
         var objectives = course.RootElement.GetProperty("objectives").EnumerateArray().ToArray();
-        Assert.Equal(6, objectives.Length);
+        Assert.Equal(10, objectives.Length);
         var units = course.RootElement.GetProperty("units").EnumerateArray().ToArray();
-        Assert.Equal(3, units.Length);
+        Assert.Equal(5, units.Length);
         Assert.All(units, unit => Assert.Equal(2, unit.GetProperty("objectiveIds").GetArrayLength()));
         Assert.All(objectives, lesson => Assert.Equal(4, lesson.GetProperty("studyItems").GetArrayLength()));
         using var progress = await DataAsync(await client.GetAsync($"/v1/education/guided/courses/{id}/progress"));
@@ -485,6 +486,52 @@ public sealed class EducationStarterCatalogEndpointsTests(StarterCatalogWebAppli
         5 => new { type = "text", textValue = "borrow" },
         _ => throw new ArgumentOutOfRangeException(nameof(index))
     };
+
+    [Fact]
+    public async Task Practice_pacing_is_admin_only_and_invalid_updates_preserve_the_previous_rules()
+    {
+        using var learner = factory.CreateClient();
+        using var admin = factory.CreateClient();
+        await RegisterAsync(learner);
+        await RegisterAdminAsync(admin);
+
+        const string path = "/system-settings/practice-rules";
+        const string edit = "/admin/system-settings";
+        var rules = PracticeRules.Default with { ListeningLimit = 2, SpeakingLimit = 1, IncludeMeaning = false, MatchingChoices = 2 };
+        var payload = new { key = SystemSettingKeys.PracticeRules, value = JsonSerializer.Serialize(rules, JsonSerializerOptions.Web) };
+        Assert.Equal(HttpStatusCode.Forbidden, (await learner.PostAsJsonAsync(edit, payload)).StatusCode);
+        (await admin.PostAsJsonAsync(edit, payload)).EnsureSuccessStatusCode();
+
+        foreach (var invalid in new[] { "{}", "null", "{", JsonSerializer.Serialize(rules with { MatchingChoices = 5 }), JsonSerializer.Serialize(rules with { ListeningChoices = 1 }) })
+        {
+            var rejected = await admin.PostAsJsonAsync(edit, new { payload.key, value = invalid });
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        }
+
+        using var result = await DataAsync(await learner.GetAsync(path));
+        Assert.Equal(rules, result.RootElement.Deserialize<PracticeRules>(JsonSerializerOptions.Web));
+    }
+
+    [Fact]
+    public async Task Anonymous_trial_only_exposes_validated_levels()
+    {
+        using var guest = factory.CreateClient();
+        using var admin = factory.CreateClient();
+        await RegisterAdminAsync(admin);
+        var level = new TrialLevel([new("cat", "猫", "kucing", "Pet"), new("fish", "鱼", "ikan", "Fins"),
+            new("egg", "蛋", "telur", "Shell")], false, true, false, true, true);
+        var rules = new TrialRules(level, level, level);
+        Task<HttpResponseMessage> Save(TrialRules value) => admin.PostAsJsonAsync("/admin/system-settings",
+            new { key = SystemSettingKeys.TrialRules, value = JsonSerializer.Serialize(value, JsonSerializerOptions.Web) });
+        (await Save(rules)).EnsureSuccessStatusCode();
+        var duplicate = level with { Words = [level.Words[0], level.Words[0], level.Words[1]] };
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(rules with { Some = duplicate })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(rules with { Beginner = null! })).StatusCode);
+        using var result = await DataAsync(await guest.GetAsync("/system-settings/trial-rules"));
+        Assert.False(result.RootElement.GetProperty("beginner").GetProperty("speak").GetBoolean());
+        Assert.Equal(3, result.RootElement.GetProperty("some").GetProperty("words").GetArrayLength());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/system-settings/all")).StatusCode);
+    }
 
     private static async Task<string> RegisterAsync(HttpClient client)
     {

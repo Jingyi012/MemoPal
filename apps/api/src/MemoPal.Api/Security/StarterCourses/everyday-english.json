@@ -1,0 +1,163 @@
+{
+  "id": "everyday-english",
+  "title": "Everyday English",
+  "description": "Useful words for home, school and daily life.",
+  "subjectId": "english",
+  "language": "en-US",
+  "units": [
+    {
+      "id": "first-words",
+      "title": "Everyday Words",
+      "lessons": [
+        {
+          "id": "first-words",
+          "title": "Everyday Words",
+          "words": [
+            { "id": "apple", "name": "Apple", "meaning": "苹果" },
+            { "id": "cat", "name": "Cat", "meaning": "猫" },
+            { "id": "book", "name": "Book", "meaning": "书" },
+            { "id": "flower", "name": "Flower", "meaning": "花" },
+            { "id": "star", "name": "Star", "meaning": "星星" },
+            { "id": "dog", "name": "Dog", "meaning": "狗" },
+            { "id": "chair", "name": "Chair", "meaning": "椅子" },
+            { "id": "door", "name": "Door", "meaning": "门" },
+            { "id": "sun", "name": "Sun", "meaning": "太阳" },
+            { "id": "water", "name": "Water", "meaning": "水" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "at-home",
+      "title": "At Home",
+      "lessons": [
+        {
+          "id": "at-home",
+          "title": "At Home",
+          "words": [
+            { "id": "door", "name": "Door", "meaning": "门" },
+            { "id": "sofa", "name": "Sofa", "meaning": "沙发" },
+            { "id": "window", "name": "Window", "meaning": "窗户" },
+            { "id": "table", "name": "Table", "meaning": "桌子" },
+            { "id": "clock", "name": "Clock", "meaning": "钟" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "food-drink",
+      "title": "Food & Drinks",
+      "lessons": [
+        {
+          "id": "food-drink",
+          "title": "Food & Drinks",
+          "words": [
+            { "id": "apple", "name": "Apple", "meaning": "苹果" },
+            { "id": "milk", "name": "Milk", "meaning": "牛奶" },
+            { "id": "rice", "name": "Rice", "meaning": "米饭" },
+            { "id": "water", "name": "Water", "meaning": "水" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "title": "Around Town",
+      "lessons": [
+        {
+          "id": "town",
+          "title": "Around Town",
+          "words": [
+            { "id": "street", "name": "Street", "meaning": "街道" },
+            { "id": "park", "name": "Park", "meaning": "公园" },
+            { "id": "school", "name": "School", "meaning": "学校" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "title": "Tell a Story",
+      "lessons": [
+        {
+          "id": "story",
+          "title": "Tell a Story",
+          "words": [
+            { "id": "start", "name": "Start", "meaning": "开始" },
+            { "id": "next", "name": "Next", "meaning": "接着" },
+            { "id": "end", "name": "End", "meaning": "结束" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-6",
+      "title": "School life",
+      "lessons": [
+        {
+          "id": "u6-l1",
+          "title": "In my pencil case",
+          "words": [
+            { "id": "w6-1-1", "name": "Pencil", "meaning": "铅笔" },
+            { "id": "w6-1-2", "name": "Ruler", "meaning": "尺子" },
+            { "id": "w6-1-3", "name": "Eraser", "meaning": "橡皮" },
+            { "id": "w6-1-4", "name": "Pen", "meaning": "钢笔" }
+          ]
+        },
+        {
+          "id": "u6-l2",
+          "title": "At recess",
+          "words": [
+            { "id": "w6-2-1", "name": "Ball", "meaning": "球" },
+            { "id": "w6-2-2", "name": "Jump", "meaning": "跳跃" },
+            { "id": "w6-2-3", "name": "Run", "meaning": "跑步" },
+            { "id": "w6-2-4", "name": "Friend", "meaning": "朋友" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-7",
+      "title": "Outdoors",
+      "lessons": [
+        {
+          "id": "u7-l1",
+          "title": "Weather today",
+          "words": [
+            { "id": "w7-1-1", "name": "Rain", "meaning": "雨" },
+            { "id": "w7-1-2", "name": "Snow", "meaning": "雪" },
+            { "id": "w7-1-3", "name": "Wind", "meaning": "风" },
+            { "id": "w7-1-4", "name": "Cloud", "meaning": "云" }
+          ]
+        },
+        {
+          "id": "u7-l2",
+          "title": "In the garden",
+          "words": [
+            { "id": "w7-2-1", "name": "Tree", "meaning": "树" },
+            { "id": "w7-2-2", "name": "Leaf", "meaning": "树叶" },
+            { "id": "w7-2-3", "name": "Butterfly", "meaning": "蝴蝶" },
+            { "id": "w7-2-4", "name": "Bee", "meaning": "蜜蜂" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-8",
+      "title": "Bedtime",
+      "lessons": [
+        {
+          "id": "u8-l1",
+          "title": "Getting ready for bed",
+          "words": [
+            { "id": "w8-1-1", "name": "Bath", "meaning": "洗澡" },
+            { "id": "w8-1-2", "name": "Pillow", "meaning": "枕头" },
+            { "id": "w8-1-3", "name": "Blanket", "meaning": "毯子" },
+            { "id": "w8-1-4", "name": "Dream", "meaning": "梦" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 5
+}

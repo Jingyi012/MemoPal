@@ -28,6 +28,7 @@ import { usePreventRemove } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PracticeRulesBoundary } from '../components/PracticeRulesBoundary';
 import { usePersonalStudyCourse } from '../hooks/usePersonalStudy';
 import { restoreCourseRoom, hasValidWordRoomPrefix, resolveWordRoomLoci, wordRoomRevision } from '../utils/wordRoomPlacement';
 import { wordRoomSaveError } from '../utils/wordRoomSaveError';
@@ -39,10 +40,14 @@ import { useQueryClient } from '@tanstack/react-query';
 export default function MemoWordListPalaceScreen() {
   const { courseId, unitId, sceneId } = useLocalSearchParams<{ courseId?: string; unitId?: string; sceneId?: string }>();
   const { user } = useAuth();
-  return <MemoPalaceAccess><WordListPalace key={`${user?.id}:${courseId}:${unitId}:${sceneId}`} /></MemoPalaceAccess>;
+  return <MemoPalaceAccess>
+    <PracticeRulesBoundary>{rules =>
+      <WordListPalace key={`${user?.id}:${courseId}:${unitId}:${sceneId}`} choiceCount={rules.matchingChoices} />
+    }</PracticeRulesBoundary>
+  </MemoPalaceAccess>;
 }
 
-function WordListPalace() {
+function WordListPalace({ choiceCount }: { choiceCount: number }) {
   const { courseId = '', unitId = '', sceneId = '', fromReview, reviewMemoryId, skippedWriting } = useLocalSearchParams<{ skippedWriting?: string; reviewMemoryId?: string; fromReview?: string; courseId?: string; unitId?: string; sceneId?: string }>();
   const router = useRouter();
   const { user } = useAuth();
@@ -219,7 +224,7 @@ function WordListPalace() {
   };
   if ((existing || checking) && !stale && placed === items.length) {
     const returnToPlacement = existing ? leave.request : () => setChecking(false);
-    return <>{leave.dialog}<StarterRoomPractice recallOnly onAutoSave={(recall, _score, feedbackDone) => submit(recall, feedbackDone)} starter={practice} placements={placements} choiceCount={3}
+    return <>{leave.dialog}<StarterRoomPractice recallOnly onAutoSave={(recall, _score, feedbackDone) => submit(recall, feedbackDone)} starter={practice} placements={placements} choiceCount={choiceCount}
       courseWords={course.data?.units.flatMap(lesson => lesson.studyItems.map(item => item.primary))}
       onPlacementsChange={setPlacements} onBackToGames={returnToPlacement} onExit={returnToPlacement}
       resultPending={busy} resultActions={(_score, _total, recall) => <>

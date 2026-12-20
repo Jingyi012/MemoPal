@@ -1,110 +1,125 @@
 import {
-  BookOutlined,
+  ApartmentOutlined,
+  BarChartOutlined,
+  CrownOutlined,
   DashboardOutlined,
+  ThunderboltOutlined,
   EyeOutlined,
   LogoutOutlined,
   ReadOutlined,
-  ShareAltOutlined,
   SettingOutlined,
+  ShareAltOutlined,
   TeamOutlined,
-} from "@ant-design/icons";
-import { ProLayout } from "@ant-design/pro-components";
-import { Button, Flex, Typography } from "antd";
-import type { ReactNode } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
-import { adminMenuItems, type AdminMenuItem } from "../navigation/adminMenu";
-import { adminPaths } from "../navigation/adminPaths";
+  UserOutlined,
+} from '@ant-design/icons';
+import { ProLayout } from '@ant-design/pro-components';
+import { Button, Flex, Popover, Space, Typography } from 'antd';
+import type { ReactNode } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { portalMenu, type AdminMenuItem } from '../navigation/adminMenu';
+import { adminPaths } from '../navigation/adminPaths';
+import { useQuery } from '@tanstack/react-query';
+import { educationRelationshipsApi } from '../api/educationRelationshipsApi';
+import { educationKeys } from '../features/education/hooks/useEducationRelationships';
+import { isVerifiedGuardian } from '../features/education/utils/educationWorkspaceCapabilities';
+import { LearningNav } from './LearningNav';
+import { learningSection } from '../navigation/learningSetup';
+import { EducationLanguageSwitch } from '../features/education/components/EducationLanguageSwitch';
+import { useEducationText } from '../features/education/i18n/useEducationText';
 
-type LayoutMenuItem = Omit<AdminMenuItem, "icon" | "routes"> & {
+type LayoutMenuItem = Omit<AdminMenuItem, 'icon' | 'routes'> & {
   icon?: ReactNode;
   routes?: LayoutMenuItem[];
 };
 
+const menuIcons = {
+  dashboard: <DashboardOutlined />,
+  users: <TeamOutlined />,
+  learning: <ReadOutlined />,
+  referral: <ShareAltOutlined />,
+  moderation: <EyeOutlined />,
+  classes: <ApartmentOutlined />,
+  reports: <BarChartOutlined />,
+  subscriptions: <CrownOutlined />,
+  credits: <ThunderboltOutlined />,
+  generic: <SettingOutlined />,
+};
+
+function mapMenuWithIcons(items: AdminMenuItem[]): LayoutMenuItem[] {
+  return items.map(item => ({
+    ...item,
+    icon: item.icon && menuIcons[item.icon],
+    routes: item.routes && mapMenuWithIcons(item.routes),
+  }));
+}
+
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
+  const { t, language } = useEducationText();
   const location = useLocation();
   const navigate = useNavigate();
-
-  const mapMenuWithIcons = (items: AdminMenuItem[]): LayoutMenuItem[] =>
-    items.map((item) => ({
-      ...item,
-      icon:
-        item.icon === "dashboard" ? (
-          <DashboardOutlined />
-        ) : item.icon === "users" ? (
-          <TeamOutlined />
-        ) : item.icon === "content" ? (
-          <BookOutlined />
-        ) : item.icon === "learning" ? (
-          <ReadOutlined />
-        ) : item.icon === "referral" ? (
-          <ShareAltOutlined />
-        ) : item.icon === "moderation" ? (
-          <EyeOutlined />
-        ) : (
-          <SettingOutlined />
-        ),
-      routes: item.routes ? mapMenuWithIcons(item.routes) : undefined,
-    }));
+  const userId = user?.id ?? '';
+  const links = useQuery({
+    queryKey: educationKeys.guardianLinks(userId),
+    queryFn: educationRelationshipsApi.listGuardianLinks,
+    enabled: !!userId,
+  });
+  const menuItems = portalMenu(isAdmin, isVerifiedGuardian(userId, links.data ?? []), language === 'zh-Hans');
+  const section = isAdmin ? learningSection(location.pathname) : undefined;
+  const profileContent = <div className="education-profile-popover">
+    {user?.email && <>
+      <Typography.Text type="secondary">{t('signedInAs')}</Typography.Text>
+      <Typography.Text className="education-profile-email">{user.email}</Typography.Text>
+    </>}
+    <Space className="education-profile-language" align="center">
+      <Typography.Text>{t('language')}</Typography.Text>
+      <EducationLanguageSwitch />
+    </Space>
+    <Button block icon={<LogoutOutlined />} onClick={() => {
+      logout();
+      navigate(adminPaths.login);
+    }}>{t('logout')}</Button>
+  </div>;
 
   return (
-    <Flex style={{ height: "100vh", width: "100%" }}>
+    <Flex style={{ height: '100vh', width: '100%' }}>
       <ProLayout
         title="MemoPal"
         logo={false}
         fixSiderbar
-        style={{ width: "100%" }}
+        style={{ width: '100%' }}
         contentWidth="Fluid"
         siderWidth={248}
-        location={{ pathname: location.pathname }}
-        menu={{ defaultOpenAll: true }}
-        contentStyle={{
-          padding: "28px 32px 36px",
-          width: "100%",
-          maxWidth: "100%",
-        }}
+        location={{ pathname: section ? adminPaths.education : location.pathname }}
+        menu={{ defaultOpenAll: !isAdmin }}
+        contentStyle={{ padding: '24px clamp(14px, 3vw, 32px) 36px', width: '100%', maxWidth: '100%' }}
         token={{
-          bgLayout: "#f4f7f5",
+          bgLayout: '#f4f7f5',
           pageContainer: {
-            colorBgPageContainer: "#f4f7f5",
-            colorBgPageContainerFixed: "#f4f7f5",
+            colorBgPageContainer: '#f4f7f5',
+            colorBgPageContainerFixed: '#f4f7f5',
           },
           sider: {
-            colorMenuBackground: "#ffffff",
-            colorBgCollapsedButton: "#ffffff",
+            colorMenuBackground: '#ffffff',
+            colorBgCollapsedButton: '#ffffff',
           },
           header: {
-            colorBgHeader: "#ffffff",
-            colorHeaderTitle: "#193c38",
+            colorBgHeader: '#ffffff',
+            colorHeaderTitle: '#193c38',
           },
         }}
-        route={{
-          routes: mapMenuWithIcons(adminMenuItems),
-        }}
-        menuItemRender={(item, dom) =>
-          item.path ? <Link to={item.path}>{dom}</Link> : dom
-        }
+        route={{ routes: mapMenuWithIcons(menuItems) }}
+        menuItemRender={(item, dom) => item.path ? <Link to={item.path} aria-label={item.name} title={item.name}>{dom}</Link> : dom}
         actionsRender={() => [
-          <Typography.Text
-            key="user-email"
-            type="secondary"
-            style={{ fontSize: 12 }}
-          >
-            {user?.email}
-          </Typography.Text>,
-          <Button
-            key="logout"
-            icon={<LogoutOutlined />}
-            onClick={() => {
-              logout();
-              navigate(adminPaths.login);
-            }}
-          >
-            Logout
-          </Button>,
+          <Popover key="profile" trigger="click" placement="rightBottom" title={t('profile')} content={profileContent}>
+            <Button className="education-profile-trigger" type="text" aria-label={t('profile')} icon={<UserOutlined />}>
+              <span className="education-profile-username">{user?.displayName?.trim() || t('profile')}</span>
+            </Button>
+          </Popover>,
         ]}
       >
+        {section && <LearningNav section={section} />}
         <Outlet />
       </ProLayout>
     </Flex>

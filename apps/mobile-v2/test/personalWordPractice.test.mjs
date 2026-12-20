@@ -342,3 +342,17 @@ test('long linked lessons alternate dictation and tiles while retaining every qu
   assert.deepEqual(scored.slice(2).map(a => a.kind), Array(4).fill(['write', 'spell']).flat());
   assert.ok(integratesAllPersonalQuestions(10, names.map(id => ({ studyItemId: id, questionId: id })), scored));
 });
+
+test('configured pacing keeps scored words, limits choices and omits disabled extras', () => {
+  const names = ['cat', 'dog', 'egg', 'fish', 'cup', 'tea'];
+  const cards = names.map((name, i) => card(name, i, name, String(i)));
+  const rules = { listeningLimit: 2, speakingLimit: 1, listeningChoices: 2, matchingChoices: 2, initialSpellingWords: 1,
+    dictationsBetweenTiles: 2, includePicture: false, includeMeaning: false };
+  const { activities } = personalWordPractice(cards, 'en', () => true, names, rules);
+  assert.deepEqual(activities.map(item => item.kind),
+    ['listen', 'listen', 'speak', 'spell', 'write', 'write', 'spell', 'write', 'write']);
+  assert.equal(activities[0].options.length, 2);
+  assert.deepEqual(activities.slice(3).map(item => item.wordId), names);
+  const extras = personalWordPractice(cards, 'en', () => true, names, { ...rules, includePicture: true, includeMeaning: true });
+  assert.deepEqual(extras.activities.slice(-2).map(item => item.options.length), [2, 2]);
+});

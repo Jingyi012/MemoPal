@@ -18,6 +18,7 @@ const UsersPage = lazy(() => import('./pages/UsersPage'));
 const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage'));
 const AiCreditsPage = lazy(() => import('./features/ai-credits/pages/AiCreditsPage'));
 const SystemSettingsPage = lazy(() => import('./pages/SystemSettingsPage'));
+const PracticeRulesPage = lazy(() => import('./features/configs/pages/PracticeRulesPage'));
 const XpConfigsPage = lazy(() => import('./pages/XpConfigsPage'));
 const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -27,7 +28,6 @@ const MemoryCollectionEditorPage = lazy(() => import('./features/predefined-memo
 const PredefinedMemoryLessonCategoriesPage = lazy(() => import('./features/predefined-memory-lessons/pages/PredefinedMemoryLessonCategoriesPage'));
 const CommunityMemorySetsPage = lazy(() => import('./features/community-memory-sets/pages/CommunityMemorySetsPage'));
 const EducationCourseReportsPage = lazy(() => import('./features/education/pages/EducationCourseReportsPage'));
-const EducationLayout = lazy(() => import('./features/education/pages/EducationLayout'));
 const EducationHomePage = lazy(() => import('./features/education/pages/EducationHomePage'));
 const EducationClassroomsPage = lazy(() => import('./features/education/pages/EducationClassroomsPage'));
 const EducationFamilyAssignmentsPage = lazy(() => import('./features/education/pages/EducationFamilyAssignmentsPage'));
@@ -50,7 +50,7 @@ export default function App() {
       <Route path={adminPaths.forbidden} element={<ForbiddenPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/education" element={<EducationLayout />}>
+        <Route path="/education" element={<Layout />}>
           <Route index element={<EducationHomePage />} />
           <Route path="home" element={<Navigate to={adminPaths.education} replace />} />
           <Route path="classrooms" element={<EducationClassroomsPage />} />
@@ -71,7 +71,7 @@ export default function App() {
             <Route path="community-memory-sets" element={<CommunityMemorySetsPage />} />
             <Route path="education/course-reports" element={<EducationCourseReportsPage />} />
             <Route path="content">
-              <Route index element={<Navigate to="memory-collections" replace />} />
+              <Route index element={<Navigate to={adminPaths.education} replace />} />
               <Route path="palace-scenes" element={<PalaceScenesPage />} />
               <Route path="journey" element={<Navigate to={adminPaths.educationCourses} replace />} />
               <Route path="palace-scenes/:sceneId" element={<PalaceScenesPage />} />
@@ -84,8 +84,9 @@ export default function App() {
               <Route path="predefined-memory-lesson-categories" element={<PredefinedMemoryLessonCategoriesPage />} />
             </Route>
             <Route path="configs">
-              <Route index element={<Navigate to="limits" replace />} />
+              <Route index element={<Navigate to={adminPaths.education} replace />} />
               <Route path="limits" element={<FeatureLimitsPage />} />
+              <Route path="practice" element={<PracticeRulesPage />} />
               <Route path="xp" element={<XpConfigsPage />} />
               <Route path="levels" element={<LevelConfigsPage />} />
               <Route path="milestones" element={<MilestoneDefinitionsPage />} />

@@ -1,0 +1,144 @@
+{
+  "id": "cafe-english",
+  "title": "At the Café",
+  "subjectId": "english",
+  "language": "en",
+  "description": "Order a drink, choose a snack and pay the bill at a café.",
+  "units": [
+    {
+      "id": "counter",
+      "title": "At the counter",
+      "lessons": [
+        {
+          "id": "tea-break",
+          "title": "Tea break",
+          "words": [
+            { "id": "tea", "name": "tea", "meaning": "A hot drink made from leaves" },
+            { "id": "cup", "name": "cup", "meaning": "A small container with a handle for drinking" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "Choosing a drink",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "Coffee menu",
+          "words": [
+            { "id": "w2-1-1", "name": "espresso", "meaning": "Small strong black coffee" },
+            { "id": "w2-1-2", "name": "latte", "meaning": "Coffee with steamed milk" },
+            { "id": "w2-1-3", "name": "mocha", "meaning": "Coffee mixed with chocolate" },
+            { "id": "w2-1-4", "name": "decaf", "meaning": "Coffee with most caffeine removed" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "Something cold",
+          "words": [
+            { "id": "w2-2-1", "name": "ice", "meaning": "Frozen water cubes" },
+            { "id": "w2-2-2", "name": "juice", "meaning": "Drink pressed from fruit" },
+            { "id": "w2-2-3", "name": "lemonade", "meaning": "Sweet drink made from lemons" },
+            { "id": "w2-2-4", "name": "smoothie", "meaning": "Thick blended fruit drink" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "A bite to eat",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "From the oven",
+          "words": [
+            { "id": "w3-1-1", "name": "toast", "meaning": "Bread browned by heat" },
+            { "id": "w3-1-2", "name": "muffin", "meaning": "Small round cake baked in a cup" },
+            { "id": "w3-1-3", "name": "croissant", "meaning": "Flaky crescent pastry" },
+            { "id": "w3-1-4", "name": "bagel", "meaning": "Chewy ring of bread" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "Lunch break",
+          "words": [
+            { "id": "w3-2-1", "name": "sandwich", "meaning": "Filling between slices of bread" },
+            { "id": "w3-2-2", "name": "salad", "meaning": "Mixed vegetables served cold" },
+            { "id": "w3-2-3", "name": "soup", "meaning": "Liquid food served in a bowl" },
+            { "id": "w3-2-4", "name": "wrap", "meaning": "Filling rolled in flatbread" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "At your table",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "Table settings",
+          "words": [
+            { "id": "w4-1-1", "name": "saucer", "meaning": "Small plate under a cup" },
+            { "id": "w4-1-2", "name": "napkin", "meaning": "Paper for wiping your mouth" },
+            { "id": "w4-1-3", "name": "spoon", "meaning": "Utensil for stirring a drink" },
+            { "id": "w4-1-4", "name": "tray", "meaning": "Flat board for carrying dishes" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "Adjust the taste",
+          "words": [
+            { "id": "w4-2-1", "name": "sugar", "meaning": "Sweet white crystals" },
+            { "id": "w4-2-2", "name": "honey", "meaning": "Sweet syrup made by bees" },
+            { "id": "w4-2-3", "name": "milk", "meaning": "White drink from a cow" },
+            { "id": "w4-2-4", "name": "cinnamon", "meaning": "Warm spice from tree bark" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "Making a request",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "How it tastes",
+          "words": [
+            { "id": "w5-1-1", "name": "sweet", "meaning": "Tasting like candy" },
+            { "id": "w5-1-2", "name": "bitter", "meaning": "Tasting like unsweetened dark chocolate" },
+            { "id": "w5-1-3", "name": "sour", "meaning": "Tasting like lemon" },
+            { "id": "w5-1-4", "name": "creamy", "meaning": "Rich and smooth in texture" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "Ordering politely",
+          "words": [
+            { "id": "w5-2-1", "name": "please", "meaning": "Polite word for a request" },
+            { "id": "w5-2-2", "name": "refill", "meaning": "Another serving in the same cup" },
+            { "id": "w5-2-3", "name": "extra", "meaning": "More than the usual amount" },
+            { "id": "w5-2-4", "name": "takeaway", "meaning": "Food to eat elsewhere" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-6",
+      "title": "Before you leave",
+      "lessons": [
+        {
+          "id": "u6-l1",
+          "title": "Paying the bill",
+          "words": [
+            { "id": "w6-1-1", "name": "cash", "meaning": "Coins and banknotes" },
+            { "id": "w6-1-2", "name": "card", "meaning": "Plastic payment method" },
+            { "id": "w6-1-3", "name": "receipt", "meaning": "Printed proof of payment" },
+            { "id": "w6-1-4", "name": "tip", "meaning": "Extra money left for service" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 1
+}

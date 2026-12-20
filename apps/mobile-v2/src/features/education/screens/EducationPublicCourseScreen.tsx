@@ -32,10 +32,8 @@ import { linkCourseMemory } from '../api/personalStudy.api';
 import type { EducationAttemptAnswerDto } from '../types/question.types';
 import { PRACTICE_KEYS } from '@/features/practice-attempts/queryKeys';
 import { nextPublicStudyStep, restorePublicGameStep, shouldShowPublicStudyPrelude } from '../utils/publicWordStudyFlow';
-import starterCurriculum from '@/features/onboarding/assets/starter-curriculum.json';
+import starterRooms from '@/features/onboarding/assets/starter-rooms.json';
 import { StarterRoomPractice } from '@/features/onboarding/components/StarterRoomPractice';
-import type { GuestStarterCatalog } from '@/features/onboarding/types/guestStarter.types';
-import { findPublishedStarterPractice } from '@/features/onboarding/utils/guestStarter';
 import { buildGuestMemoryRequest, type GuestRecallResult, type GuestStarterSave } from '@/features/onboarding/utils/guestStarterSave';
 import { palaceSceneApi } from '@/features/palace-scenes/api/palaceScene.api';
 import { memorySetApi } from '@/features/memory-sets/api/memorySet.api';
@@ -61,8 +59,14 @@ import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { useCallback, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthProvider';
 import { tryCoursePreviewBrowserBack } from '../utils/educationPreviewHistory';
+import { PracticeRulesBoundary } from '../components/PracticeRulesBoundary';
+import type { PracticeRules } from '../../../../../../shared/learning/practiceRules.ts';
 
 export default function EducationPublicCourseScreen() {
+  return <PracticeRulesBoundary>{rules => <Course rules={rules} />}</PracticeRulesBoundary>;
+}
+
+function Course({ rules }: { rules: PracticeRules }) {
   const { courseId = '', resume, lesson, reviewMemoryId, assessmentId, preview: legacyPreview, fromLearn, fromPath, unit } = useLocalSearchParams<{
     courseId: string; resume?: string; lesson?: string; reviewMemoryId?: string; assessmentId?: string; preview?: string; fromLearn?: string; fromPath?: string; unit?: string;
   }>();
@@ -323,7 +327,7 @@ export default function EducationPublicCourseScreen() {
         {leave.dialog}
         {studyPrelude && starterRoom && roomRound?.visible ? <StarterRoomPractice
           courseWords={course.data?.objectives.flatMap(objective => objective.studyItems.map(item => item.primary))}
-          starter={starterRoom} placements={restored?.placements ?? roomRound.placements} choiceCount={3}
+          starter={starterRoom} placements={restored?.placements ?? roomRound.placements} choiceCount={rules.matchingChoices}
           recallOnly={!!restored} onAutoSave={starterRoom.room.palaceSceneId ? saveRoom : undefined}
           onStories={restored || roomSave.isSuccess ? undefined : stories => setRoomRound(current =>
             current?.clientCreateId === roomRound.clientCreateId ? { ...current, stories: { ...current.stories, ...stories } } : current)}
@@ -360,7 +364,7 @@ export default function EducationPublicCourseScreen() {
           game={starterPractice && gameStep !== null ? { ...starterPractice, step: gameStep,
             onSkipWriting: () => { if (integratedPractice) skippedWriting.current ??= gameStep; },
             checkAnswer: integratedPractice ? checkStarterAnswer : undefined,
-            canCheckAnswer: studyPrelude.assessmentId.startsWith('public-word-') ? index =>
+            canCheckAnswer: integratedPractice ? index =>
               ['spell', 'write'].includes(starterPractice.activities[index].kind) : undefined,
             finishLabel: restored ? (ui.zh ? '开始回想' : 'Start recall') : starterRoom ? copy.publicCourseMeetRoom : studyPrelude.index < studyPrelude.objectiveIds.length - 1
               ? copy.publicCourseNextStudyPoint : gameComplete ? (ui.zh ? '查看学习结果' : 'See learning results') : copy.publicCourseStartPractice,
@@ -483,15 +487,13 @@ export default function EducationPublicCourseScreen() {
     const objective = course.data?.objectives.find(item => item.id === objectiveId);
     if (!objective) return undefined;
     if (lesson.assessmentId.startsWith('public-word-') && course.data)
-      return configuredPublicPractice(starterCurriculum as GuestStarterCatalog, course.data, objective, lesson.assessmentId,
-        (word, language) => !!vocabularyArtwork(word, language));
-    return findPublishedStarterPractice(starterCurriculum as GuestStarterCatalog, courseId, lesson.assessmentId,
-      lesson.assessmentVersion, objective.studyItems);
+      return configuredPublicPractice(starterRooms, course.data, objective, lesson.assessmentId,
+        (word, language) => !!vocabularyArtwork(word, language), rules);
   }
 
   function wordPracticeFor(objective: NonNullable<typeof preludeObjective>) {
     const practice = personalWordPractice(objective.studyItems, course.data?.languageCode ?? null,
-      (word, language) => !!vocabularyArtwork(word, language));
+      (word, language) => !!vocabularyArtwork(word, language), [], rules);
     return practice ? { ...practice, starterRoom: undefined } : undefined;
   }
 
@@ -511,15 +513,7 @@ export default function EducationPublicCourseScreen() {
       }
       const binding = bindStarterGameQuestions(session, integratedPractice.words, integratedPractice.activities, integratedPractice.language)
         ?.find(item => item.activityIndex === step);
-      if (!binding && studyPrelude.assessmentId.startsWith('public-word-')) throw new Error('The lesson changed. Reopen it to continue.');
-      if (!binding) {
-        // A revised or incompatible assessment must still be completed through its own player.
-        const activity = integratedPractice.activities[step];
-        const word = integratedPractice.words.find(item => item.id === activity.wordId);
-        if (!word) throw new Error('Game unavailable');
-        return activity.kind === 'meaning' ? response === word.id
-          : response.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase();
-      }
+      if (!binding) throw new Error('The lesson changed. Reopen it to continue.');
       const answer = starterGameAnswer(binding, response);
       if (!answer) throw new Error('Invalid game answer');
       let pending = gameCheckRef.current;

@@ -1,0 +1,140 @@
+{
+  "id": "nature-trip",
+  "title": "An Outdoor Adventure",
+  "subjectId": "english",
+  "language": "en",
+  "description": "Pack for a hike, spot wildlife and camp under the stars.",
+  "units": [
+    {
+      "id": "part-1",
+      "title": "Pack your bag",
+      "lessons": [
+        {
+          "id": "u1-l1",
+          "title": "Trail essentials",
+          "words": [
+            { "id": "w1-1-1", "name": "water", "meaning": "Drinking liquid for the hike" },
+            { "id": "w1-1-2", "name": "map", "meaning": "A drawing that shows the route" },
+            { "id": "w1-1-3", "name": "bag", "meaning": "A container you carry on your back" },
+            { "id": "w1-1-4", "name": "hat", "meaning": "A covering for your head" }
+          ]
+        },
+        {
+          "id": "u1-l2",
+          "title": "Ready to walk",
+          "words": [
+            { "id": "w1-2-1", "name": "boots", "meaning": "Strong shoes for rough ground" },
+            { "id": "w1-2-2", "name": "jacket", "meaning": "A short coat" },
+            { "id": "w1-2-3", "name": "bottle", "meaning": "A container for a drink" },
+            { "id": "w1-2-4", "name": "rope", "meaning": "A strong thick cord" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "The forest trail",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "Follow the path",
+          "words": [
+            { "id": "w2-1-1", "name": "tree", "meaning": "A tall plant with a trunk" },
+            { "id": "w2-1-2", "name": "leaf", "meaning": "A flat green part of a plant" },
+            { "id": "w2-1-3", "name": "flower", "meaning": "The colourful bloom of a plant" },
+            { "id": "w2-1-4", "name": "bridge", "meaning": "A crossing over water" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "By the river",
+          "words": [
+            { "id": "w2-2-1", "name": "fish", "meaning": "An animal that swims with fins" },
+            { "id": "w2-2-2", "name": "frog", "meaning": "A small animal that jumps and croaks" },
+            { "id": "w2-2-3", "name": "bird", "meaning": "An animal with feathers" },
+            { "id": "w2-2-4", "name": "duck", "meaning": "A swimming bird with a wide beak" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "A night outside",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "Make camp",
+          "words": [
+            { "id": "w3-1-1", "name": "moon", "meaning": "The natural satellite of Earth" },
+            { "id": "w3-1-2", "name": "tent", "meaning": "A shelter made of fabric" },
+            { "id": "w3-1-3", "name": "torch", "meaning": "A portable electric light" },
+            { "id": "w3-1-4", "name": "blanket", "meaning": "A warm cover for sleeping" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "Watch the sky",
+          "words": [
+            { "id": "w3-2-1", "name": "star", "meaning": "A point of light in the night sky" },
+            { "id": "w3-2-2", "name": "cloud", "meaning": "A floating mass of tiny water drops" },
+            { "id": "w3-2-3", "name": "rain", "meaning": "Water falling from clouds" },
+            { "id": "w3-2-4", "name": "sun", "meaning": "The star that lights our day" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "Mountain views",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "Find the summit",
+          "words": [
+            { "id": "w4-1-1", "name": "slope", "meaning": "Inclined side of a hill" },
+            { "id": "w4-1-2", "name": "peak", "meaning": "Highest point of a mountain" },
+            { "id": "w4-1-3", "name": "valley", "meaning": "Low land between hills" },
+            { "id": "w4-1-4", "name": "ridge", "meaning": "Long narrow crest of a hill" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "Spot wild animals",
+          "words": [
+            { "id": "w4-2-1", "name": "deer", "meaning": "Hoofed animal often seen with antlers" },
+            { "id": "w4-2-2", "name": "fox", "meaning": "Small wild canine with a bushy tail" },
+            { "id": "w4-2-3", "name": "owl", "meaning": "Bird that hunts at night" },
+            { "id": "w4-2-4", "name": "squirrel", "meaning": "Tree climber that gathers nuts" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "Leave no trace",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "Clean the campsite",
+          "words": [
+            { "id": "w5-1-1", "name": "litter", "meaning": "Rubbish left on the ground" },
+            { "id": "w5-1-2", "name": "bin", "meaning": "Container for rubbish" },
+            { "id": "w5-1-3", "name": "recycle", "meaning": "Process used materials for reuse" },
+            { "id": "w5-1-4", "name": "collect", "meaning": "Gather things together" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "The journey home",
+          "words": [
+            { "id": "w5-2-1", "name": "trail", "meaning": "Marked path through nature" },
+            { "id": "w5-2-2", "name": "sign", "meaning": "Board showing directions" },
+            { "id": "w5-2-3", "name": "compass", "meaning": "Instrument that points north" },
+            { "id": "w5-2-4", "name": "gate", "meaning": "Movable barrier at an entrance" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 3
+}

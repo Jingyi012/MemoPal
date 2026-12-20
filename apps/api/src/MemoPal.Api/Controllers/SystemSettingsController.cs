@@ -26,6 +26,21 @@ public sealed class SystemSettingsController : ApiControllerBase
         return Ok(result);
     }
 
+    [AllowAnonymous]
+    [HttpGet("trial-rules")]
+    [RestrictedLearner(RestrictedLearnerAccess.Allow)]
+    public async Task<IActionResult> GetTrialRules(CancellationToken cancellationToken)
+    {
+        return Ok(await Sender.Send(new GetTrialRulesQuery(), cancellationToken));
+    }
+
+    [HttpGet("practice-rules")]
+    [RestrictedLearner(RestrictedLearnerAccess.Allow)]
+    public async Task<IActionResult> GetPracticeRules(CancellationToken cancellationToken)
+    {
+        return Ok(await Sender.Send(new GetPracticeRulesQuery(), cancellationToken));
+    }
+
     /// <summary>
     /// Fetch feature limits settings
     /// </summary>

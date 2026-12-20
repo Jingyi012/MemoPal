@@ -1,0 +1,146 @@
+{
+  "id": "chinese-essentials",
+  "title": "Chinese Essentials",
+  "description": "Recognize and say everyday Chinese words.",
+  "subjectId": "chinese",
+  "language": "zh-CN",
+  "units": [
+    {
+      "id": "chinese-intro",
+      "title": "日常词语",
+      "lessons": [
+        {
+          "id": "chinese-intro",
+          "title": "日常词语",
+          "words": [
+            { "id": "apple", "name": "苹果", "meaning": "Apple" },
+            { "id": "cat", "name": "猫", "meaning": "Cat" },
+            { "id": "book", "name": "书", "meaning": "Book" },
+            { "id": "star", "name": "星星", "meaning": "Star" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "认识彼此",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "初次见面",
+          "words": [
+            { "id": "w2-1-1", "name": "你好", "meaning": "hello" },
+            { "id": "w2-1-2", "name": "名字", "meaning": "name" },
+            { "id": "w2-1-3", "name": "朋友", "meaning": "friend" },
+            { "id": "w2-1-4", "name": "再见", "meaning": "goodbye" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "我的家人",
+          "words": [
+            { "id": "w2-2-1", "name": "爸爸", "meaning": "dad" },
+            { "id": "w2-2-2", "name": "妈妈", "meaning": "mum" },
+            { "id": "w2-2-3", "name": "哥哥", "meaning": "older brother" },
+            { "id": "w2-2-4", "name": "妹妹", "meaning": "younger sister" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "身边的世界",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "认识颜色",
+          "words": [
+            { "id": "w3-1-1", "name": "红色", "meaning": "red" },
+            { "id": "w3-1-2", "name": "蓝色", "meaning": "blue" },
+            { "id": "w3-1-3", "name": "黄色", "meaning": "yellow" },
+            { "id": "w3-1-4", "name": "绿色", "meaning": "green" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "认识形状",
+          "words": [
+            { "id": "w3-2-1", "name": "圆形", "meaning": "circle" },
+            { "id": "w3-2-2", "name": "三角形", "meaning": "triangle" },
+            { "id": "w3-2-3", "name": "正方形", "meaning": "square" },
+            { "id": "w3-2-4", "name": "长方形", "meaning": "rectangle" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "吃喝与购物",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "水果篮",
+          "words": [
+            { "id": "w4-1-1", "name": "香蕉", "meaning": "banana" },
+            { "id": "w4-1-2", "name": "西瓜", "meaning": "watermelon" },
+            { "id": "w4-1-3", "name": "葡萄", "meaning": "grapes" },
+            { "id": "w4-1-4", "name": "橙子", "meaning": "orange" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "点饮料",
+          "words": [
+            { "id": "w4-2-1", "name": "水", "meaning": "water" },
+            { "id": "w4-2-2", "name": "茶", "meaning": "tea" },
+            { "id": "w4-2-3", "name": "果汁", "meaning": "juice" },
+            { "id": "w4-2-4", "name": "牛奶", "meaning": "milk" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "时间与出行",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "现在几点",
+          "words": [
+            { "id": "w5-1-1", "name": "今天", "meaning": "today" },
+            { "id": "w5-1-2", "name": "明天", "meaning": "tomorrow" },
+            { "id": "w5-1-3", "name": "上午", "meaning": "morning" },
+            { "id": "w5-1-4", "name": "下午", "meaning": "afternoon" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "交通工具",
+          "words": [
+            { "id": "w5-2-1", "name": "汽车", "meaning": "car" },
+            { "id": "w5-2-2", "name": "火车", "meaning": "train" },
+            { "id": "w5-2-3", "name": "飞机", "meaning": "aeroplane" },
+            { "id": "w5-2-4", "name": "自行车", "meaning": "bicycle" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-6",
+      "title": "表达心情",
+      "lessons": [
+        {
+          "id": "u6-l1",
+          "title": "我的感受",
+          "words": [
+            { "id": "w6-1-1", "name": "高兴", "meaning": "happy" },
+            { "id": "w6-1-2", "name": "难过", "meaning": "sad" },
+            { "id": "w6-1-3", "name": "紧张", "meaning": "nervous" },
+            { "id": "w6-1-4", "name": "惊喜", "meaning": "pleasant surprise" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 1
+}

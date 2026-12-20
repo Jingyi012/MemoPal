@@ -33,7 +33,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Reported sets awaiting action')).toBeInTheDocument();
     expect(screen.getByText('Operations overview')).toBeInTheDocument();
     expect(screen.getByText('Past-due subscriptions')).toBeInTheDocument();
-    expect(screen.getByText('Draft predefined lessons')).toBeInTheDocument();
-    expect(screen.getByText('Draft Palace scenes')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open learning setup/ })).toHaveAttribute('href', '/education');
+    expect(screen.getByText('Draft memory rooms')).toBeInTheDocument();
   });
 });

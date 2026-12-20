@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useEducationCopy } from '../i18n';
 import type { EducationCourseContentType } from '../api/educationCourseDraft.api';
+import { PracticeRulesBoundary } from './PracticeRulesBoundary';
+import type { PracticeRules } from '../../../../../../shared/learning/practiceRules.ts';
 import { DraftPracticePlayer } from './DraftPracticePlayer';
 import { personalWordPractice } from '../utils/personalWordPractice';
 import { useLearningStyles } from './LearningUi';
@@ -23,7 +25,11 @@ type Entry = { imagePath?: string; text: string; meaning?: string | null };
 
 type DraftProps = { groups: readonly (readonly Entry[])[]; language: string; contentType?: EducationCourseContentType };
 
-export function DraftSkills({ groups, language, contentType = 'LanguageItem' }: DraftProps) {
+export function DraftSkills(props: DraftProps) {
+  return <PracticeRulesBoundary>{rules => <DraftActivities {...props} rules={rules} />}</PracticeRulesBoundary>;
+}
+
+function DraftActivities({ groups, language, contentType = 'LanguageItem', rules }: DraftProps & { rules: PracticeRules }) {
   const { theme } = useLearningStyles();
   const copy = useEducationCopy();
   const [selected, select] = useState<number | null>(null);
@@ -32,7 +38,7 @@ export function DraftSkills({ groups, language, contentType = 'LanguageItem' }: 
       id: String(position), position: position + 1, primary: word.text.trim(), secondary: word.meaning?.trim() || null,
       imagePath: word.imagePath, languageCode: language, kind: contentType, phonetic: null, extra: null, contentVersion: 1, reviewStatus: '', contentOrigin: '',
     }));
-    const games = personalWordPractice(studyItems, language, (name, code) => !!vocabularyArtwork(name, code), studyItems.map(item => item.id));
+    const games = personalWordPractice(studyItems, language, (name, code) => !!vocabularyArtwork(name, code), studyItems.map(item => item.id), rules);
     if (!games?.activities.length) return null;
     const title = copy.draftPreviewTry + (groups.length > 1 ? ' ' + (index + 1) : '');
     return <View key={index}>

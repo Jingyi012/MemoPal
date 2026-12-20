@@ -13,7 +13,7 @@ export default function EducationClassroomsPage() {
 
   return <PortalPageContainer
     className="education-classrooms-page"
-    eyebrow="Learning Studio"
+    eyebrow="Classes & families"
     title="Classrooms"
     description="Choose a classroom to manage its members, courses, classwork, and learning progress."
     actions={<CreateClassroomButton loading={relationships.createClassroom.isPending} onSubmit={input => relationships.createClassroom.mutate(input)} />}

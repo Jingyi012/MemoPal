@@ -2,7 +2,6 @@ import { Button, Form, Image, message } from 'antd';
 import { useState } from 'react';
 import { adminMediaApi } from '../../../api/adminMediaApi';
 import { ImageUploadField } from '../../../components/media/ImageUploadField';
-import { PortalSectionNav } from "../../../components/PortalSectionNav";
 import { ProFormDigit, ProFormSelect, ProFormText } from '@ant-design/pro-components';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import type { MilestoneDefinitionDto } from '../../../types/config';
@@ -30,7 +29,7 @@ export default function MilestoneDefinitionsPage() {
   } = useAdminConfigsApi();
 
   return (
-    <PortalPageContainer title="Achievements" description="Define the achievements that celebrate meaningful learning progress." eyebrow="Gamification" navigation={<PortalSectionNav section="configs" />}>
+    <PortalPageContainer title="Achievements" description="Define the achievements that celebrate meaningful learning progress." eyebrow="Progress & rewards">
       <DefinitionCrudTab<MilestoneDefinitionDto>
         title="Achievement"
         submitDisabled={uploading}

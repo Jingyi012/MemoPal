@@ -65,6 +65,8 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [offerPack, setOfferPack] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const started = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const finishing = useRef(false);
@@ -116,6 +118,9 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     if (offline.current && (elapsed < 900 || error === 'language-not-supported')) offline.current = false;
     if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
     const key = speechErrorKey(error, elapsed);
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33 &&
+        ['guestSpeechUnavailable', 'guestSpeechLanguage', 'guestSpeechNetwork'].includes(key) &&
+        ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) setOfferPack(true);
     finish(key === 'guestCouldNotHear' && speechLanguage(language) === 'en-US'
       ? t('guestSpeechPhraseHint', { word }) : t(key));
   };
@@ -149,6 +154,22 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     };
   }, [recorder, onListening, finish]);
 
+  async function installSpeechPack() {
+    setDownloading(true);
+    setNotice(t('guestSpeechDownloading'));
+    try {
+      const result = await ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale: speechLanguage(language) });
+      if (!active.current) return;
+      offline.current = result.status === 'download_success' ? true : undefined;
+      setOfferPack(result.status === 'download_canceled');
+      setNotice(offline.current ? t('guestSpeechReady') : t('guestSpeechLanguage'));
+    } catch {
+      if (active.current) setNotice(t('guestSpeechLanguage'));
+    } finally {
+      if (active.current) setDownloading(false);
+    }
+  }
+
   async function toggleRecording() {
     if (pending.current) return;
     if (speechRecognitionActive.current) {
@@ -159,6 +180,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     setBusy(true);
     setNotice('');
     setShowSettings(false);
+    setOfferPack(false);
     try {
       if (recording.current) {
         recording.current = false;
@@ -259,7 +281,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   }
   return <View style={styles.group}>
     <Pressable accessibilityRole="button" accessibilityLabel={isRecording ? t('guestStopRecording') : t('guestStartSpeaking')}
-      accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={() => void toggleRecording()}
+      accessibilityState={{ busy, disabled: busy || downloading }} disabled={busy || downloading} onPress={() => void toggleRecording()}
       style={[styles.mic, isRecording && styles.recording]}>
       {isRecording ? <Square color={theme.onAccent} size={appIconSizes.display} /> : <Mic color={theme.onAccent} size={29} />}
     </Pressable>
@@ -271,6 +293,10 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
       {playback.playing ? <Pause color={theme.violetDeep} size={appIconSizes.largePlus} /> : <Play color={theme.violetDeep} size={appIconSizes.largePlus} />}
       <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>{playback.playing ? t('guestPauseRecording') : t('guestPlayRecording')}</Text>
     </Pressable> : null}
+    {offerPack && !downloading && <Pressable accessibilityRole="button" style={styles.replay}
+      onPress={() => void installSpeechPack()}>
+      <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestInstallPack', { locale: speechLanguage(language) })}</Text>
+    </Pressable>}
     {showSettings && Platform.OS !== 'web' ? <Pressable accessibilityRole="button" style={styles.replay}
       onPress={() => void Linking.openSettings().catch(() => setNotice(t('guestMicrophoneOff')))}>
       <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestSpeechSettings')}</Text>

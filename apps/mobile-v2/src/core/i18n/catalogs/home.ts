@@ -1,5 +1,6 @@
 export const en = { home: {
       dashboardWelcomeBackEyebrow: 'TODAY', homeStartLesson: 'Start lesson', homeContinue: 'Continue lesson', homeStudyCourse: 'Practise now', homePracticeAgain: 'Practise again',
+      homeActiveWeek: 'Active · {count}/7 days', homeOpenCalendar: 'Open learning calendar',
       homeDue: 'Review', homeOptional: 'Optional review', homeWord: '1 word', homeWords: '{count} words',
       homeGoalDone: 'Daily goal complete!', homeKeepGoing: 'Keep it up!', homeSessions: '{count} sessions today', homeGoal: 'Today · {count}/{goal}',
       dashboardWelcomeBack: 'Welcome back!',
@@ -164,6 +165,7 @@ export const en = { home: {
     } } as const;
 export const zh = { home: {
       dashboardWelcomeBackEyebrow: '今天', homeStartLesson: '开始学习', homeContinue: '继续学习', homeStudyCourse: '开始练习', homePracticeAgain: '再练一次',
+      homeActiveWeek: '近 7 天学了 {count} 天', homeOpenCalendar: '打开学习日历',
       homeDue: '今日复习', homeOptional: '可选复习', homeWord: '1 个词', homeWords: '{count} 个词',
       homeGoalDone: '今日目标已达成！', homeKeepGoing: '继续加油！', homeSessions: '今天已练习 {count} 次', homeGoal: '今日练习 {count}/{goal}',
       dashboardWelcomeBack: '欢迎回来！',

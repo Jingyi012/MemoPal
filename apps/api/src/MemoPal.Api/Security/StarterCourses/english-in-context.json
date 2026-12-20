@@ -1,0 +1,144 @@
+{
+  "id": "english-in-context",
+  "title": "English in Context",
+  "description": "Choose more precise English when you tell stories and make plans.",
+  "subjectId": "english",
+  "language": "en-US",
+  "units": [
+    {
+      "id": "express-yourself",
+      "title": "Express Yourself",
+      "lessons": [
+        {
+          "id": "english-storytelling",
+          "title": "Tell a Better Story",
+          "words": [
+            { "id": "narrator", "name": "Narrator", "meaning": "叙述者" },
+            { "id": "setting", "name": "Setting", "meaning": "故事发生的背景" },
+            { "id": "motive", "name": "Motive", "meaning": "动机" },
+            { "id": "suspense", "name": "Suspense", "meaning": "悬念" },
+            { "id": "unexpected", "name": "Unexpected", "meaning": "意料之外的" },
+            { "id": "afterward", "name": "Afterward", "meaning": "后来" }
+          ]
+        },
+        {
+          "id": "english-solutions",
+          "title": "Make a Plan",
+          "words": [
+            { "id": "prioritize", "name": "Prioritize", "meaning": "确定优先顺序" },
+            { "id": "constraint", "name": "Constraint", "meaning": "限制条件" },
+            { "id": "alternative", "name": "Alternative", "meaning": "替代方案" },
+            { "id": "compromise", "name": "Compromise", "meaning": "折中办法" },
+            { "id": "anticipate", "name": "Anticipate", "meaning": "预料" },
+            { "id": "outcome", "name": "Outcome", "meaning": "结果" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "Develop an argument",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "Make a claim",
+          "words": [
+            { "id": "w2-1-1", "name": "Evidence", "meaning": "证据" },
+            { "id": "w2-1-2", "name": "Reasoning", "meaning": "推理" },
+            { "id": "w2-1-3", "name": "Assumption", "meaning": "假设" },
+            { "id": "w2-1-4", "name": "Conclusion", "meaning": "结论" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "Compare viewpoints",
+          "words": [
+            { "id": "w2-2-1", "name": "Contrast", "meaning": "对比" },
+            { "id": "w2-2-2", "name": "Perspective", "meaning": "视角" },
+            { "id": "w2-2-3", "name": "Bias", "meaning": "偏见" },
+            { "id": "w2-2-4", "name": "Consensus", "meaning": "共识" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "Work together",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "Discuss an idea",
+          "words": [
+            { "id": "w3-1-1", "name": "Clarify", "meaning": "澄清" },
+            { "id": "w3-1-2", "name": "Suggest", "meaning": "建议" },
+            { "id": "w3-1-3", "name": "Acknowledge", "meaning": "承认" },
+            { "id": "w3-1-4", "name": "Respond", "meaning": "回应" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "Manage a project",
+          "words": [
+            { "id": "w3-2-1", "name": "Deadline", "meaning": "截止日期" },
+            { "id": "w3-2-2", "name": "Milestone", "meaning": "里程碑" },
+            { "id": "w3-2-3", "name": "Delegate", "meaning": "委派" },
+            { "id": "w3-2-4", "name": "Coordinate", "meaning": "协调" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "Investigate a problem",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "Explore causes",
+          "words": [
+            { "id": "w4-1-1", "name": "Trigger", "meaning": "诱因" },
+            { "id": "w4-1-2", "name": "Pattern", "meaning": "规律" },
+            { "id": "w4-1-3", "name": "Variable", "meaning": "变量" },
+            { "id": "w4-1-4", "name": "Hypothesis", "meaning": "假说" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "Evaluate results",
+          "words": [
+            { "id": "w4-2-1", "name": "Assess", "meaning": "评估" },
+            { "id": "w4-2-2", "name": "Interpret", "meaning": "解读" },
+            { "id": "w4-2-3", "name": "Reliable", "meaning": "可靠的" },
+            { "id": "w4-2-4", "name": "Accurate", "meaning": "准确的" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "Speak with confidence",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "Present your findings",
+          "words": [
+            { "id": "w5-1-1", "name": "Summarize", "meaning": "概括" },
+            { "id": "w5-1-2", "name": "Emphasize", "meaning": "强调" },
+            { "id": "w5-1-3", "name": "Illustrate", "meaning": "举例说明" },
+            { "id": "w5-1-4", "name": "Demonstrate", "meaning": "演示" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "Reflect and improve",
+          "words": [
+            { "id": "w5-2-1", "name": "Feedback", "meaning": "反馈" },
+            { "id": "w5-2-2", "name": "Revision", "meaning": "修订" },
+            { "id": "w5-2-3", "name": "Progress", "meaning": "进展" },
+            { "id": "w5-2-4", "name": "Insight", "meaning": "深刻见解" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 1
+}

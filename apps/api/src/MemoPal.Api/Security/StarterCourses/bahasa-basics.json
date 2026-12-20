@@ -1,0 +1,146 @@
+{
+  "id": "bahasa-basics",
+  "title": "Bahasa Basics",
+  "description": "Learn practical Malay vocabulary.",
+  "subjectId": "malay",
+  "language": "ms-MY",
+  "units": [
+    {
+      "id": "malay-intro",
+      "title": "Perkataan Harian",
+      "lessons": [
+        {
+          "id": "malay-intro",
+          "title": "Perkataan Harian",
+          "words": [
+            { "id": "apple", "name": "Epal", "meaning": "Apple" },
+            { "id": "cat", "name": "Kucing", "meaning": "Cat" },
+            { "id": "book", "name": "Buku", "meaning": "Book" },
+            { "id": "star", "name": "Bintang", "meaning": "Star" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "Berkenalan",
+      "lessons": [
+        {
+          "id": "u2-l1",
+          "title": "Salam mesra",
+          "words": [
+            { "id": "w2-1-1", "name": "Hai", "meaning": "hello" },
+            { "id": "w2-1-2", "name": "Nama", "meaning": "name" },
+            { "id": "w2-1-3", "name": "Kawan", "meaning": "friend" },
+            { "id": "w2-1-4", "name": "Terima kasih", "meaning": "thank you" }
+          ]
+        },
+        {
+          "id": "u2-l2",
+          "title": "Keluarga saya",
+          "words": [
+            { "id": "w2-2-1", "name": "Ibu", "meaning": "mother" },
+            { "id": "w2-2-2", "name": "Bapa", "meaning": "father" },
+            { "id": "w2-2-3", "name": "Abang", "meaning": "older brother" },
+            { "id": "w2-2-4", "name": "Kakak", "meaning": "older sister" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "Dunia saya",
+      "lessons": [
+        {
+          "id": "u3-l1",
+          "title": "Kenali warna",
+          "words": [
+            { "id": "w3-1-1", "name": "Merah", "meaning": "red" },
+            { "id": "w3-1-2", "name": "Biru", "meaning": "blue" },
+            { "id": "w3-1-3", "name": "Hijau", "meaning": "green" },
+            { "id": "w3-1-4", "name": "Kuning", "meaning": "yellow" }
+          ]
+        },
+        {
+          "id": "u3-l2",
+          "title": "Di sekolah",
+          "words": [
+            { "id": "w3-2-1", "name": "Pensel", "meaning": "pencil" },
+            { "id": "w3-2-2", "name": "Pembaris", "meaning": "ruler" },
+            { "id": "w3-2-3", "name": "Kerusi", "meaning": "chair" },
+            { "id": "w3-2-4", "name": "Meja", "meaning": "table" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-4",
+      "title": "Alam sekitar",
+      "lessons": [
+        {
+          "id": "u4-l1",
+          "title": "Haiwan kecil",
+          "words": [
+            { "id": "w4-1-1", "name": "Burung", "meaning": "bird" },
+            { "id": "w4-1-2", "name": "Ikan", "meaning": "fish" },
+            { "id": "w4-1-3", "name": "Arnab", "meaning": "rabbit" },
+            { "id": "w4-1-4", "name": "Semut", "meaning": "ant" }
+          ]
+        },
+        {
+          "id": "u4-l2",
+          "title": "Cuaca hari ini",
+          "words": [
+            { "id": "w4-2-1", "name": "Hujan", "meaning": "rain" },
+            { "id": "w4-2-2", "name": "Panas", "meaning": "hot" },
+            { "id": "w4-2-3", "name": "Angin", "meaning": "wind" },
+            { "id": "w4-2-4", "name": "Awan", "meaning": "cloud" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-5",
+      "title": "Masa dan tempat",
+      "lessons": [
+        {
+          "id": "u5-l1",
+          "title": "Bahagian hari",
+          "words": [
+            { "id": "w5-1-1", "name": "Pagi", "meaning": "morning" },
+            { "id": "w5-1-2", "name": "Tengah hari", "meaning": "noon" },
+            { "id": "w5-1-3", "name": "Petang", "meaning": "afternoon" },
+            { "id": "w5-1-4", "name": "Malam", "meaning": "night" }
+          ]
+        },
+        {
+          "id": "u5-l2",
+          "title": "Di bandar",
+          "words": [
+            { "id": "w5-2-1", "name": "Kedai", "meaning": "shop" },
+            { "id": "w5-2-2", "name": "Sekolah", "meaning": "school" },
+            { "id": "w5-2-3", "name": "Taman", "meaning": "park" },
+            { "id": "w5-2-4", "name": "Pasar", "meaning": "market" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-6",
+      "title": "Mari bergerak",
+      "lessons": [
+        {
+          "id": "u6-l1",
+          "title": "Aktiviti harian",
+          "words": [
+            { "id": "w6-1-1", "name": "Baca", "meaning": "read" },
+            { "id": "w6-1-2", "name": "Tulis", "meaning": "write" },
+            { "id": "w6-1-3", "name": "Makan", "meaning": "eat" },
+            { "id": "w6-1-4", "name": "Minum", "meaning": "drink" }
+          ]
+        }
+      ]
+    }
+  ],
+  "originalUnitCount": 1
+}

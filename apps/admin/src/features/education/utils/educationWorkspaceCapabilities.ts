@@ -21,9 +21,13 @@ export function getEducationWorkspaceCapabilities(input: Readonly<{
     learner: activeMemberships.some(membership => membership.role === 'student'),
     classroomEducator: input.classrooms.some(classroom => classroom.role === 'owner' || classroom.role === 'teacher') ||
       activeMemberships.some(membership => membership.role === 'teacher'),
-    guardian: input.guardianLinks.some(link =>
-      link.guardianUserId === input.userId && link.status === 'active' &&
-      link.studentConfirmed && link.adminVerified,
-    ),
+    guardian: isVerifiedGuardian(input.userId, input.guardianLinks),
   };
+}
+
+export function isVerifiedGuardian(userId: string, links: readonly GuardianLinkDto[]) {
+  return links.some(link =>
+    link.guardianUserId === userId && link.status === 'active' &&
+    link.studentConfirmed && link.adminVerified,
+  );
 }

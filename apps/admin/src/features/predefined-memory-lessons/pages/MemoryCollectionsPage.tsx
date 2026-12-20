@@ -3,7 +3,7 @@ import { Alert, App, Breadcrumb, Button, Flex, Input, Select, Skeleton, Space, T
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
-import { ContentStudioNav } from '../../../components/content/ContentStudioNav';
+import '../../../components/content/contentStudio.css';
 import { adminPaths } from '../../../navigation/adminPaths';
 import type { PredefinedMemoryLessonDto } from '../../../types/predefinedMemoryLesson';
 import { CollectionSidebar } from '../components/CollectionSidebar';
@@ -53,9 +53,8 @@ export default function MemoryCollectionsPage() {
   };
 
   return <PortalPageContainer><div className='content-library'>
-    <ContentStudioNav />
     <header className='library-header'>
-      <div><div className='library-eyebrow'>MEMOPAL / CONTENT STUDIO</div><Typography.Title level={2}>Content library</Typography.Title><Typography.Paragraph type='secondary'>A home for every lesson. Create, organize, and publish your learning content.</Typography.Paragraph></div>
+      <div><div className='library-eyebrow'>MEMOPAL / LEGACY LIBRARY</div><Typography.Title level={2}>Content library</Typography.Title><Typography.Paragraph type='secondary'>Manage older memory collections separately from courses.</Typography.Paragraph></div>
       <Space wrap><Link to={`${adminPaths.memoryCollections}/new`}><Button size='large' icon={<FolderAddOutlined />}>New collection</Button></Link><Button size='large' type='primary' icon={<PlusOutlined />} disabled={library.loading || library.error} onClick={() => openLesson('new')}>New lesson</Button></Space>
     </header>
     <div className='library-summary'>

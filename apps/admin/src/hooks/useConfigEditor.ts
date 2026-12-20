@@ -11,20 +11,22 @@ interface UseConfigEditorOptions {
 interface UseConfigEditorResult {
   config: Record<string, unknown>;
   isLoading: boolean;
+  isInitialLoad: boolean;
+  loadError: string | null;
   error: string | null;
   saveConfig: (newConfig: Record<string, unknown>) => Promise<void>;
   refreshConfig: () => Promise<void>;
 }
-
-const ARRAY_WRAPPER_BY_KEY: Record<string, string> = {
-  "number-peg.definitions": "pegs",
-};
 
 function normalizeConfigShape(
   configKey: string,
   parsedValue: unknown,
   defaultValue: Record<string, unknown>,
 ): Record<string, unknown> {
+  if (configKey === "learning.practice" && parsedValue && typeof parsedValue === "object") {
+    return { matchingChoices: defaultValue.matchingChoices, ...parsedValue };
+  }
+
   if (configKey === "support.help_faq") {
     if (!parsedValue || typeof parsedValue !== "object" || Array.isArray(parsedValue)) {
       return defaultValue;
@@ -73,36 +75,6 @@ function normalizeConfigShape(
     };
   }
 
-  if (configKey === "number-peg.definitions") {
-    if (!parsedValue || typeof parsedValue !== "object" || Array.isArray(parsedValue)) {
-      return defaultValue;
-    }
-
-    const source = parsedValue as Record<string, unknown>;
-    const defaultPegs = Array.isArray(defaultValue.pegs)
-      ? defaultValue.pegs.filter(
-          (item): item is Record<string, unknown> =>
-            !!item && typeof item === "object" && !Array.isArray(item),
-        )
-      : [];
-    const pegs = Array.isArray(source.pegs)
-      ? source.pegs.map((item) => {
-          if (!item || typeof item !== "object" || Array.isArray(item)) {
-            return item;
-          }
-
-          const itemRecord = item as Record<string, unknown>;
-          const matchingDefault = defaultPegs.find(
-            (defaultItem) => defaultItem.number === itemRecord.number,
-          );
-
-          return matchingDefault ? { ...matchingDefault, ...itemRecord } : itemRecord;
-        })
-      : defaultValue.pegs;
-
-    return { ...defaultValue, ...source, pegs };
-  }
-
   if (configKey === "ai.credits" || configKey === "premium.subscription") {
     if (parsedValue && typeof parsedValue === "object" && !Array.isArray(parsedValue)) {
       return { ...defaultValue, ...(parsedValue as Record<string, unknown>) };
@@ -138,15 +110,7 @@ function normalizeConfigShape(
     return defaultValue;
   }
 
-  if (Array.isArray(parsedValue)) {
-    const wrapperKey = ARRAY_WRAPPER_BY_KEY[configKey];
-    if (wrapperKey) {
-      return { [wrapperKey]: parsedValue };
-    }
-
-    return defaultValue;
-  }
-
+  if (Array.isArray(parsedValue)) return defaultValue;
   if (parsedValue && typeof parsedValue === "object") {
     return parsedValue as Record<string, unknown>;
   }
@@ -206,7 +170,10 @@ export function useConfigEditor({
     },
     onSuccess: async (savedConfig) => {
       queryClient.setQueryData(queryKey, savedConfig);
-      await queryClient.invalidateQueries({ queryKey, exact: true });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: ["admin-system-settings"] }),
+      ]);
     },
   });
 
@@ -240,5 +207,9 @@ export function useConfigEditor({
   const isLoading =
     query.isLoading || query.isFetching || saveMutation.isPending;
 
-  return { config, isLoading, error, saveConfig, refreshConfig };
+  return {
+    config, isLoading, error, saveConfig, refreshConfig,
+    isInitialLoad: query.isLoading,
+    loadError: query.error ? extractApiErrorMessage(query.error, 'Failed to load configuration') : null,
+  };
 }

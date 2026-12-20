@@ -1,4 +1,4 @@
-import { AlertOutlined, CrownOutlined, FileTextOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
+import { AlertOutlined, CrownOutlined, FileTextOutlined, TeamOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Col, Row, Skeleton, Statistic, Typography } from 'antd';
 import { Link } from 'react-router-dom';
@@ -15,8 +15,7 @@ export default function DashboardPage() {
     <PortalPageContainer
       title="Operations overview"
       eyebrow="Workspace overview"
-      description="A snapshot of your community, membership and content pipeline."
-      actions={<Link to={adminPaths.predefinedMemoryLessons}><Button type="primary" icon={<PlusOutlined />}>Create lesson</Button></Link>}
+      description="Monitor activity, subscriptions and reports."
     >
 
       {dashboard.isError ? (
@@ -33,12 +32,12 @@ export default function DashboardPage() {
             <Col xs={24} sm={12} xl={6}><Link to={adminPaths.subscriptions}><Card hoverable><Statistic title="Past-due subscriptions" value={dashboard.data.pastDueSubscriptions} valueStyle={dashboard.data.pastDueSubscriptions ? { color: '#d46b08' } : undefined} /></Card></Link></Col>
           </Row>
           <div className="portal-dashboard-section">
-            <Typography.Title level={4}>Content pipeline</Typography.Title>
-            <Typography.Text type="secondary">Continue preparing the next learning experience.</Typography.Text>
+            <Typography.Title level={4}>Learning setup</Typography.Title>
+            <Typography.Text type="secondary">Publish courses or adjust practice rules, rewards and access.</Typography.Text>
           </div>
           <Row gutter={[16, 16]}>
-            <Col xs={24} md={12}><Link to={adminPaths.predefinedMemoryLessons}><Card hoverable><Statistic title="Draft predefined lessons" value={dashboard.data.draftPredefinedLessons} prefix={<FileTextOutlined />} /><div style={{ marginTop: 16, color: "#0f766e" }}>Open studio &rarr;</div></Card></Link></Col>
-            <Col xs={24} md={12}><Link to={adminPaths.palaceScenes}><Card hoverable><Statistic title="Draft Palace scenes" value={dashboard.data.draftPalaceScenes} prefix={<FileTextOutlined />} /><div style={{ marginTop: 16, color: "#0f766e" }}>Open studio &rarr;</div></Card></Link></Col>
+            <Col xs={24} md={12}><Link to={adminPaths.education}><Card hoverable><Typography.Title level={4}>Courses &amp; settings</Typography.Title><Typography.Text>Open learning setup &rarr;</Typography.Text></Card></Link></Col>
+            <Col xs={24} md={12}><Link to={adminPaths.palaceScenes}><Card hoverable><Statistic title="Draft memory rooms" value={dashboard.data.draftPalaceScenes} prefix={<FileTextOutlined />} /><div style={{ marginTop: 16, color: "#0f766e" }}>Manage rooms &rarr;</div></Card></Link></Col>
           </Row>
         </div>
       )}

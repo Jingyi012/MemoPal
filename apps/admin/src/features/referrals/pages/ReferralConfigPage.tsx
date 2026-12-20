@@ -126,7 +126,7 @@ export default function ReferralConfigPage() {
   };
 
   return (
-    <PortalPageContainer title="Referral rewards" description="Configure the rewards for inviting friends and reaching referral milestones." eyebrow="Referral program" navigation={<PortalSectionNav section="referrals" />}>
+    <PortalPageContainer title="Referral rewards" description="Configure the rewards for inviting friends and reaching referral milestones." eyebrow="Referral program" navigation={<PortalSectionNav />}>
       <Card
         title='Referral Rewards'
         loading={configQuery.isLoading}

@@ -1,29 +1,39 @@
-import { Card, Col, Row } from 'antd';
+import { RightOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { adminMediaApi } from '../../../api/adminMediaApi';
-import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import { adminPaths } from '../../../navigation/adminPaths';
+import { learningGroups } from '../../../navigation/learningSetup';
 import { useEducationText } from '../i18n/useEducationText';
 import { EducationStudyCourseDraftButton } from './EducationStudyCourseDraftButton';
 
 export function CourseWorkspace() {
   const zh = useEducationText().language === 'zh-Hans';
-  const destinations = [
-    { path: adminPaths.educationCourses, image: 'garden', title: zh ? '课程库' : 'Courses',
-      body: zh ? '编辑封面和单元，用已发布的词条生成练习。' : 'Edit covers and lessons, then build practice from published words.' },
-    { path: adminPaths.educationClassrooms, image: 'classroom', title: zh ? '课堂' : 'Classrooms',
-      body: zh ? '管理班级和课堂作业。' : 'Manage classes and assignments.' },
-    { path: adminPaths.educationFamilyAssignments, image: 'memory-room', title: zh ? '家庭练习' : 'Family practice',
-      body: zh ? '查看和管理家庭练习任务。' : 'Review and manage family assignments.' },
-  ];
-  return <PortalPageContainer eyebrow={zh ? '教学工作区' : 'Teaching workspace'} title={zh ? '课程与练习' : 'Courses & practice'}
-    description={zh ? '从一份词表开始，生成听、说、读、写练习。' : 'Turn a word list into listening, speaking, reading and writing practice.'}
-    actions={<EducationStudyCourseDraftButton />}>
-    <Row gutter={[16, 16]}>{destinations.map(item => <Col key={item.path} xs={24} md={8}>
-      <Link to={item.path}><Card hoverable style={{ height: '100%' }} cover={<img alt="" style={{ height: 168, objectFit: 'cover' }}
-        src={adminMediaApi.resolveMediaUrl('/assets/journey/' + item.image + '.webp')} />}>
-        <Card.Meta title={item.title} description={item.body} />
-      </Card></Link>
-    </Col>)}</Row>
-  </PortalPageContainer>;
+  return <div className="learning-setup">
+    <h1>{zh ? '学习设置' : 'Learning setup'}</h1>
+    <section className="setup-courses">
+      <div>
+        <h2>{zh ? '课程内容' : 'Courses'}</h2>
+        <p>{zh ? '导入词表，编排单元与课节，预览后发布。每门课自动应用通用练习规则。'
+          : 'Add words, organize lessons into units, then preview and publish. Practice rules apply automatically.'}</p>
+        <div className="setup-actions">
+          <EducationStudyCourseDraftButton />
+          <Link to={adminPaths.educationCourses}>{zh ? '管理课程' : 'Manage courses'} <RightOutlined aria-hidden /></Link>
+        </div>
+      </div>
+      <img alt="" src={adminMediaApi.resolveMediaUrl('/assets/journey/garden.webp')} />
+    </section>
+    {learningGroups(zh).map(group => {
+      const links = <div className="setup-grid">
+        {group.items.map(({ path, title, detail, icon: Icon }) =>
+          <Link key={path} to={path}>
+            <Icon aria-hidden />
+            <span><strong>{title}</strong>{detail}</span>
+            <RightOutlined aria-hidden />
+          </Link>)}
+      </div>;
+      return group.id === 'legacy'
+        ? <details key={group.id}><summary>{group.name}</summary>{links}</details>
+        : <section key={group.id} data-group={group.id}><h2>{group.name}</h2>{links}</section>;
+    })}
+  </div>;
 }

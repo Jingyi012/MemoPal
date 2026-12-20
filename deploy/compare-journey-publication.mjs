@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
-const wordRoot = new URL('../shared/assets/journey/words/', import.meta.url);
-const bundledRoot = new URL('../apps/mobile-v2/src/features/onboarding/assets/', import.meta.url);
 const catalogFields = ['brand', 'rules', 'learners', 'subjects', 'difficulties', 'techniques', 'badges'];
 const activityKinds = ['listen', 'speak', 'spell', 'picture', 'meaning'];
 const validId = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -33,10 +31,6 @@ function canonical(value) {
 
 function matches(left, right) {
   return isDeepStrictEqual(canonical(left), canonical(right));
-}
-
-function select(record, fields) {
-  return Object.fromEntries(fields.map(field => [field, record[field]]));
 }
 
 function lessons(catalog) {
@@ -125,61 +119,17 @@ function catalogChanges(reference, current) {
   return changes;
 }
 
-function bundledDifferences(reference, bundled, sameImage) {
-  const changes = [];
-  const bundledRooms = indexed(bundled.rooms);
-  const courses = indexed(bundled.courses);
-  if (!matches(reference.rules.recallQuestions, bundled.rules.recallQuestions)) changes.push('rules.recallQuestions');
-  if (!matches(reference.courses.map(course => course.id), [...courses.keys()])) changes.push('courses.order');
-  for (const source of reference.courses) {
-    const course = courses.get(source.id);
-    if (!course) continue;
-    const fields = ['subjectId', 'difficultyId', 'language'];
-    if (!matches(select(source, fields), select(course, fields))) changes.push(`${source.id}.metadata`);
-    const publishedLessonOrder = units => units.map(unit => unit.lessons.map(lesson => lesson.id));
-    if (!matches(publishedLessonOrder(source.units), publishedLessonOrder(course.units))) changes.push(`${source.id}.outline`);
-    const sourceLessons = source.units.flatMap(unit => unit.lessons);
-    const bundledLessons = indexed(course.units.flatMap(unit => unit.lessons));
-    for (const lesson of sourceLessons) {
-      const bundledLesson = bundledLessons.get(lesson.id);
-      if (!bundledLesson) continue;
-      const prefix = `${source.id}.${lesson.id}`;
-      if (lesson.title !== bundledLesson.title) changes.push(`${prefix}.title`);
-      if (!matches(lesson.activities, bundledLesson.activities)) changes.push(`${prefix}.activities`);
-      const room = bundledRooms.get(bundledLesson.roomId);
-      if (!room?.palaceSceneId || room.spots.length < bundledLesson.words.length || lesson.roomId !== room.id) {
-        changes.push(`${prefix}.room`);
-      }
-      const fields = ['id', 'name', 'meaning'];
-      if (!matches(lesson.words.map(word => select(word, fields)), bundledLesson.words.map(word => select(word, fields)))) {
-        changes.push(`${prefix}.words`);
-      } else {
-        for (const [index, word] of lesson.words.entries()) {
-          const image = bundledLesson.words[index].image;
-          if (word.audio != null || ((word.image != null || image != null) && !sameImage(word.image, image))) {
-            changes.push(`${prefix}.${word.id}.media`);
-          }
-        }
-      }
-    }
-  }
-  return changes;
-}
-
-export function compareJourneyPublication(input, reference, bundled, sameImage) {
+export function compareJourneyPublication(input, reference) {
   assertLegacyShape(reference);
   const { catalog, inputKind } = unwrap(input);
   const deploymentChanges = catalog ? catalogChanges(reference, catalog) : [];
-  const bundleDifferences = bundledDifferences(reference, bundled, sameImage);
   return {
     inputKind,
     publishedCourses: catalog?.courses.length ?? 0,
     publishedLessons: catalog ? lessons(catalog).size : 0,
-    bundledLessons: bundled.courses.flatMap(course => course.units.flatMap(unit => unit.lessons)).length,
     contentStatus: !catalog ? 'no-publication' :
-      deploymentChanges.length || bundleDifferences.length ? 'review-required' : 'matches-starter-edition',
+      deploymentChanges.length ? 'review-required' : 'matches-starter-edition',
     deploymentChanges,
-    bundleDifferences,
   };
 }
 
@@ -193,15 +143,7 @@ function main() {
     }
     const readJson = path => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
     const reference = readJson(new URL('./journey-vocabulary.audit.json', import.meta.url));
-    const bundled = readJson(new URL('starter-curriculum.json', bundledRoot));
-    const imageRegistry = readFileSync(new URL('starterImages.ts', bundledRoot), 'utf8');
-    const registeredImages = new Set();
-    for (const [, id, path] of imageRegistry.matchAll(/^\s*([a-z0-9_-]+)\s*:\s*require\(['"]([^'"]+)['"]\)/gm)) {
-      const source = new URL(path, new URL('starterImages.ts', bundledRoot));
-      if (source.href === new URL(id + '.webp', wordRoot).href && readFileSync(source).length) registeredImages.add(id);
-    }
-    const sameImage = (url, asset) => registeredImages.has(asset) && url === '/assets/journey/words/' + asset + '.webp';
-    const report = compareJourneyPublication(readJson(positionals[0] === '-' ? 0 : positionals[0]), reference, bundled, sameImage);
+    const report = compareJourneyPublication(readJson(positionals[0] === '-' ? 0 : positionals[0]), reference);
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     if (report.contentStatus === 'review-required') process.exitCode = 2;
   } catch {
