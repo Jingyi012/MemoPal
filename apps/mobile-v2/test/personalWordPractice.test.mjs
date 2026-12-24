@@ -3,7 +3,7 @@ import { reviewLearningRoute } from '../src/features/practice-attempts/utils/rev
 import test from 'node:test';
 import { integratesAllPersonalQuestions, personalWordGameRevision, personalWordPractice, personalWordQuestionPrompt, supportsPersonalWordPractice } from '../src/features/education/utils/personalWordPractice.ts';
 import { normalizeWrittenWord } from '../src/features/onboarding/utils/writtenWord.ts';
-import { matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
+import { androidSpeechSetup, androidWordOptions, matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey, speechPackAction } from '../src/features/onboarding/utils/spokenWord.ts';
 import { shuffleLetterTiles } from '../src/features/onboarding/utils/shuffleLetterTiles.ts';
 import { checkPersonalWordAnswer, parsePendingPersonalWordCheck } from '../src/features/education/utils/personalWordCheck.ts';
 import { nextPublicStudyStep, restorePublicGameStep, shouldShowPublicStudyPrelude } from '../src/features/education/utils/publicWordStudyFlow.ts';
@@ -307,7 +307,23 @@ test('an uploaded word picture enables the same activity before and after saving
   assert.deepEqual(saved.activities.map(activity => activity.kind), preview.activities.map(activity => activity.kind));
 });
 
+test('speaking accepts a closely ranked exact alternative but never an unrelated or uncertain guess', () => {
+  const verdict = (confidence, transcript = 'rhythm') => spokenVerdict({
+    isFinal: true, results: [{ transcript: 'written', confidence: 0.87 }, { transcript, confidence }],
+  }, 'rhythm');
+  assert.equal(verdict(0.84).correct, true);
+  assert.equal(verdict(0.84, 'rhythmic').correct, false);
+  assert.equal(verdict(0.3).correct, false);
+  assert.equal(verdict(-1).correct, false);
+  assert.equal(verdict(0.84, 'I like apples').correct, false);
+});
+
 test('speaking waits for a nonempty final transcript and checks the top result', () => {
+  assert.equal(spokenVerdict({ isFinal: true, results: [
+    { transcript: 'right', confidence: 0.87 }, { transcript: 'write', confidence: 0.84 },
+  ] }, 'write', false).correct, false);
+  assert.deepEqual(['ja', 'ko', 'fr', 'Spanish', 'zh_Hant', 'en-GB', 'xx'].map(speechLanguage),
+    ['ja-JP', 'ko-KR', 'fr-FR', 'es-ES', 'zh-TW', 'en-GB', undefined]);
   const results = [{ transcript: 'star' }, { transcript: 'sun' }];
   assert.equal(spokenVerdict({ isFinal: false, results }, 'star'), undefined);
   assert.equal(spokenVerdict({ isFinal: true, results: [] }, 'star'), undefined);
@@ -315,6 +331,49 @@ test('speaking waits for a nonempty final transcript and checks the top result',
   assert.equal(spokenVerdict({ isFinal: true, results }, 'Star!').correct, true);
   assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: '猫。' }] }, '猫').correct, true);
   assert.deepEqual(['en', 'ms-MY', 'zh-Hans', 'zh-Hant'].map(speechLanguage), ['en-US', 'ms-MY', 'zh-CN', 'zh-TW']);
+});
+
+test('English retry examples still require the actual word in the final result', async () => {
+  const { speakingExample } = await import('../src/features/onboarding/utils/spokenWord.ts');
+  const check = (transcript, target) => spokenVerdict({ isFinal: true, results: [{ transcript }] }, target)?.correct;
+  assert.equal(speakingExample('rhythm', 'en-US'), 'I can feel the rhythm.');
+  assert.equal(check('I like apples', 'rhythm'), false);
+  assert.equal(check('I can feel the system', 'rhythm'), false);
+  assert.equal(check('rhythmic', 'rhythm'), false);
+  for (const word of ['rhythm', 'apples', 'the', 'word', 'is', 'island']) {
+    const example = speakingExample(word, 'English');
+    assert.equal(check(example, word), true);
+    assert.equal(check(example.replace(new RegExp('\\b' + word + '\\b', 'i'), ''), word), false);
+  }
+  assert.equal(speakingExample('猫', 'zh-CN'), undefined);
+  assert.equal(speakingExample('buku', 'ms'), undefined);
+  assert.equal(speakingExample('good morning', 'en'), undefined);
+});
+
+test('Android distinguishes a missing default, an installed engine and provider permission failures', () => {
+  assert.equal(androidSpeechSetup('', ['assistant'], false), 'install');
+  assert.equal(androidSpeechSetup('', ['com.google.android.tts'], false), 'choose');
+  assert.equal(androidSpeechSetup('vendor.engine', ['vendor.engine'], false), null);
+  assert.equal(androidSpeechSetup('', [], true), null);
+  assert.equal(speechErrorKey('service-not-allowed', 200, true), 'guestRecognizerPermission');
+  assert.equal(speechErrorKey('not-allowed', 200, true), 'guestMicrophoneOff');
+});
+
+test('word recognition respects platform flags and ignores unranked alternatives', () => {
+  assert.deepEqual(androidWordOptions(33, false), {});
+  assert.deepEqual(androidWordOptions(36, true), {
+    EXTRA_PREFER_OFFLINE: true, EXTRA_REQUEST_WORD_CONFIDENCE: false, EXTRA_REQUEST_WORD_TIMING: false,
+  });
+  assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: 'pear' }, { transcript: 'apple' }] }, 'apple').correct, false);
+});
+
+test('offer the provider language pack on repeated misses without forcing a download', () => {
+  const google = 'com.google.android.tts';
+  assert.equal(speechPackAction(google, false, 'guestCouldNotHear', 1), null);
+  assert.equal(speechPackAction(google, false, 'guestCouldNotHear', 2), 'google');
+  assert.equal(speechPackAction(google, true, 'guestSpeechLanguage', 0), 'native');
+  assert.equal(speechPackAction('another', false, 'guestSpeechLanguage', 0), null);
+  assert.equal(speechPackAction(google, true, 'guestRecognizerPermission', 2), null);
 });
 
 test('instant recognition failure and network errors are distinct from silence', () => {

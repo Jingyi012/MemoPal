@@ -23,6 +23,7 @@ import { shuffleLetterTiles } from '../utils/shuffleLetterTiles';
 import { GuestWordArt } from './GuestStarterArt';
 import { GuestActivityHeading, GuestAnswerFeedback, GuestStarterFrame } from './GuestStarterFrame';
 import { GuestSpeakingPractice } from './GuestSpeakingPractice';
+import { speakingExample } from '../utils/spokenWord';
 import { guestStarterWordImages } from '../assets/starterImages';
 
 type ActivityProps = {
@@ -115,7 +116,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
     setListening(value);
     if (value) setHasRecorded(true);
   }, []);
-  const [heard, setHeard] = useState('');
+  const [missedSpeech, setMissedSpeech] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [retries, setRetries] = useState(0);
   const [feedback, setFeedback] = useState<boolean>();
@@ -136,6 +137,8 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const { kind } = activity;
   const listen = kind === 'listen';
   const speak = kind === 'speak';
+  const example = speak && missedSpeech ? speakingExample(word.name, language) : undefined;
+  const canMoveOn = speak && missedSpeech && feedback === undefined;
   const letters = shuffledLetters;
   const spell = kind === 'spell' && letters.length > 0;
   const write = kind === 'write';
@@ -150,7 +153,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const label = listen ? t('guestListen') : speak ? t('guestSpeak') : t('guestWordPlay');
   // Keep Skip away from the previous screen's Next button to prevent double-tap skips.
   const skipLabel = write ? t('guestSkipWriting') : speak ? t('guestSkipSpeaking') : t('guestSkipListening');
-  const canSkip = (write || speak || listen) && feedback !== true && failedResponse === null;
+  const canSkip = (write || speak || listen) && !canMoveOn && feedback !== true && failedResponse === null;
   const skipAction = canSkip ? (
     <AppButton variant="tertiary" size="compact" label={t('guestSkip')} accessibilityLabel={skipLabel}
       disabled={checking} onPress={() => {
@@ -185,7 +188,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const successTitle = speak ? t('guestClearSpeech') : retries ? t('guestGotItNow') : t(listen ? 'guestGreatEar' : spell || write ? 'guestSpelledIt' : 'guestCorrect');
   const wordPair = [word.name, word.meaning !== word.name && word.meaning].filter(Boolean).join(' · ');
   const clue = write && feedback === false ? writingClue(typed, word.name) : undefined;
-  const hint = speak ? (feedback ? t('guestHeardWord', { word: heard }) : t('guestHeardTryAgain', { heard }))
+  const hint = speak ? t('guestHeardWord', { word: word.name })
     : feedback ? wordPair
     : retries > 0 ? t('guestModelAnswer', { word: kind === 'meaning' ? word.meaning : word.name })
     : spell ? t('guestFixTiles') : clue ? (clue.letter
@@ -226,19 +229,22 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
         setSelected(undefined);
         setFeedback(undefined);
       }
-    }} /></> : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
+    }} /></> : canMoveOn ? <MemoButton label={nextLabel} disabled={listening} onPress={onNext} />
+      : spell ? <><MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')} disabled={checking || built.includes(-1)}
       onPress={() => { const answer = built.map(id => letters[id]).join(''); void submit(answer, answer.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase()); }} />
       {!checkAnswer && !hasSpellingClue ? <MemoButton secondary label={t('guestSkipSpelling')} onPress={onNext} /> : null}</>
       : null}>
-    <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
+    <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t(example ? 'guestSpeechPhraseHint' : 'guestRepeatAloud') : undefined} />
     {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={styles.gameArt}>
       <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && !word.meaning.toLocaleLowerCase().includes(word.name.trim().toLocaleLowerCase()) ? <Text style={styles.body}>{word.meaning}</Text> : null}
-      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
+      {example ? <Text style={styles.body}>{example}</Text> : null}
+      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={example ?? word.name} language={language} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
     </View>}
     {speak && feedback === undefined ? <GuestSpeakingPractice word={word.name} language={language} onListening={onListening}
-      onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
+      onNoMatch={() => setMissedSpeech(true)}
+      onMatch={() => setFeedback(true)} /> : null}
     {spell ? <>
       <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} accessibilityRole="button"
         accessibilityLabel={tile < 0 ? String(slot + 1) : t('guestRemoveTile', { letter: letters[tile], slot: slot + 1 })}

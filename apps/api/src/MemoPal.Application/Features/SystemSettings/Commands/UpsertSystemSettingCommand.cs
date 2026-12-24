@@ -43,6 +43,12 @@ public sealed class UpsertSystemSettingCommandHandler
                 return ApiResponse<SystemSettingDto>.Fail("Each trial level needs 3–5 distinct words, translations and clues.");
             normalizedValue = JsonSerializer.Serialize(trial, JsonSerializerOptions.Web);
         }
+        if (key == SystemSettingKeys.SpeechRules)
+        {
+            var speech = SpeechRules.Parse(normalizedValue);
+            if (speech is null) return ApiResponse<SystemSettingDto>.Fail("Invalid speech languages or matching settings.");
+            normalizedValue = JsonSerializer.Serialize(speech, JsonSerializerOptions.Web);
+        }
         if (key == SystemSettingKeys.PracticeRules)
         {
             var rules = PracticeRules.Parse(normalizedValue);

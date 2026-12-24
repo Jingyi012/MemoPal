@@ -1,7 +1,7 @@
 import {
   ApartmentOutlined, AppstoreOutlined, BookOutlined, CrownOutlined, ExperimentOutlined,
   HomeOutlined, RocketOutlined, SkinOutlined, SlidersOutlined,
-  StarOutlined, TrophyOutlined, UserOutlined,
+  StarOutlined, TrophyOutlined, UserOutlined, AudioOutlined,
 } from '@ant-design/icons';
 import { adminPaths as paths } from './adminPaths';
 
@@ -17,6 +17,8 @@ export function learningGroups(zh: boolean) {
           detail: zh ? '公开课与自建课的题量、节奏和房间回想选项。' : 'Question counts, pace and room recall choices for public and personal courses.' },
         { path: trialPath, icon: ExperimentOutlined, title: zh ? '新手体验课' : 'Onboarding trial',
           detail: zh ? '新用户首次体验的词语和难度。' : 'Choose words and difficulty for first-time learners.' },
+        { path: paths.configPractice + '?tab=speech', icon: AudioOutlined, title: zh ? '跟读识别' : 'Speaking',
+          detail: zh ? '设置设备识别语言和跟读容错。' : 'Choose languages and matching tolerance for device recognition.' },
         { path: paths.palaceScenes, icon: HomeOutlined, title: zh ? '记忆房间' : 'Memory rooms',
           detail: zh ? '设置房间图片、地标和开放范围。' : 'Publish room templates with images and landmarks.' },
       ],

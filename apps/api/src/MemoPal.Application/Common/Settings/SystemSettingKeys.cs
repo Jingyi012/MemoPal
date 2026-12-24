@@ -8,6 +8,7 @@ public static class SystemSettingKeys
     public const string PremiumSubscription = "premium.subscription";
     public const string TrialRules = "learning.trial";
     public const string PracticeRules = "learning.practice";
+    public const string SpeechRules = "learning.speech";
     public const string XpConfigs = "xp.configs";
     public const string LevelConfigs = "level.configs";
     public const string GrowthReferralProgramConfig = "growth.referral.program_config";

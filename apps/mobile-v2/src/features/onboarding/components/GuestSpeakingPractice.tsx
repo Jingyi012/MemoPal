@@ -8,7 +8,8 @@ import { File } from 'expo-file-system';
 import { Mic, Pause, Play, Square } from '@/core/icons/lucide';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { speechLanguage, speechErrorKey, spokenVerdict } from '../utils/spokenWord';
+import { useSpeechRules } from '../api/speech';
+import { androidSpeechSetup, androidWordOptions, speechLanguage, speechErrorKey, speechPackAction, spokenVerdict } from '../utils/spokenWord';
 
 async function requestMicrophone() {
   if (Platform.OS !== 'android') return (await requestRecordingPermissionsAsync()).granted;
@@ -45,13 +46,17 @@ function discardRecording(uri: string | null) {
 
 const restorePlayback = () => setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
 
-export function GuestSpeakingPractice({ word, language, onResult, onListening }: {
+export function GuestSpeakingPractice({ word, language, onMatch, onListening, onNoMatch }: {
   word: string; language: string;
-  onResult: (correct: boolean, heard: string) => void;
+  onMatch: () => void;
   onListening: (listening: boolean) => void;
+  onNoMatch: () => void;
 }) {
   const { theme, styles } = useStyles();
   const { t } = useTranslation('onboarding');
+  const rules = useSpeechRules();
+  const locale = speechLanguage(language);
+  const enabled = !!locale && rules.languages.includes(locale);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const player = useAudioPlayer();
   const playback = useAudioPlayerStatus(player);
@@ -65,7 +70,11 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [showSettings, setShowSettings] = useState(false);
-  const [offerPack, setOfferPack] = useState(false);
+  const [setup, setSetup] = useState<'install' | 'choose' | 'permission' | null>(null);
+  const [offerPack, setOfferPack] = useState<ReturnType<typeof speechPackAction>>(null);
+  const emptyAttempts = useRef(0);
+  const service = useRef('');
+  const retryDefault = useRef(false);
   const [downloading, setDownloading] = useState(false);
   const started = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -106,23 +115,29 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   useSpeechRecognitionEvent('speechend', waitForResult);
   useSpeechRecognitionEvent('result', event => {
     if (!speechRecognitionActive.current || !active.current) return;
-    const result = spokenVerdict(event, word);
+    const result = spokenVerdict(event, word, rules.acceptCloseAlternative);
     if (!result) return;
-    finish('');
-    onResult(result.correct, result.heard);
+    emptyAttempts.current = 0;
+    finish(result.correct ? '' : t('guestSpeechUnsure'));
+    if (result.correct) onMatch();
+    else onNoMatch();
   });
   const recognitionFailed = (error: string) => {
     if (!speechRecognitionActive.current) return;
     const elapsed = Date.now() - started.current;
     // Android can emit nomatch before error. Retry a failed local engine with the system default.
     if (offline.current && (elapsed < 900 || error === 'language-not-supported')) offline.current = false;
-    if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
-    const key = speechErrorKey(error, elapsed);
-    if (Platform.OS === 'android' && Number(Platform.Version) >= 33 &&
-        ['guestSpeechUnavailable', 'guestSpeechLanguage', 'guestSpeechNetwork'].includes(key) &&
-        ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) setOfferPack(true);
-    finish(key === 'guestCouldNotHear' && speechLanguage(language) === 'en-US'
-      ? t('guestSpeechPhraseHint', { word }) : t(key));
+    const key = speechErrorKey(error, elapsed, Platform.OS === 'android');
+    if (key === 'guestMicrophoneOff') setShowSettings(true);
+    if (key === 'guestRecognizerPermission') setSetup('permission');
+    if (Platform.OS === 'android') {
+      if (key === 'guestSpeechLanguage' || key === 'guestSpeechUnavailable') retryDefault.current = true;
+      emptyAttempts.current = key === 'guestCouldNotHear' ? emptyAttempts.current + 1 : 0;
+      const onDevice = Number(Platform.Version) >= 33 && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
+      setOfferPack(speechPackAction(service.current, onDevice, key, emptyAttempts.current));
+    }
+    if (key !== 'guestMicrophoneOff') onNoMatch();
+    finish(t(key));
   };
   useSpeechRecognitionEvent('error', event => recognitionFailed(event.error));
   useSpeechRecognitionEvent('nomatch', () => recognitionFailed('no-speech'));
@@ -155,13 +170,22 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   }, [recorder, onListening, finish]);
 
   async function installSpeechPack() {
+    if (!enabled || !locale) return;
+    retryDefault.current = false;
     setDownloading(true);
     setNotice(t('guestSpeechDownloading'));
     try {
-      const result = await ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale: speechLanguage(language) });
+      if (offerPack === 'google') {
+        await Linking.sendIntent('com.google.recognition.action.DOWNLOAD_LANGUAGE', [
+          { key: 'android.speech.extra.LANGUAGE', value: locale },
+        ]);
+        if (active.current) setNotice(t('guestSpeechPackRetry'));
+        return;
+      }
+      const result = await ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale });
       if (!active.current) return;
       offline.current = result.status === 'download_success' ? true : undefined;
-      setOfferPack(result.status === 'download_canceled');
+      setOfferPack(result.status === 'download_canceled' ? 'native' : null);
       setNotice(offline.current ? t('guestSpeechReady') : t('guestSpeechLanguage'));
     } catch {
       if (active.current) setNotice(t('guestSpeechLanguage'));
@@ -180,7 +204,8 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     setBusy(true);
     setNotice('');
     setShowSettings(false);
-    setOfferPack(false);
+    setSetup(null);
+    setOfferPack(null);
     try {
       if (recording.current) {
         recording.current = false;
@@ -205,7 +230,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
           setNotice(t('guestMicrophoneOff'));
           return;
         }
-        if (Platform.OS === 'ios') {
+        if (enabled && Platform.OS === 'ios') {
           const permission = await ExpoSpeechRecognitionModule.requestSpeechRecognizerPermissionsAsync();
           if (!active.current) return;
           if (!permission.granted) {
@@ -217,10 +242,9 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
         const ready = await waitForForeground();
         if (!active.current) return;
         if (!ready) { setNotice(t('guestRecordingUnavailable')); return; }
-        if (ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
-          const lang = speechLanguage(language);
+        if (enabled && locale && ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
+          const lang = locale;
           player.pause();
-          onListening(true);
           if (offline.current === undefined && Platform.OS === 'android' && Number(Platform.Version) >= 33
               && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
             const installed = await Promise.race([
@@ -233,21 +257,38 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
             if (active.current) { onListening(false); setNotice(''); }
             return;
           }
+          if (Platform.OS === 'android') {
+            service.current = ExpoSpeechRecognitionModule.getDefaultRecognitionService().packageName;
+            const action = androidSpeechSetup(
+              service.current,
+              ExpoSpeechRecognitionModule.getSpeechRecognitionServices(),
+              offline.current === true,
+            );
+            if (action) {
+              onNoMatch();
+              setSetup(action);
+              setNotice(t('guestNoRecognizer'));
+              return;
+            }
+          }
+          onListening(true);
           speechRecognitionActive.current = true;
           finishing.current = false;
           started.current = Date.now();
           timer.current = setTimeout(stop, 9000);
+          // Google can provide offline packs through the default service even
+          // on phones without a dedicated Android on-device recognizer.
+          const preferOffline = offline.current === true || (service.current === 'com.google.android.tts' && !retryDefault.current);
           ExpoSpeechRecognitionModule.start({
-            lang, interimResults: false, continuous: false, maxAlternatives: 1,
+            lang, interimResults: false, continuous: false,
+            maxAlternatives: Platform.OS === 'android' ? 5 : 1,
             requiresOnDeviceRecognition: offline.current === true,
-            androidIntentOptions: {
-              EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS: 1600,
-              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 1400,
-            },
+            androidIntentOptions: androidWordOptions(Number(Platform.Version), preferOffline),
             iosTaskHint: 'confirmation',
           });
           return;
         }
+        if (enabled && Platform.OS === 'android') setSetup('install');
         player.pause();
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await recorder.prepareToRecordAsync();
@@ -293,9 +334,20 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
       {playback.playing ? <Pause color={theme.violetDeep} size={appIconSizes.largePlus} /> : <Play color={theme.violetDeep} size={appIconSizes.largePlus} />}
       <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>{playback.playing ? t('guestPauseRecording') : t('guestPlayRecording')}</Text>
     </Pressable> : null}
-    {offerPack && !downloading && <Pressable accessibilityRole="button" style={styles.replay}
+    {enabled && locale && offerPack && !downloading && <Pressable accessibilityRole="button" style={styles.replay}
       onPress={() => void installSpeechPack()}>
-      <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestInstallPack', { locale: speechLanguage(language) })}</Text>
+      <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestInstallPack', { locale })}</Text>
+    </Pressable>}
+    {setup && !isRecording && <Pressable accessibilityRole="button" style={styles.replay}
+      onPress={() => {
+        const open = setup === 'install'
+          ? Linking.openURL('https://play.google.com/store/apps/details?id=com.google.android.tts')
+          : Linking.sendIntent(setup === 'permission' ? 'android.settings.MANAGE_APPLICATIONS_SETTINGS' : 'android.settings.VOICE_INPUT_SETTINGS');
+        void open.catch(() => setNotice(t('guestSpeechUnavailable')));
+      }}>
+      <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>
+        {t(setup === 'install' ? 'guestInstallRecognizer' : setup === 'permission' ? 'guestManageApps' : 'guestChooseRecognizer')}
+      </Text>
     </Pressable>}
     {showSettings && Platform.OS !== 'web' ? <Pressable accessibilityRole="button" style={styles.replay}
       onPress={() => void Linking.openSettings().catch(() => setNotice(t('guestMicrophoneOff')))}>
