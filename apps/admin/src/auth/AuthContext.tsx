@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -13,12 +14,13 @@ import {
   getStoredRefreshToken,
   setStoredAuthSession,
 } from "../lib/apiClient";
-import type { AuthUser } from "../types/auth";
+import { authApi } from "../api/authApi";
+import type { AuthResponse, AuthUser } from "../types/auth";
 import { useAuthApi } from "./useAuthApi";
 
 function readRoleFromJwt(token: string): "User" | "Admin" | undefined {
   try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     const role =
       payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ??
       payload.role;
@@ -33,6 +35,7 @@ type AuthContextValue = {
   loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
+  loginGoogleAdmin: (credential: string) => Promise<AuthUser>;
   logout: () => void;
 };
 
@@ -83,24 +86,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const startSession = useCallback((auth: AuthResponse, adminOnly = false) => {
+    const authenticatedUser = {
+      ...auth.user,
+      role: auth.user.role ?? readRoleFromJwt(auth.token),
+    };
+    if (adminOnly && (authenticatedUser.role !== "Admin" || authenticatedUser.accountMode === "RestrictedLearner")) {
+      throw new Error("Administrator access required.");
+    }
+    setStoredAuthSession({
+      token: auth.token,
+      refreshToken: auth.refreshToken,
+    });
+    setUser(authenticatedUser);
+    return authenticatedUser;
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       loading,
       isAdmin: user?.role === "Admin",
-      login: async (email, password) => {
-        const auth = await loginApi(email, password);
-        setStoredAuthSession({
-          token: auth.token,
-          refreshToken: auth.refreshToken,
-        });
-        const authenticatedUser = {
-          ...auth.user,
-          role: auth.user.role ?? readRoleFromJwt(auth.token),
-        };
-        setUser(authenticatedUser);
-        return authenticatedUser;
-      },
+      login: async (email, password) => startSession(await loginApi(email, password)),
+      loginGoogleAdmin: async (credential) => startSession(await authApi.googleAdmin(credential), true),
       logout: () => {
         const refreshToken = getStoredRefreshToken();
         if (refreshToken) {
@@ -111,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
       },
     }),
-    [user, loading, loginApi, logoutApi],
+    [user, loading, loginApi, logoutApi, startSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
