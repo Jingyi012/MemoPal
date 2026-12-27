@@ -1,7 +1,8 @@
 import "../components/portal.css";
 import { BookOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Form, Input, Typography } from 'antd';
-import { useState } from 'react';
+import { GoogleAdminButton } from '../auth/GoogleAdminButton';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getPostLoginDestination } from '../auth/postLoginDestination';
@@ -12,7 +13,7 @@ type LoginFormValues = {
 };
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginGoogleAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form] = Form.useForm<LoginFormValues>();
@@ -20,16 +21,24 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const busy = useRef(false);
+  const onSubmit = async (values: LoginFormValues | string) => {
+    if (busy.current) return;
+    busy.current = true;
     setError('');
     setLoading(true);
     try {
-      const authenticatedUser = await login(values.email, values.password);
+      const authenticatedUser = typeof values === 'string'
+        ? await loginGoogleAdmin(values)
+        : await login(values.email, values.password);
       const state = location.state as { returnTo?: unknown } | null;
       navigate(getPostLoginDestination(state?.returnTo, authenticatedUser), { replace: true });
     } catch {
-      setError('Login failed. Check credentials.');
+      setError(typeof values === 'string'
+        ? 'Google sign-in failed. Use an existing admin account or sign in with your password.'
+        : 'Login failed. Check credentials.');
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   };
@@ -92,6 +101,7 @@ export default function LoginPage() {
             </Button>
           </Form.Item>
         </Form>
+        <GoogleAdminButton disabled={loading} onCredential={onSubmit} />
       </Card>
     </Flex>
   );
