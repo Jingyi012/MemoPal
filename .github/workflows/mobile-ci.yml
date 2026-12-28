@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "apps/mobile/**"
-      - "shared/assets/**"
+      - "shared/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/build-mobile-android.yml"
@@ -12,10 +12,10 @@ on:
       - ".github/workflows/build-mobile-ios-unsigned.yml"
       - ".github/workflows/mobile-ci.yml"
   push:
-    branches: [main]
+    branches: [main, uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
     paths:
       - "apps/mobile/**"
-      - "shared/assets/**"
+      - "shared/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/build-mobile-android.yml"

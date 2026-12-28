@@ -2,6 +2,7 @@ using MemoPal.Application.Features.Education.Authoring;
 using MemoPal.Domain.Entities;
 using MemoPal.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace MemoPal.IntegrationTests;
 
@@ -19,9 +20,29 @@ public sealed class PostgresMemoryCourseRecoveryTests
     [PostgresEducationFact]
     public async Task Reimport_repoints_item_links_atomically_on_postgres()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(Environment.GetEnvironmentVariable("MEMOPAL_CREDIT_TEST_CONNECTION")!).Options;
-        await using var db = new AppDbContext(options);
+        var connection = Environment.GetEnvironmentVariable("MEMOPAL_CREDIT_TEST_CONNECTION")!;
+        var name = "memopal_recovery_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(connection);
+        await admin.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin))
+            await create.ExecuteNonQueryAsync();
+        try
+        {
+            var isolated = new NpgsqlConnectionStringBuilder(connection) { Database = name, Pooling = false };
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(isolated.ConnectionString).Options;
+            await using var db = new AppDbContext(options);
+            await db.Database.MigrateAsync();
+            await VerifyRecoveryAsync(db);
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP DATABASE \"{name}\" WITH (FORCE)", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+
+    private static async Task VerifyRecoveryAsync(AppDbContext db)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync();
         var userId = Guid.NewGuid().ToString("D");
         db.Users.Add(new User { Id = userId, Email = $"{userId}@example.test", DisplayName = "Test", PasswordHash = "test" });

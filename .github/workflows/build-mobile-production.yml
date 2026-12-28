@@ -3,6 +3,10 @@ name: Build MemoPal Android Production
 on:
   workflow_dispatch:
     inputs:
+      confirm_production:
+        description: Enter BUILD-PROD on main
+        type: string
+        required: true
       version:
         description: Product version in semantic version format, for example 1.1.0
         required: true
@@ -17,6 +21,7 @@ concurrency:
 
 jobs:
   build-apk:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'BUILD-PROD'
     name: Build production APK
     runs-on: ubuntu-latest
     environment: prod
