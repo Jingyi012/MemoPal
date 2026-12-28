@@ -1,3 +1,4 @@
+import { WordPicture, useWordPictures } from './WordPicture';
 import { spokenPrompt, promptLocale } from '@/features/onboarding/utils/spokenWord';
 import { useLearningCopy } from './LearningUi';
 import { CourseCover } from './CourseCover';
@@ -55,7 +56,9 @@ export function MemoLessonDiscovery({ objective, reading, onReadingChange, finis
     : lastCard ? copy.learningDiscoveryContinuePractice
       : item.kind === 'LanguageItem' || item.kind === 'VocabularyPair' ? copy.learningDiscoveryNextWord : copy.learningDiscoveryNextIdea;
   const languageCard = item && (item.kind === 'LanguageItem' || item.kind === 'VocabularyPair');
-  const hasArt = item?.imagePath || item && vocabularyArtwork(item.primary, item.languageCode);
+  const findPicture = useWordPictures();
+  const picture = item && findPicture(item.primary, item.id);
+  const hasArt = item?.imagePath || picture || (picture !== null && item && vocabularyArtwork(item.primary, item.languageCode));
   return <View style={styles.page}>
     <View style={styles.top}>
       <BackButton accessibilityLabel={copy.learningDiscoveryCloseCards} onPress={onClose} />
@@ -82,7 +85,7 @@ export function MemoLessonDiscovery({ objective, reading, onReadingChange, finis
             style={[styles.art, !hasArt && { minHeight: Math.min(315, Math.max(180, height * 0.36)) }, starterLesson && !!hasArt && { minHeight: Math.min(373, Math.max(270, Math.round(height * 0.45))) }]}>
             <View pointerEvents="none" style={[styles.orbit, styles.outerOrbit]} />
             <View pointerEvents="none" style={[styles.orbit, styles.innerOrbit]} />
-            {item.imagePath ? <CourseCover path={item.imagePath} title={item.primary} size={Math.min(220, width - 100)} /> : hasArt ? <MemoVocabularyArt word={item.primary} language={item.languageCode} size={starterLesson ? Math.min(250, width - appLayout.pageGutter * 2 - 36) : 220} /> : <Momo size={124} mood={index % 2 ? 'excited' : 'curious'} />}
+            {item.imagePath ? <CourseCover path={item.imagePath} title={item.primary} size={Math.min(220, width - 100)} /> : hasArt ? <WordPicture name={item.primary} id={item.id} size={Math.min(240,width-100)}><MemoVocabularyArt word={item.primary} language={item.languageCode} size={starterLesson ? Math.min(250, width - appLayout.pageGutter * 2 - 36) : 220} /></WordPicture> : <Momo size={124} mood={index % 2 ? 'excited' : 'curious'} />}
           </LinearGradient> : null}
           {item.illustrationCode ? <LearningStudyIllustration code={item.illustrationCode} label={item.primary} /> : null}
           <View style={styles.words}>
