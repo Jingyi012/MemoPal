@@ -30,7 +30,7 @@ keys for signing and OAuth. Both paths build only `apps/mobile`.
 
 ## Android UAT preview
 
-Run **Build MemoPal Android UAT APK** manually on `uat`. Its version code is 100000 plus the workflow run number. A rerun keeps the same code. Start a new run to increment it.
+Run **Build MemoPal Android UAT APK** manually on `uat` or include `[uat-apk]` in the tip commit message when pushing to `uat`. The push option works even before the workflow reaches the default branch. Its version code is 100000 plus the workflow run number. A rerun keeps the same code. Start a new run to increment it.
 
 Download `memopal-uat.apk` from the latest **MemoPal Android UAT** prerelease in [GitHub Releases](https://github.com/Jingyi012/MemoPal/releases). The [Android UAT workflow](../../.github/workflows/build-mobile-android-preview.yml) builds for ARM64 and x86-64, signs with the dedicated UAT certificate, then checks the package, bundled JS, native libraries, certificate fingerprint and v1/v2/v3 signatures. It also retains an Actions artifact for 14 days.
 

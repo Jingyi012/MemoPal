@@ -2,6 +2,8 @@ name: Build MemoPal Android UAT APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [uat]
 
 permissions:
   contents: write
@@ -12,7 +14,10 @@ concurrency:
 
 jobs:
   build-apk:
-    if: github.ref == 'refs/heads/uat'
+    if: >-
+      github.ref == 'refs/heads/uat' &&
+      (github.event_name == 'workflow_dispatch' ||
+       contains(github.event.head_commit.message, '[uat-apk]'))
     runs-on: ubuntu-latest
     environment: uat
     timeout-minutes: 90
