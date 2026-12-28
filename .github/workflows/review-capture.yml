@@ -89,16 +89,29 @@ jobs:
       - name: Capture actual Android screens
         run: |
           mkdir evidence
+          df -h .
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk /tmp/review.apk
+          rm -rf apps/mobile/android/app/build ~/.gradle/caches node_modules
+          df -h .
+          sudo apt-get update -qq
+          sudo apt-get install -y libpulse0 libx11-6 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6 libxrandr2 libxkbcommon0 libglu1-mesa libegl1 libgl1
+          adb start-server
           sudo chown "$USER" /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           avdmanager create avd -n test -k 'system-images;android-33;google_apis;x86_64' -d pixel_5 --force < <(echo no)
-          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/boot.log 2>&1 &
-          adb wait-for-device
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 -partition-size 2048 > /tmp/boot.log 2>&1 &
+          pid=$!
+          trap 'tail -80 /tmp/boot.log' EXIT
+          for i in {1..60}; do
+            sleep 5
+            kill -0 "$pid" || exit 1
+            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
+          done
+          adb devices
           adb shell input keyevent 82
           adb shell wm size 1080x2340
           adb shell wm density 440
-          adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          adb install /tmp/review.apk
           adb shell am start -n com.memopal.v2/.MainActivity
           cat >/tmp/tap.py <<'PY'
           import sys,subprocess,re,xml.etree.ElementTree as ET
