@@ -14,7 +14,10 @@ strong{color:#10766e;letter-spacing:.12em}a{display:block;padding:1rem;backgroun
 <script>
 const id = new URLSearchParams(location.search).get('id');
 const button = document.getElementById('open');
-if (id && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
+if (location.search === '?invite=1') {
+  button.href = 'memopal-v2://';
+  button.textContent = 'Open MemoPal';
+} else if (id && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
   button.href = 'memopal-v2://community/education/' + id;
   button.hidden = false;
 } else {
