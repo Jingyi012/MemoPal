@@ -43,6 +43,16 @@ jobs:
   verify:
     name: Verify API
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -60,6 +70,8 @@ jobs:
 
       - name: Test
         run: dotnet test MemoPal.slnx --configuration Release --no-build --no-restore
+        env:
+          MEMOPAL_CREDIT_TEST_CONNECTION: "Host=127.0.0.1;Port=${{ job.services.postgres.ports['5432'] }};Username=postgres;Password=ephemeral-ci-only;Database=postgres"
 
   deploy:
     if: >-
