@@ -98,7 +98,15 @@ jobs:
           adb start-server
           sudo chown "$USER" /dev/kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
           avdmanager create avd -n test -k 'system-images;android-33;google_apis;x86_64' -d pixel_5 --force < <(echo no)
+          avdmanager list avd
+          if [ ! -f "$ANDROID_AVD_HOME/test.ini" ]; then
+            export ANDROID_AVD_HOME="$(dirname "$(find "$HOME" "$ANDROID_HOME" -name test.ini -print -quit)")"
+          fi
+          emulator -list-avds
           emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 -partition-size 2048 > /tmp/boot.log 2>&1 &
           pid=$!
           trap 'tail -80 /tmp/boot.log' EXIT
@@ -112,6 +120,7 @@ jobs:
           adb shell wm size 1080x2340
           adb shell wm density 440
           adb install /tmp/review.apk
+          adb shell pm list packages | grep memopal
           adb shell am start -n com.memopal.v2/.MainActivity
           cat >/tmp/tap.py <<'PY'
           import sys,subprocess,re,xml.etree.ElementTree as ET
