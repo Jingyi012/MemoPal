@@ -16,6 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     speechRecognitionPermission: 'Recognize the words you say during speaking practice.',
     androidSpeechServicePackages: ['com.google.android.googlequicksearchbox', 'com.google.android.tts'],
   }]);
+  plugins.push('./withCourseShare.js');
   const buildEnvironment = process.env.EXPO_PUBLIC_BUILD_ENV?.trim() || 'development';
   const googleIosClient = process.env.EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID?.trim();
   const googleIosClientPrefix = /^([a-z0-9][a-z0-9_-]*)\.apps\.googleusercontent\.com$/i.exec(googleIosClient ?? '')?.[1];

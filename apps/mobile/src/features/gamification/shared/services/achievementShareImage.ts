@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
-import { EncodingType, StorageAccessFramework } from 'expo-file-system/legacy';
+import { getContentUriAsync, EncodingType, StorageAccessFramework } from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { Platform, Share } from 'react-native';
+import { NativeModules, Platform, Share } from 'react-native';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 import type { AchievementImageOptions } from './achievementShareImage.types';
 
@@ -10,7 +10,7 @@ export async function shareAchievementText(title: string, message: string) {
   return false;
 }
 
-export async function exportAchievementImage({ view, width, height, action, title }: AchievementImageOptions) {
+export async function exportAchievementImage({ view, width, height, action, title, caption }: AchievementImageOptions & { caption?: string }) {
   const uri = await captureRef(view, {
     width: 1080, height: Math.round(height / width * 1080), format: 'png', quality: 1,
     result: 'tmpfile',
@@ -37,6 +37,10 @@ export async function exportAchievementImage({ view, width, height, action, titl
   }
   // Leave the temporary image available to the recipient app after the sheet closes.
   try {
+    if (Platform.OS === 'android' && caption) {
+      await NativeModules.CourseShare.send(await getContentUriAsync(uri), caption, title);
+      return;
+    }
     await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: title });
   } catch (error) {
     releaseCapture(uri);
