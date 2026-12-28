@@ -10,6 +10,11 @@ export function createReadAloudPlayer(load: () => Promise<ReadingVoiceEngine>) {
   let revision = 0;
   let queue: Promise<void> = Promise.resolve();
   return {
+    stop() {
+      revision++;
+      queue = queue.then(async () => { const engine = await load(); await engine.stop(); }).catch(() => {});
+      return queue;
+    },
     play(text: string, language: string, report: (state: ReadingVoiceState) => void) {
       const token = ++revision;
       const notify = (state: ReadingVoiceState) => { if (token === revision) report(state); };
