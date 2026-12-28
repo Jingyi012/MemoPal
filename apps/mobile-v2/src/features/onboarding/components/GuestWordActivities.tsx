@@ -86,7 +86,7 @@ export function GuestDiscovery({ word, language, index, total, onBack, onNext }:
 function ListenOrb({ word, language, autoPlay }: { autoPlay: boolean; word: Word; language: string }) {
   const { theme, styles } = useStyles();
   const { t } = useTranslation('onboarding');
-  const { state, playing: active, play } = useLearningVoice(word.name, language, autoPlay);
+  const { state, playing: active, play } = useLearningVoice(word.name, language, autoPlay, true);
   return <View style={styles.orbGroup}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('guestPlayWord')} accessibilityState={{ busy: state === 'loading' }} onPress={play} style={[styles.orb, active && { backgroundColor: theme.sunTint }]}>
       {[12, 24, 36, 18].map(height => <View key={height} style={[styles.wave, { height, opacity: active ? 1 : 0.4 }]} />)}

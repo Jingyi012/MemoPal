@@ -8,6 +8,7 @@ import { File } from 'expo-file-system';
 import { Mic, Pause, Play, Square } from '@/core/icons/lucide';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { educationReadAloud } from '@/features/education/services/educationReadAloud.service';
 import { speechLanguage, speechErrorKey, spokenVerdict } from '../utils/spokenWord';
 
 async function requestMicrophone() {
@@ -65,6 +66,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [offerPlayback, setOfferPlayback] = useState(false);
   const [offerPack, setOfferPack] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const started = useRef(0);
@@ -115,7 +117,8 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     if (!speechRecognitionActive.current) return;
     const elapsed = Date.now() - started.current;
     // Android can emit nomatch before error. Retry a failed local engine with the system default.
-    if (offline.current && (elapsed < 900 || error === 'language-not-supported')) offline.current = false;
+    if (offline.current && (elapsed < 900 || !['no-speech', 'speech-timeout'].includes(error))) offline.current = false;
+    if (!['not-allowed', 'service-not-allowed'].includes(error)) setOfferPlayback(true);
     if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
     const key = speechErrorKey(error, elapsed);
     if (Platform.OS === 'android' && Number(Platform.Version) >= 33 &&
@@ -170,7 +173,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     }
   }
 
-  async function toggleRecording() {
+  async function toggleRecording(playbackOnly = false) {
     if (pending.current) return;
     if (speechRecognitionActive.current) {
       stop();
@@ -217,10 +220,12 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
         const ready = await waitForForeground();
         if (!active.current) return;
         if (!ready) { setNotice(t('guestRecordingUnavailable')); return; }
-        if (ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
+        onListening(true);
+        await educationReadAloud.stop();
+        if (!active.current || AppState.currentState !== 'active') return;
+        if (!playbackOnly && ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
           const lang = speechLanguage(language);
-          player.pause();
-          onListening(true);
+          if (playback.playing) player.pause();
           if (offline.current === undefined && Platform.OS === 'android' && Number(Platform.Version) >= 33
               && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
             const installed = await Promise.race([
@@ -248,7 +253,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
           });
           return;
         }
-        player.pause();
+        if (playback.playing) player.pause();
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await recorder.prepareToRecordAsync();
         if (!active.current || AppState.currentState !== 'active') {
@@ -271,6 +276,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
         setIsRecording(false);
         clearTimeout(timer.current);
         onListening(false);
+        setOfferPlayback(true);
         setNotice(t('guestRecordingUnavailable'));
       }
       await restorePlayback();
@@ -293,6 +299,10 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
       {playback.playing ? <Pause color={theme.violetDeep} size={appIconSizes.largePlus} /> : <Play color={theme.violetDeep} size={appIconSizes.largePlus} />}
       <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>{playback.playing ? t('guestPauseRecording') : t('guestPlayRecording')}</Text>
     </Pressable> : null}
+    {offerPlayback && !isRecording && !busy && !downloading && <Pressable accessibilityRole="button" style={styles.replay}
+      onPress={() => void toggleRecording(true)}>
+      <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestRecordOnly')}</Text>
+    </Pressable>}
     {offerPack && !downloading && <Pressable accessibilityRole="button" style={styles.replay}
       onPress={() => void installSpeechPack()}>
       <Text style={[appTextStyles.figmaLabel, { color: theme.violetDeep }]}>{t('guestInstallPack', { locale: speechLanguage(language) })}</Text>
