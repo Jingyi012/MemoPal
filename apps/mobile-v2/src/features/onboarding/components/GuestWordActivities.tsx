@@ -1,3 +1,4 @@
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { spokenPrompt, promptLocale } from '../utils/spokenWord';
 import { AnswerChoice } from './AnswerChoice';
 import { dropTile, type TileRect, clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
@@ -122,7 +123,9 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const [selected, setSelected] = useState<string>();
   const [retries, setRetries] = useState(0);
   const [feedback, setFeedback] = useState<boolean>();
-  const slotViews = useRef<(View | null)[]>([]);
+  const boxes = useRef<TileRect[]>([]);
+  const bank = useRef({ x: 0, y: 0 });
+  const slots = useRef({ x: 0, y: 0 });
   const [built, setBuilt] = useState(() => (activity.letters ?? []).map(() => -1));
   const [shuffledLetters] = useState(() => shuffleLetterTiles(activity.letters ?? [], word.name));
   const [typed, setTyped] = useState('');
@@ -240,27 +243,28 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       {!checkAnswer && !hasSpellingClue ? <MemoButton secondary label={t('guestSkipSpelling')} onPress={onNext} /> : null}</>
       : null}>
     <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? (interfaceLanguage === 'zh' ? '拖动或轻点下方的字块，按顺序排列。' : 'Drag tiles into place or tap them in order.') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
-    {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={styles.gameArt}>
-      <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />
+    {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={[styles.gameArt, spell && { minHeight: 0, padding: appSpacing.fine }]}>
+      <GuestWordArt word={word} language={language} size={spell ? 60 : write ? 84 : 134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && !word.meaning.toLocaleLowerCase().includes(word.name.trim().toLocaleLowerCase()) ? <Text style={styles.body}>{word.meaning}</Text> : null}
       {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={promptWord} language={language} requiredPrompt autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
     </View>}
     {speak && feedback === undefined ? <GuestSpeakingPractice word={promptWord} language={language} onListening={onListening}
       onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
-    {spell ? <>
-      <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} ref={node => { slotViews.current[slot] = node; }} collapsable={false} accessibilityRole="button"
+    {spell ? <GestureHandlerRootView style={{ flexGrow: 0, gap: appSpacing.sm }}>
+      <View style={styles.letters} onLayout={e => { slots.current = e.nativeEvent.layout; }}>{built.map((tile, slot) => <Pressable key={slot} onLayout={e => { boxes.current[slot] = e.nativeEvent.layout; }} accessibilityRole="button"
         accessibilityLabel={tile < 0 ? String(slot + 1) : t('guestRemoveTile', { letter: letters[tile], slot: slot + 1 })}
         disabled={tile < 0 || checking || failedResponse !== null || feedback !== undefined}
         style={[styles.letter, tile < 0 ? styles.slot : styles.placed, retrySlots?.[slot] === -1 && styles.misplaced]}
         onPress={() => setBuilt(previous => clearSlot(previous, slot))}>
         <Text style={styles.heading}>{letters[tile] ?? ''}</Text>
       </Pressable>)}</View>
-      <View style={styles.letters}>{letters.map((letter, letterId) => <DragLetter key={letterId} letter={letter}
+      <View style={styles.letters} onLayout={e => { bank.current = e.nativeEvent.layout; }}>{letters.map((letter, letterId) => <DragLetter key={letterId} letter={letter}
         used={built.includes(letterId)} disabled={checking || failedResponse !== null || feedback !== undefined || built.includes(letterId)}
-        slots={slotViews.current} onTap={() => setBuilt(previous => placeTile(previous, letterId))}
-        onDrop={(boxes, x, y) => setBuilt(previous => dropTile(previous, letterId, boxes, x, y))} />)}</View>
-    </> : write ? <>
+        onTap={() => setBuilt(previous => placeTile(previous, letterId))}
+        onDrop={(x, y) => setBuilt(previous => dropTile(previous, letterId, boxes.current,
+          x + bank.current.x - slots.current.x, y + bank.current.y - slots.current.y))} />)}</View>
+    </GestureHandlerRootView> : write ? <>
       <MemoWordAnswerInput key={retries} inputRef={writingInput} label={t('guestWriteWord')} value={typed} onChange={setTyped} disabled={feedback !== undefined || checking || failedResponse !== null}
       maxLength={120} onSubmit={checkWritten} />
       {feedback === undefined && failedResponse === null && <MemoButton label={checking ? (interfaceLanguage === 'zh' ? '正在检查…' : 'Checking…') : t('guestCheckWord')}
@@ -306,44 +310,40 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
 }));
 
 
-function DragLetter({ letter, disabled, used, slots, onTap, onDrop }: {
-  letter: string; disabled: boolean; used: boolean; slots: (View | null)[];
-  onTap: () => void; onDrop: (boxes: TileRect[], x: number, y: number) => void;
+function DragLetter({ letter, disabled, used, onTap, onDrop }: {
+  letter: string; disabled: boolean; used: boolean;
+  onTap: () => void; onDrop: (x: number, y: number) => void;
 }) {
   const { styles } = useStyles();
   const offset = useRef(new Animated.ValueXY()).current;
-  const start = useRef({ x: 0, y: 0 });
-  const rects = useRef<TileRect[]>([]);
+  const origin = useRef({ x: 0, y: 0 });
   const [active, setActive] = useState(false);
-  function reset() {
-    offset.setValue({ x: 0, y: 0 });
-    setActive(false);
-  }
-  return <Animated.View accessible accessibilityRole="button" accessibilityLabel={letter}
-    accessibilityState={{ disabled }} onAccessibilityTap={() => { if (!disabled) onTap(); }}
-    accessibilityActions={[{ name: 'activate' }]}
-    onAccessibilityAction={event => { if (!disabled && event.nativeEvent.actionName === 'activate') onTap(); }}
-    onStartShouldSetResponder={() => !disabled}
-    onResponderTerminationRequest={() => false}
-    onResponderTerminate={reset}
-    onResponderGrant={({ nativeEvent: e }) => {
-      start.current = { x: e.pageX, y: e.pageY };
-      const boxes: TileRect[] = [];
-      rects.current = boxes;
-      slots.forEach((node, i) => node?.measure((_x, _y, width, height, x, y) => {
-        boxes[i] = { x, y, width, height };
-      }));
-      setActive(true);
-    }}
-    onResponderMove={({ nativeEvent: e }) => offset.setValue({ x: e.pageX - start.current.x, y: e.pageY - start.current.y })}
-    onResponderRelease={({ nativeEvent: e }) => {
-      reset();
-      if (disabled) return;
-      if (Math.hypot(e.pageX - start.current.x, e.pageY - start.current.y) < 8) onTap();
-      else onDrop(rects.current, e.pageX, e.pageY);
-    }}
-    style={[styles.letter, used && styles.used, active && styles.placed,
-      { transform: offset.getTranslateTransform(), zIndex: active ? 10 : 0, elevation: active ? 6 : 0 }]}>
-    <Text style={styles.heading}>{letter}</Text>
-  </Animated.View>;
+  // A native pan owns the touch before the vertical ScrollView can take it.
+  // Keep the detector stationary. Only the inner tile follows the finger.
+  const tap = Gesture.Tap().enabled(!disabled).runOnJS(true).onEnd((_, ok) => { if (ok) onTap(); });
+  const pan = Gesture.Pan().enabled(!disabled).minDistance(3).maxPointers(1).runOnJS(true)
+    .onStart(() => setActive(true))
+    .onUpdate(e => offset.setValue({ x: e.translationX, y: e.translationY }))
+    .onEnd((e, success) => {
+      if (!success || disabled) return;
+      if (Math.hypot(e.translationX, e.translationY) < 8) onTap();
+      else onDrop(origin.current.x + e.x, origin.current.y + e.y);
+    })
+    .onFinalize(() => {
+      offset.setValue({ x: 0, y: 0 });
+      setActive(false);
+    });
+  return <GestureDetector gesture={Gesture.Race(pan, tap)}>
+    <View collapsable={false} onLayout={e => { origin.current = e.nativeEvent.layout; }}
+      style={{ zIndex: active ? 10 : 0 }}
+      accessible accessibilityRole="button" accessibilityLabel={letter}
+      accessibilityState={{ disabled }} onAccessibilityTap={() => { if (!disabled) onTap(); }}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={event => { if (!disabled && event.nativeEvent.actionName === 'activate') onTap(); }}>
+      <Animated.View pointerEvents="none" style={[styles.letter, used && styles.used, active && styles.placed,
+        { transform: offset.getTranslateTransform(), elevation: active ? 6 : 0 }]}>
+        <Text style={styles.heading}>{letter}</Text>
+      </Animated.View>
+    </View>
+  </GestureDetector>;
 }
