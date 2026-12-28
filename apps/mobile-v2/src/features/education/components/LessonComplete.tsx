@@ -65,18 +65,22 @@ export function LessonComplete({ publicCourseId, reward, title, eyebrow, message
       </View>
 
     {message ? <Text style={styles.guestLabel}>{message}</Text> : null}
-    <View style={styles.guestStats}>
-      {stats.map(({ value, label }, index) => <View key={label} style={[styles.guestMetric, index > 0 && styles.divider]}>
-        <Text style={styles.guestValue}>{value}</Text>
-        <Text style={styles.guestLabel}>{label}</Text>
-      </View>)}
+    <View style={styles.resultCard}>
+      <View style={styles.guestStats}>
+        {stats.map(({ value, label }, index) => <View key={label} style={[styles.guestMetric, index > 0 && styles.divider]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.guestValue, places.length > 0 && index === 1 && styles.recallValue]}>{value}</Text>
+          <Text style={styles.guestLabel}>{label}</Text>
+        </View>)}
+      </View>
+      {share && <View style={styles.shareRow}>
+        <MemoAchievementShareButton label={zh ? '分享成绩' : 'Share result'} result={share}
+          lesson={{ heading: success,
+            artwork: samples.length ? <View style={styles.samples}>
+              {samples.map(({word})=><WordPicture key={word.id} name={word.name} id={word.id} size={36}/>)}
+            </View> : undefined, xp: reward?.xpEarned, courseId: publicCourseId,
+            title: publicCourseId ? title : undefined, recall: places.length > 0 }} />
+      </View>}
     </View>
-    {share && <MemoAchievementShareButton label={zh ? '分享我的成绩' : 'Share my achievement'} result={share}
-      lesson={{ heading: success,
-        artwork: samples.length ? <View style={styles.samples}>
-          {samples.map(({word})=><WordPicture key={word.id} name={word.name} id={word.id} size={36}/>)}
-        </View> : undefined, xp: reward?.xpEarned, courseId: publicCourseId,
-        title: publicCourseId ? title : undefined, recall: places.length > 0 }} />}
     {reward && <LearningRewards reward={reward} />}
     {(rows.length > 0 || replay || room) && <View style={styles.missed}>
       <View style={styles.section}>
@@ -118,9 +122,12 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   guestHeading: { alignItems: 'center', gap: appSpacing.xs },
   guestTitle: { ...appTextStyles.celebrationTitle, color: theme.ink, textAlign: 'center' },
   samples: {flexDirection:'row', alignItems:'center', justifyContent:'center',gap:appSpacing.sm},
-  guestStats: { flexDirection: 'row', alignItems: 'stretch', padding: appSpacing.md, borderRadius: appRadii.r22, backgroundColor: theme.paper },
-  guestMetric: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: appSpacing.xs, paddingHorizontal: appSpacing.tight, gap: appSpacing.micro },
+  resultCard: { padding: appSpacing.md, borderRadius: appRadii.r22, backgroundColor: theme.paper },
+  guestStats: { flexDirection: 'row', alignItems: 'stretch' },
+  shareRow: { marginTop: appSpacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line, paddingTop: appSpacing.md },
+  guestMetric: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingVertical: appSpacing.xs, paddingHorizontal: appSpacing.tight, gap: appSpacing.micro },
   divider: { borderLeftWidth: 1, borderColor: theme.line },
+  recallValue: { ...appTextStyles.welcomeTitle },
   guestValue: { ...appTextStyles.celebrationMetric, color: theme.violetDeep, textAlign: 'center' },
   guestLabel: { ...appTextStyles.figmaCaption, color: theme.inkSoft, textAlign: 'center' },
   resultLabel: { ...appTextStyles.eyebrow, color: theme.violetDeep },
