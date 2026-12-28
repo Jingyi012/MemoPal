@@ -12,4 +12,4 @@ Keep one source file per image in this directory. User uploads, AI-generated ima
 
 Use static Metro imports in the adjacent registries. Each Expo app watches the shared directory. The API project links a subset into its published Assets directory so stored room and lesson URLs stay stable. The living room and four Momo poses have compatibility paths generated during the build.
 
-Build the API container from the repository root with `docker build -f apps/api/Dockerfile .`. The API-specific Docker ignore file restricts the build context. Verify URL mappings with SharedArtworkTests and mobile references with `npm run check:mobile-v2` and `npm run test:deploy`.
+Build the API container from the repository root with `docker build -f apps/api/Dockerfile .`. The API-specific Docker ignore file restricts the build context. Verify URL mappings with SharedArtworkTests and mobile references with `npm run check:mobile` and `npm run test:deploy`.

@@ -1,7 +1,7 @@
 # MemoPal
 
-MemoPal is a playful memory-training application built around two techniques:
-Memory Palace and Number Peg. This repository is the single source of truth for
+MemoPal combines listening, speaking, reading and writing with memory palaces
+and scheduled review. Learners can use published courses or create their own. This repository is the single source of truth for
 the mobile app, administration portal, API, deployment configuration, product
 documentation, and contributor guidance.
 
@@ -20,6 +20,8 @@ deploy/         Shared Docker Compose and nginx configuration
 docs/           Product and architecture documentation
 ```
 
+See the [mobile setup](apps/mobile/README.md) and [documentation index](docs/README.md).
+
 ## Development
 
 Install JavaScript dependencies once from the repository root:
@@ -32,6 +34,7 @@ Common commands:
 
 ```bash
 npm run dev:mobile
+npm run web:mobile
 npm run android
 npm run check:mobile
 npm run dev:admin
@@ -42,11 +45,10 @@ dotnet test MemoPal.slnx
 `npm run android` builds and installs the Android development client locally
 with Expo and the local Android SDK. It does not use EAS or a cloud build. The
 local build uses the debug signing certificate, so register that SHA-1 with
-Google OAuth when testing native Google Sign-In locally. EAS development and
-preview builds remain available separately through the profiles in
-`apps/mobile/eas.json`. Use `Build MemoPal Android Preview` for downloadable
+Google OAuth when testing native Google Sign-In locally. EAS preview and production builds use the profiles in
+`apps/mobile/eas.json`. Use `Build MemoPal Android UAT APK` for downloadable
 UAT APKs and the protected `Build MemoPal Android Production` workflow for a
-versioned production APK. Testing builds receive an automatically increasing
+versioned production APK. EAS preview builds receive an automatically increasing
 Android build number, so `app.json` does not need to be edited for every APK.
 
 Copy each checked-in `.env.example` to its local `.env` file as needed. Real

@@ -7,6 +7,21 @@ export type OcrItem = {
   needsReview: boolean;
 };
 
+/** Keep reviewed items intact and reject an overflowing page without truncating either page. */
+export function mergeOcrPages<T extends OcrItem>(previous: readonly T[], next: readonly T[], limit = MAX_OCR_ITEMS): T[] | null {
+  const merged = [...previous];
+  const key = (value: string) => value.trim().normalize('NFKC').toLocaleLowerCase();
+  const seen = new Set(previous.map(item => key(item.value)).filter(Boolean));
+  for (const item of next) {
+    const normalized = key(item.value);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    merged.push(item);
+    if (merged.length > limit) return null;
+  }
+  return merged;
+}
+
 export function parseOcrReviewText(value: string, limit = MAX_OCR_ITEMS): string[] {
   return value
     .split(/\r?\n/u)

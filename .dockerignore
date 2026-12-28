@@ -9,4 +9,8 @@
 **/TestResults
 palaceData
 secrets
+**/.memopal-keys
+**/.memopal-store
+**/.env
+**/appsettings.Stripe.local.json
 *.log

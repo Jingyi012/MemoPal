@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  isLocalPreviewEnabled,
-  LOCAL_PREVIEW_SCENES,
-} from '@/core/dev/localPreviewData';
+import { LOCAL_PREVIEW_SCENES } from '@/core/dev/localPreviewData';
+import { useLocalPreviewAccount } from '@/core/dev/useLocalPreviewAccount';
 import { palaceSceneApi } from '../api/palaceScene.api';
 
 export const PALACE_SCENE_KEYS = {
@@ -12,6 +10,7 @@ export const PALACE_SCENE_KEYS = {
 };
 
 export function usePalaceScenes() {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PALACE_SCENE_KEYS.list(),
     queryFn: async () => {
@@ -32,6 +31,7 @@ export function usePalaceScenes() {
 }
 
 export function usePalaceScene(sceneId: string) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PALACE_SCENE_KEYS.detail(sceneId),
     queryFn: async () => {

@@ -15,4 +15,10 @@ describe('store catalog', () => {
     expect(validateCatalog({ purchasePacks: [{ key: 'a' }, { key: 'a' }] } as Catalog, false, false)).toMatch(/unique/);
     expect(validateCatalog({ purchasesEnabled: true }, false, true)).toContain('上架');
   });
+
+  it('validates optional website checkout amounts in MYR sen', () => {
+    expect(validateCatalog({ purchasePacks: [{ key: 'small', webCheckoutPriceMyrSen: 390 }] } as Catalog, false, false)).toBeUndefined();
+    expect(validateCatalog({ purchasePacks: [{ key: 'small', webCheckoutPriceMyrSen: 199 }] } as Catalog, false, true)).toContain('网页价格');
+    expect(validateCatalog({ plans: [{ key: 'monthly', webInterval: 'month', price: 'RM 14.90', webCheckoutPriceMyrSen: 1490 }] } as Catalog, true, false)).toBeUndefined();
+  });
 });

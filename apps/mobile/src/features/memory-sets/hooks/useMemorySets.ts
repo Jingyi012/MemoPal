@@ -1,16 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  archiveLocalPreviewMemorySet,
-  setLocalPreviewMemorySetVisibility,
-  createLocalPreviewMemorySet,
-  deleteLocalPreviewMemorySet,
-  duplicateLocalPreviewMemorySet,
-  getLocalPreviewMemorySet,
-  getLocalPreviewMemorySets,
-  isLocalPreviewEnabled,
-  updateLocalPreviewMemorySet,
-} from '@/core/dev/localPreviewData';
-import { memorySetApi } from '../api/memorySet.api';
+import { archiveLocalPreviewMemorySet, setLocalPreviewMemorySetVisibility, createLocalPreviewMemorySet, deleteLocalPreviewMemorySet, duplicateLocalPreviewMemorySet, getLocalPreviewMemorySet, getLocalPreviewMemorySets, updateLocalPreviewMemorySet } from '@/core/dev/localPreviewData';
+import { useLocalPreviewAccount } from '@/core/dev/useLocalPreviewAccount';
+import { memorySetApi, type PalaceRoomSummary } from '../api/memorySet.api';
 import { COMMUNITY_MEMORY_SET_KEYS, MEMORY_SET_KEYS } from '../queryKeys';
 import { PRACTICE_KEYS } from '@/features/practice-attempts/queryKeys';
 import type {
@@ -20,6 +11,7 @@ import type {
 } from '../types/memorySet.types';
 
 export function useMemorySets(techniqueKey?: MemoryTechniqueKey) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: MEMORY_SET_KEYS.list(techniqueKey),
     queryFn: async () => {
@@ -39,20 +31,52 @@ export function useMemorySets(techniqueKey?: MemoryTechniqueKey) {
   });
 }
 
-export function useInfiniteMemorySets(filters?: { folderId?: string; unfiled?: boolean }) {
+export function usePalaceRoomSummaries(includeDrafts = true) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
+  return useQuery({
+    queryKey: [...MEMORY_SET_KEYS.lists(), 'palace-room-summaries', { includeDrafts }] as const,
+    queryFn: async () => {
+      try { return await memorySetApi.getPalaceRoomSummaries(includeDrafts); }
+      catch (error) {
+        if (!isLocalPreviewEnabled) throw error;
+        const grouped = new Map<string, PalaceRoomSummary>();
+        for (const memory of getLocalPreviewMemorySets()) {
+          const sceneId = memory.techniquePlan?.palaceSceneId;
+          if (!sceneId || memory.techniqueKey !== 'palace' || memory.status === 'archived' || (!includeDrafts && memory.status === 'draft')) continue;
+          const current = grouped.get(sceneId);
+          if (!current) grouped.set(sceneId, { sceneId, memoryCount: 1, wordCount: memory.items.length,
+            latestMemoryId: memory.id, latestTitle: memory.title, latestUpdatedAt: memory.updatedAt });
+          else {
+            current.memoryCount++; current.wordCount += memory.items.length;
+            if (memory.updatedAt > current.latestUpdatedAt || (memory.updatedAt === current.latestUpdatedAt && memory.id > current.latestMemoryId)) {
+              current.latestMemoryId = memory.id; current.latestTitle = memory.title; current.latestUpdatedAt = memory.updatedAt;
+            }
+          }
+        }
+        return [...grouped.values()];
+      }
+    },
+    staleTime: 1000 * 60 * 2,
+    networkMode: 'online',
+  });
+}
+
+export function useInfiniteMemorySets(filters?: { folderId?: string; unfiled?: boolean; sceneId?: string; excludeArchived?: boolean }) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useInfiniteQuery({
     queryKey: [...MEMORY_SET_KEYS.lists(), 'paged', filters ?? {}],
+    enabled: filters?.sceneId !== '',
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
       try {
         return await memorySetApi.getPage(pageParam, 20, filters);
       } catch (error) {
         if (!isLocalPreviewEnabled) throw error;
-        const all = getLocalPreviewMemorySets().filter((memorySet) => filters?.folderId
+        const all = getLocalPreviewMemorySets().filter((memorySet) => (!filters?.excludeArchived || memorySet.status !== 'archived') && (!filters?.sceneId || memorySet.techniquePlan?.palaceSceneId === filters.sceneId) && (filters?.folderId
           ? memorySet.memoryFolderId === filters.folderId
           : filters?.unfiled
             ? !memorySet.memoryFolderId
-            : true);
+            : true));
         const start = (pageParam - 1) * 20;
         return { items: all.slice(start, start + 20), pageNumber: pageParam, pageSize: 20, totalCount: all.length };
       }
@@ -64,6 +88,7 @@ export function useInfiniteMemorySets(filters?: { folderId?: string; unfiled?: b
 }
 
 export function useMemorySet(memorySetId: string) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: MEMORY_SET_KEYS.detail(memorySetId),
@@ -99,6 +124,7 @@ export function useMemorySet(memorySetId: string) {
 }
 
 export function useMemorySetMutations() {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   const queryClient = useQueryClient();
 
   const cacheMemorySet = (memorySet: MemorySet) => {
@@ -111,8 +137,7 @@ export function useMemorySetMutations() {
   const createMemorySet = useMutation({
     mutationFn: (request: MemorySetUpsertRequest) =>
       isLocalPreviewEnabled ? Promise.resolve(createLocalPreviewMemorySet(request)) : memorySetApi.create(request),
-    // Avoid duplicate POSTs until the API accepts an idempotency key.
-    // The composer keeps the failed state visible and offers an explicit retry.
+    // Callers may retry manually only when they reuse a stable clientCreateId.
     retry: false,
     onSuccess: (created) => {
       queryClient.setQueryData(MEMORY_SET_KEYS.detail(created.id), created);

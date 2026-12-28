@@ -3,7 +3,8 @@ import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 
@@ -13,7 +14,7 @@ type Props = { label: string; onPress: () => void; variant?: 'primary' | 'second
 export function GameButton({ label, onPress, variant = 'primary', icon, disabled = false }: Props) {
   const { styles } = useStyles();
   const pressed = useSharedValue(0);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const motion = useAnimatedStyle(() => ({ transform: [{ translateY: reduceMotion ? 0 : pressed.value * 4 }] }));
   return <View style={[styles.shell, styles[`${variant}Shell`]]}>
     <Animated.View style={[styles.face, styles[`${variant}Face`], motion, disabled && styles.disabledFace]}>
@@ -29,12 +30,12 @@ export function GameButton({ label, onPress, variant = 'primary', icon, disabled
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  shell: { minHeight: 56, borderRadius: appRadii.card, paddingBottom: 5 },
+  shell: { minHeight: 56, borderRadius: appRadii.card, paddingBottom: appSpacing.fine },
   primaryShell: { backgroundColor: theme.night }, secondaryShell: { backgroundColor: theme.violetLine }, quietShell: { backgroundColor: theme.line },
   face: { minHeight: 52, borderRadius: appRadii.card },
   disabledFace: { opacity: .5 },
   primaryFace: { backgroundColor: theme.violetDeep }, secondaryFace: { backgroundColor: theme.violetTint }, quietFace: { backgroundColor: theme.paper },
-  pressable: { minHeight: 52, paddingHorizontal: appSpacing.xl, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9 },
+  pressable: { minHeight: 52, paddingHorizontal: appSpacing.xl, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: appSpacing.smPlus },
   label: { fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
   primaryLabel: { color: theme.onAccent }, otherLabel: { color: theme.violetDeep },
 }));

@@ -6,6 +6,7 @@ public static class SystemSettingKeys
     public const string SupportHelpFaq = "support.help_faq";
     public const string SupportPrivacyPolicy = "support.privacy_policy";
     public const string PremiumSubscription = "premium.subscription";
+    public const string WebCheckout = "billing.web_checkout";
     public const string TrialRules = "learning.trial";
     public const string PracticeRules = "learning.practice";
     public const string SpeechRules = "learning.speech";

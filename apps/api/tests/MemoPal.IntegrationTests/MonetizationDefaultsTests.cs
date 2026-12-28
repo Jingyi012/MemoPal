@@ -38,6 +38,12 @@ public sealed class MonetizationDefaultsTests(CustomWebApplicationFactory factor
         var session = await login.Content.ReadFromJsonAsync<JsonElement>();
         adminClient.DefaultRequestHeaders.Authorization = new("Bearer", session.GetProperty("data").GetProperty("token").GetString());
 
+        var status = (await adminClient.GetFromJsonAsync<JsonElement>("/admin/system-settings/billing/web-shop")).GetProperty("data");
+        Assert.False(status.GetProperty("configured").GetBoolean());
+        Assert.Empty(status.GetProperty("offers").EnumerateArray());
+        Assert.False(status.TryGetProperty("secretKey", out _));
+        Assert.False(status.TryGetProperty("webhookSecret", out _));
+
         const string url = "/admin/system-settings/defaults/";
         Assert.Equal(HttpStatusCode.Unauthorized, (await publicClient.GetAsync(url + AiSettings.Credits)).StatusCode);
         var missingDefault = await adminClient.GetAsync(url + AiSettings.Text);

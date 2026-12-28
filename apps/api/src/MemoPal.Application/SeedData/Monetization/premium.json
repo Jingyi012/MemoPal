@@ -13,8 +13,10 @@
   "plans": [
     {
       "key": "memopal_annual",
+      "webInterval": "year",
       "name": "Annual",
       "price": "RM 119.90",
+      "webCheckoutPriceMyrSen": 11990,
       "label": "/year",
       "savings": "Save 33%",
       "subtext": "Billed yearly",
@@ -29,8 +31,10 @@
     },
     {
       "key": "memopal_monthly",
+      "webInterval": "month",
       "name": "Monthly",
       "price": "RM 14.90",
+      "webCheckoutPriceMyrSen": 1490,
       "label": "/month",
       "savings": "",
       "subtext": "Billed monthly",

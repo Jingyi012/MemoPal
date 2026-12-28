@@ -1,14 +1,14 @@
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { AppButton } from '@/components/ui/AppButton';
-import { createLearningStyles as createThemedStyles, learningPalettes, type LearningPalette, learningTypography as typography, learningLayout, learningTypeScale } from '@/features/education/theme/learningTheme';
-import AnimatedPressable from '@/components/AnimatedPressable';
-import { useTranslation } from '@/core/i18n/useTranslation';
+import { createLearningStyles as createThemedStyles, learningPalettes, type LearningPalette, learningTypography as typography, learningLayout } from '@/features/education/theme/learningTheme';
+import { useEducationCopy } from '@/features/education/i18n';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import Svg, { Circle } from 'react-native-svg';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 
 import { learningSubjectFor, type LearningSubject } from '../utils/educationCourseAudience';
 export type { LearningSubject } from '../utils/educationCourseAudience';
@@ -28,68 +28,139 @@ export function useLearningTheme() {
   return learningThemeFor(titles[inherited.key], theme);
 }
 export function useLearningCopy() {
-  const { language } = useTranslation('home');
-  const zh = language === 'zh';
-  return { zh, chinese: zh ? '中文' : 'Chinese', all: zh ? '全部' : 'All', science: zh ? '科学' : 'Science', math: zh ? '数学' : 'Math', english: zh ? '英语' : 'English',
-    hello: (name: string) => zh ? `你好，${name}！` : `Hi, ${name}!`, ready: zh ? '和沫沫一起，向前一步' : 'One little step with Momo',
-    continue: zh ? '继续学习' : 'Continue learning', path: zh ? '学习路径' : 'Learning path', content: zh ? '学习内容' : 'Study', practice: zh ? '练习' : 'Practice', memory: zh ? '记忆练习' : 'Memory practice',
-    recommended: zh ? '推荐' : 'Recommended', current: zh ? '从这里开始' : 'Start here', done: zh ? '已完成' : 'Complete', notStarted: zh ? '未开始' : 'Not started', underway: zh ? '进行中' : 'In progress',
-    correct: (n: number, total: number) => zh ? `已答对 ${n}/${total}` : `${n}/${total} solved`, time: (n: number) => zh ? `${n} 题 · 约 ${Math.max(1, Math.ceil(n * .75))} 分钟` : `${n} questions · about ${Math.max(1, Math.ceil(n * .75))} min`,
-    tools: zh ? '让记忆变得有趣' : 'Make it memorable', toolsBody: zh ? '用记忆宫殿和数字桩，记住学习要点' : 'Explore Memory Palace and Number Peg tools',
-    challenge: zh ? '测评挑战' : 'Practice challenge', challengeBody: zh ? '检验今天学到的内容' : 'Check what you have learned',
-    filter: zh ? '筛选课程' : 'Filter courses', filterSubject: zh ? '学科' : 'Subject', filterStatus: zh ? '学习状态' : 'Learning status',
-    inProgress: zh ? '进行中' : 'In progress', new: zh ? '未开始' : 'Not started', completed: zh ? '已完成' : 'Completed',
-    clearFilters: zh ? '清除筛选' : 'Clear filters', reset: zh ? '重置' : 'Reset',
-    showCourses: (count: number) => zh ? `显示 ${count} 门课程` : `Show ${count} courses`, removeFilter: zh ? '移除此筛选' : 'Remove this filter',
-    note: zh ? '关于公开练习' : 'About public practice', lessons: zh ? '测评练习' : 'Practice lessons', reinforce: zh ? '待巩固' : 'Keep practising',
-    more: zh ? '更多课程操作' : 'More course actions', close: zh ? '关闭' : 'Close', next: zh ? '下一步' : 'Next',
-    celebrate: zh ? '又前进了一步！' : 'Another step forward!', reviewMemory: zh ? '用记忆练习巩固知识点' : 'Strengthen these ideas with memory practice',
-    memoryTitle: zh ? '把知识点放进记忆里' : 'Put these ideas into memory', memoryBody: zh ? '选择课程推荐的记忆法，看看它如何帮助你记住要点。' : 'Explore the memory methods recommended for this course.',
-    palace: zh ? '🏛️ 宫殿' : '🏛️ Palace', numberPeg: zh ? '🔢 数字桩' : '🔢 Number Peg',
-    startMemory: zh ? '打开记忆练习' : 'Open memory practice', memoryItems: zh ? '学习条目' : 'Memory items',
-    memoryNotReady: zh ? '这门课程还没有推荐的记忆练习。' : 'There is no recommended memory practice for this course yet.',
-    stars: zh ? '本轮练习之星' : 'Your practice stars', firstTry: zh ? '首次答对' : 'First try correct',
-    feedbackCorrect: zh ? '答对了！' : 'You got it!', feedbackWrong: zh ? '差一点，再记一下' : 'Almost! Let’s review.',
-    correctAnswer: zh ? '正确答案' : 'Correct answer',
-    tip: zh ? '这是一段轻松练习，不计课堂成绩。答完可以看反馈，再试一次。' : 'This is relaxed practice, not a classroom grade. Check feedback and try again.',
-    gotIt: zh ? '知道啦，开始吧' : 'Got it, let’s go', noMemory: zh ? '本知识点暂未推荐记忆练习' : 'No memory practice recommended yet',
-    empty: zh ? '还没有找到课程，换个关键词试试吧' : 'No courses found. Try another search.',
+  const copy = useEducationCopy();
+  return {
+    zh: copy.locale === 'zh-CN',
+    chinese: copy.learningUiChinese,
+    all: copy.learningUiAll,
+    science: copy.learningUiScience,
+    math: copy.learningUiMath,
+    english: copy.learningUiEnglish,
+    hello: copy.learningUiHello,
+    ready: copy.learningUiReady,
+    continue: copy.learningUiContinue,
+    path: copy.learningUiPath,
+    content: copy.learningUiContent,
+    practice: copy.learningUiPractice,
+    memory: copy.learningUiMemory,
+    recommended: copy.learningUiRecommended,
+    current: copy.learningUiCurrent,
+    done: copy.learningUiDone,
+    notStarted: copy.learningUiNotStarted,
+    underway: copy.learningUiUnderway,
+    correct: copy.learningUiCorrect,
+    time: copy.learningUiTime,
+    tools: copy.learningUiTools,
+    toolsBody: copy.learningUiToolsBody,
+    challenge: copy.learningUiChallenge,
+    challengeBody: copy.learningUiChallengeBody,
+    filter: copy.learningUiFilter,
+    filterSubject: copy.learningUiFilterSubject,
+    filterStatus: copy.learningUiFilterStatus,
+    inProgress: copy.learningUiInProgress,
+    new: copy.learningUiNew,
+    completed: copy.learningUiCompleted,
+    clearFilters: copy.learningUiClearFilters,
+    reset: copy.learningUiReset,
+    showCourses: copy.learningUiShowCourses,
+    removeFilter: copy.learningUiRemoveFilter,
+    lessons: copy.learningUiLessons,
+    reinforce: copy.learningUiReinforce,
+    more: copy.learningUiMore,
+    close: copy.learningUiClose,
+    next: copy.learningUiNext,
+    celebrate: copy.learningUiCelebrate,
+    reviewMemory: copy.learningUiReviewMemory,
+    memoryTitle: copy.learningUiMemoryTitle,
+    memoryBody: copy.learningUiMemoryBody,
+    palace: copy.learningUiPalace,
+    numberPeg: copy.learningUiNumberPeg,
+    startMemory: copy.learningUiStartMemory,
+    memoryItems: copy.learningUiMemoryItems,
+    memoryNotReady: copy.learningUiMemoryNotReady,
+    stars: copy.learningUiStars,
+    firstTry: copy.learningUiFirstTry,
+    feedbackCorrect: copy.learningUiFeedbackCorrect,
+    feedbackWrong: copy.learningUiFeedbackWrong,
+    correctAnswer: copy.learningUiCorrectAnswer,
+    gotIt: copy.learningUiGotIt,
+    noMemory: copy.learningUiNoMemory,
+    empty: copy.learningUiEmpty,
+    studyComplete: copy.learningStudyComplete,
+    studyPracticeAhead: copy.learningStudyPracticeAhead,
+    studyReviewAnytime: copy.learningStudyReviewAnytime,
+    studyPracticeCount: copy.learningStudyPracticeCount,
+    studyNextPractice: copy.learningStudyNextPractice,
+    studyTakeYourTime: copy.learningStudyTakeYourTime,
+    studySetComplete: copy.learningStudySetComplete,
+    studyYourTurn: copy.learningStudyYourTurn,
+    studyContentPreparing: copy.learningStudyContentPreparing,
+    studyComeBackAnytime: copy.learningStudyComeBackAnytime,
+    studyRecallPrompt: copy.learningStudyRecallPrompt,
+    studyReturnPath: copy.learningStudyReturnPath,
+    studyQuestionChip: copy.learningStudyQuestionChip,
+    studyDurationChip: copy.learningStudyDurationChip,
+    studySelfPractice: copy.learningStudySelfPractice,
+    studyMomoTip: copy.learningStudyMomoTip,
+    studyReadAloudHint: copy.learningStudyReadAloudHint,
+    studyMemoryOptional: copy.learningStudyMemoryOptional,
+    studyTryLater: copy.learningStudyTryLater,
+    studyReviewCards: copy.learningStudyReviewCards,
+    studyPreviousIdea: copy.learningStudyPreviousIdea,
+    studyStartPractice: copy.learningStudyStartPractice,
+    studyBackToPath: copy.learningStudyBackToPath,
+    studyFinishReading: copy.learningStudyFinishReading,
+    studyReadyToTry: copy.learningStudyReadyToTry,
+    studyNextIdea: copy.learningStudyNextIdea,
   };
 }
 
 export function LearningArrival({ children, style }: { children: ReactNode; style?: import('react-native').StyleProp<import('react-native').ViewStyle> }) {
-  const reduce = useReducedMotion();
+  const reduce = useMemoReducedMotion();
   return <Animated.View entering={reduce ? undefined : FadeInUp.duration(260)} style={style}>{children}</Animated.View>;
 }
 export function LearningButton({ label, onPress, disabled, secondary = false, loading = false, tone = 'primary', compact = false }: {
-  label: string; onPress: () => void; disabled?: boolean; secondary?: boolean; theme?: LearningTheme; loading?: boolean; tone?: 'primary' | 'success' | 'danger' | 'white'; compact?: boolean;
-}) {
+  label: string; disabled?: boolean; secondary?: boolean; loading?: boolean; tone?: 'primary' | 'success' | 'danger' | 'white'; compact?: boolean;
+} & (
+  | { disabled: true; onPress?: never }
+  | { disabled?: boolean; onPress: () => void }
+)) {
   const { theme: palette } = useLearningStyles();
-  const solidColor = tone === 'success' ? palette.successText : tone === 'danger' ? palette.berryDeep : palette.violetDeep;
-  return <AppButton label={label} onPress={onPress} disabled={disabled} loading={loading}
+  const solidColor = tone === 'success' ? palette.successText : tone === 'danger' ? palette.berryDeep : undefined;
+  const actionProps = disabled && !onPress
+    ? { disabled: true as const }
+    : { disabled, onPress: onPress! };
+  return <AppButton label={label} {...actionProps} loading={loading}
     size={compact ? 'compact' : 'large'} variant={secondary ? 'secondary' : 'primary'} fullWidth
     style={tone === 'white' ? { backgroundColor: palette.heroSurface, borderColor: palette.heroSurfaceBorder }
-      : secondary ? undefined : { backgroundColor: solidColor, borderColor: solidColor }}
-    labelStyle={tone === 'white' ? { color: palette.heroSurfaceInk } : secondary ? undefined : { color: palette.onAccent }} />;
+      : secondary || !solidColor ? undefined : { backgroundColor: solidColor, borderColor: solidColor }}
+    labelStyle={tone === 'white' ? { color: palette.heroSurfaceInk } : secondary || !solidColor ? undefined : { color: palette.onAccent }} />;
 }
 export function SubjectArtwork({ theme, size = 72 }: { theme: LearningTheme; size?: number }) {
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size * .3, backgroundColor: theme.tint, borderWidth: 2, borderColor: theme.line, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={theme.icon} size={size * .55} color={theme.color} /></View>;
 }
 export function LearningTextAction({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
   const { theme, styles } = useLearningStyles();
-  return <AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={{ minHeight: 44, paddingVertical: 10, paddingHorizontal: appSpacing.md, justifyContent: 'center', alignItems: 'center' }}>
-    <Text style={[styles.small, { textAlign: 'center', color: disabled ? theme.inkSoft : theme.violetDeep }]}>{label}</Text>
-  </AnimatedPressable>;
+  return (
+    <AppButton
+      label={label}
+      onPress={onPress}
+      disabled={disabled}
+      variant="tertiary"
+      size="regular"
+      style={{ minHeight: 44, paddingVertical: appSpacing.compact, paddingHorizontal: appSpacing.md }}
+      labelStyle={[styles.small, { textAlign: 'center', color: disabled ? theme.inkSoft : theme.violetDeep }]}
+    />
+  );
 }
-export function LearningProgress({ value, total, color, height = 10 }: { value: number; total: number; color?: string; height?: number }) {
+export function LearningProgress({ value, total, color, trackColor, height = 10 }: { value: number; total: number; color?: string; trackColor?: string; height?: number }) {
   const theme = useLearningTheme();
   const { styles } = useLearningStyles();
-  const reduced = useReducedMotion();
+  const reduced = useMemoReducedMotion();
   const progress = useSharedValue(0);
   useEffect(() => { const ratio = total ? Math.min(1, value / total) : 0; progress.value = reduced ? ratio : withTiming(ratio, { duration: 400 }); }, [progress, reduced, total, value]);
   const animatedStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` as `${number}%` }));
-  return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total || 1, now: value }} style={[styles.track, { height }]}>
+  return <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total || 1, now: value }} style={[styles.track, { height }, trackColor ? { backgroundColor: trackColor } : null]}>
     <Animated.View style={[styles.fill, { backgroundColor: color ?? theme.color }, animatedStyle]} />
   </View>;
 }
@@ -102,35 +173,35 @@ export function LearningRing({ value, total, theme }: { value: number; total: nu
 }
 export function LearningConfetti({ visible, sequence }: { visible: boolean; sequence: number }) {
   const { theme } = useLearningStyles();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   if (!visible || reduceMotion) return null;
   const colors = [theme.sun, theme.grass, theme.violetDeep, theme.sky, theme.berry, theme.pairOrange];
   return <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 5, overflow: 'hidden' }}>
-    {Array.from({ length: 28 }, (_, index) => <ConfettiParticle key={`${sequence}-${index}`} index={index} sequence={sequence} color={colors[index % colors.length]!} />)}
+    {Array.from({ length: 36 }, (_, index) => <ConfettiParticle key={`${sequence}-${index}`} index={index} sequence={sequence} color={colors[index % colors.length]!} />)}
   </Animated.View>;
 }
 function ConfettiParticle({ index, sequence, color }: { index: number; sequence: number; color: string }) {
   const progress = useSharedValue(0);
   useEffect(() => { progress.value = withDelay(index * 9, withTiming(1, { duration: 1300 })); }, [index, progress, sequence]);
-  const angle = Math.PI * (1.08 + (index / 27) * .84);
-  const distance = 108 + (index % 6) * 23;
+  const angle = Math.PI * (1.06 + (index / 35) * .88);
+  const distance = 125 + (index % 6) * 25;
   const translateX = Math.cos(angle) * distance;
-  const translateY = Math.sin(angle) * distance + 112;
+  const translateY = Math.sin(angle) * distance;
   const style = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, .08, .72, 1], [0, 1, 1, 0]),
     transform: [
       { translateX: translateX * progress.value },
-      { translateY: translateY * progress.value },
+      { translateY: translateY * progress.value + 135 * progress.value * progress.value },
       { rotate: `${progress.value * (index % 2 ? 540 : -540)}deg` },
       { scale: 1 - progress.value * .35 },
     ],
   }), [index, translateX, translateY]);
-  return <Animated.View style={[{ position: 'absolute', top: 150, left: '50%', width: index % 4 === 0 ? 9 : 11, height: index % 3 === 0 ? 17 : 12, borderRadius: 2, backgroundColor: color }, style]} />;
+  return <Animated.View style={[{ position: 'absolute', top: '48%', left: '50%', width: index % 4 === 0 ? 9 : 11, height: index % 3 === 0 ? 17 : 12, borderRadius: appRadii.r2, backgroundColor: color }, style]} />;
 }
 export function LearningSkeleton() {
   const { theme } = useLearningStyles();
   return <View accessibilityLabel="Loading" accessibilityState={{ busy: true }} style={{ gap: appSpacing.lg }}>
-    {[150, 110, 110].map((height, index) => <View key={index} style={{ height, borderRadius: appRadii.hero, backgroundColor: theme.violetTint, padding: appSpacing.xl, gap: 14 }}><View style={{ width: '65%', height: 18, backgroundColor: theme.line, borderRadius: 9 }} /><View style={{ width: '90%', height: 12, backgroundColor: theme.line, borderRadius: 6 }} /></View>)}
+    {[150, 110, 110].map((height, index) => <View key={index} style={{ height, borderRadius: appRadii.hero, backgroundColor: theme.violetTint, padding: appSpacing.xl, gap: appSpacing.comfortable }}><View style={{ width: '65%', height: 18, backgroundColor: theme.line, borderRadius: appRadii.r9 }} /><View style={{ width: '90%', height: 12, backgroundColor: theme.line, borderRadius: appRadii.r6 }} /></View>)}
   </View>;
 }
 export function LearningLoadingView({ description }: { description?: string }) {
@@ -140,9 +211,9 @@ export function LearningLoadingView({ description }: { description?: string }) {
 export const useLearningStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.canvas }, content: { padding: learningLayout.pagePadding, gap: appSpacing.md, paddingBottom: appSpacing.xxl },
   card: { backgroundColor: theme.paper, borderRadius: learningLayout.cardRadius, borderWidth: 1, borderColor: theme.line, padding: appSpacing.lg, gap: appSpacing.md },
-  courseHero: { borderRadius: appRadii.hero, padding: appSpacing.lg, gap: 14, overflow: 'hidden' },
+  courseHero: { borderRadius: appRadii.hero, padding: appSpacing.lg, gap: appSpacing.comfortable, overflow: 'hidden' },
   memoryCard: { borderRadius: appRadii.hero, padding: appSpacing.lg, gap: appSpacing.md, overflow: 'hidden' },
-  resultHero: { alignItems: 'center', borderRadius: 30, gap: appSpacing.sm, minHeight: 245, justifyContent: 'center', overflow: 'hidden', padding: 22 },
+  resultHero: { alignItems: 'center', borderRadius: appRadii.r30, gap: appSpacing.sm, minHeight: 245, justifyContent: 'center', overflow: 'hidden', padding: appSpacing.xlPlus },
   resultTitle: { color: theme.heroInk, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.pageTitle.fontSize, lineHeight: appTextStyles.pageTitle.lineHeight, textAlign: 'center' },
   resultSubtitle: { color: theme.heroInk, maxWidth: 260, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, textAlign: 'center' },
   resultStats: { flexDirection: 'row', gap: appSpacing.sm },
@@ -154,10 +225,8 @@ export const useLearningStyles = createThemedStyles((theme) => StyleSheet.create
   body: { color: theme.inkSoft, ...appTextStyles.bodyStrong },
   small: { color: theme.inkSoft, ...appTextStyles.small },
   row: { flexDirection: 'row', alignItems: 'center', gap: learningLayout.gap },
-  button: { minHeight: learningLayout.controlHeight, borderRadius: learningLayout.buttonRadius, borderBottomWidth: learningLayout.buttonDepth, paddingHorizontal: appSpacing.xl, paddingVertical: appSpacing.md, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { ...appTextStyles.button, textAlign: 'center' },
-  track: { height: 10, borderRadius: 10, backgroundColor: theme.violetTint, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 10 },
-  badge: { alignSelf: 'flex-start', borderRadius: learningLayout.pillRadius, paddingHorizontal: appSpacing.md, paddingVertical: 5, backgroundColor: theme.violetTint },
-  dock: { backgroundColor: theme.canvas, padding: learningLayout.pagePadding, gap: 10, flexShrink: 0 },
+  track: { height: 10, borderRadius: appRadii.compact, backgroundColor: theme.violetTint, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: appRadii.compact },
+  badge: { alignSelf: 'flex-start', borderRadius: learningLayout.pillRadius, paddingHorizontal: appSpacing.md, paddingVertical: appSpacing.fine, backgroundColor: theme.violetTint },
+  dock: { backgroundColor: theme.canvas, padding: learningLayout.pagePadding, gap: appSpacing.compact, flexShrink: 0 },
 }));

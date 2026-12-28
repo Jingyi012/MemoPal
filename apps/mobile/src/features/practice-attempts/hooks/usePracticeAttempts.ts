@@ -1,6 +1,7 @@
 import { practiceAttemptApi } from '@/features/practice-attempts/api/practiceAttempt.api';
 import { InAppNotificationSync } from '@/features/notifications/services/inAppNotificationSync';
-import { getLocalPreviewMemorySet, isLocalPreviewEnabled } from '@/core/dev/localPreviewData';
+import { getLocalPreviewMemorySet } from '@/core/dev/localPreviewData';
+import { useLocalPreviewAccount } from '@/core/dev/useLocalPreviewAccount';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   PracticeAttempt,
@@ -23,6 +24,7 @@ export { PRACTICE_KEYS } from '../queryKeys';
 const LOCAL_PREVIEW_ATTEMPTS_KEY = 'memopal:preview:practice-attempts';
 
 export function useCreatePracticeAttempt() {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   const queryClient = useQueryClient();
   const { userState } = useUserState();
   return useMutation({
@@ -52,6 +54,7 @@ export function useCreatePracticeAttempt() {
       void queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.history(attempt.memorySetId) });
       void queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.progress(attempt.memorySetId) });
       void queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.stats() });
+      void queryClient.invalidateQueries({ queryKey: PRACTICE_KEYS.activity() });
       void queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEYS.all });
       void queryClient.invalidateQueries({ queryKey: XP_KEYS.all });
       void queryClient.invalidateQueries({ queryKey: MILESTONE_KEYS.all });
@@ -90,12 +93,22 @@ async function updateLocalPreviewStreak() {
 }
 
 export function usePracticeStats() {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PRACTICE_KEYS.stats(),
     queryFn: async () => (isLocalPreviewEnabled
       ? buildPracticeStats(await loadLocalPreviewAttempts())
       : practiceAttemptApi.getStats()),
     staleTime: 1000 * 30,
+    networkMode: 'online',
+  });
+}
+
+export function usePracticeActivity(from: string, until: string) {
+  return useQuery({
+    queryKey: [...PRACTICE_KEYS.activity(), 'with-lessons', from, until],
+    queryFn: ({ signal }) => practiceAttemptApi.getActivity(from, until, signal),
+    staleTime: 30_000,
     networkMode: 'online',
   });
 }
@@ -130,6 +143,7 @@ function localDateKey(date: Date) {
 }
 
 export function usePracticeAttemptHistory(memorySetId: string) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PRACTICE_KEYS.history(memorySetId),
     enabled: Boolean(memorySetId),
@@ -146,6 +160,7 @@ export function usePracticeAttemptHistory(memorySetId: string) {
 }
 
 export function useMemoryReviewProgress(memorySetId: string) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PRACTICE_KEYS.progress(memorySetId),
     enabled: Boolean(memorySetId),
@@ -160,6 +175,7 @@ export function useMemoryReviewProgress(memorySetId: string) {
 }
 
 export function useDueMemoryReviews() {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PRACTICE_KEYS.due(),
     queryFn: () => (isLocalPreviewEnabled ? Promise.resolve([]) : practiceAttemptApi.getDueReviews()),
@@ -169,6 +185,7 @@ export function useDueMemoryReviews() {
 }
 
 export function useUpcomingMemoryReviews(days = 30) {
+  const isLocalPreviewEnabled = useLocalPreviewAccount();
   return useQuery({
     queryKey: PRACTICE_KEYS.upcoming(days),
     queryFn: () => (isLocalPreviewEnabled ? Promise.resolve([]) : practiceAttemptApi.getUpcomingReviews(days)),

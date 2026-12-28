@@ -1,14 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  claimEducationPracticeAdvance,
-  claimEducationPracticeCheck,
-  createEducationPracticeGate,
-  deactivateEducationPracticeGate,
-  failEducationPracticeCheck,
-  finishEducationPracticeCheck,
-  resetEducationPracticeQuestion,
-} from '../src/features/education/utils/educationPracticeGate.ts';
+import { claimEducationPracticeAdvance, claimEducationPracticeCheck, createEducationPracticeGate, deactivateEducationPracticeGate, failEducationPracticeCheck, finishEducationPracticeCheck, resetEducationPracticeQuestion } from '../src/features/education/utils/educationPracticeGate.ts';
 
 test('claims one check at a time, permits retry after failure, and rejects a repeat after a result', () => {
   const gate = createEducationPracticeGate('q1');

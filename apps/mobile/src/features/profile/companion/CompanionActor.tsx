@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef } from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { useCompanionActive } from './useCompanionActive';
 import { ACTION_DURATION, type CompanionAction, type CompanionCue } from './behavior';
 import { momoGrowthScaleForLevel, momoPortraitForLevel, momoReactionForLevel, momoSwimWingForLevel } from '@/features/avatars/momoPortraits';
@@ -121,7 +121,7 @@ const ResidentSprites = memo(function ResidentSprites({ level, poseOpacity, onRe
 /** Pre-rendered shaded poses keep Momo's face consistent without a native GL surface. */
 export function CompanionActor({ size, cue, label, stage = 3, stablePresentation = false, stableReactions = false, holdReaction = false }: CompanionActorProps) {
   const active = useCompanionActive();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const idle = useRef(new Animated.Value(0)).current;
   const reaction = useRef(new Animated.Value(0)).current;
   const poseOpacity = useRef<Record<SpritePose, Animated.Value>>({

@@ -45,10 +45,22 @@ API and admin images. They deliberately do not overwrite the server's private
 `.env` file.
 
 The API deploy workflow enables `AdminBootstrap__SeedStarterContent` and
-`EducationStarterCatalog__Enabled` for UAT deployments so missing V2 starter
+`EducationStarterCatalog__Enabled` for UAT deployments so missing starter
 courses, Palace templates, and their packaged assets are seeded by the
 idempotent startup seeders. Production deployments continue to use the values
 in the server's `.env` file.
+
+Web Stripe routes are enabled when valid Stripe credentials are configured for
+the environment. UAT needs test-mode `Stripe__SecretKey=sk_test_…`,
+`Stripe__WebhookSecret=whsec_…`, and its exact public `Stripe__Origin` in the
+server's private `.env`. Production can use the same settings with a live
+`sk_live_…` key and its live webhook signing secret. No separate
+`Stripe__Enabled` setting is needed. The deploy workflow runs UAT as
+`ASPNETCORE_ENVIRONMENT=UAT`. The Admin Monetization page controls new web
+purchases; turning it off keeps existing order checks, billing portal access,
+refunds, and Stripe webhook processing active. The AI credit pack and Premium
+plan web prices are entered in Admin in RM and stored in sen; existing database settings
+are not overwritten by updated seed defaults.
 
 ## GitHub Actions setup
 
@@ -72,9 +84,10 @@ run Docker Compose.
 ## Database migrations
 
 `Database__ApplyMigrationsOnStartup=true` is enabled in the example so a new
-deployment can bring the schema up to the latest migration automatically. Set
-it to `false` when migrations are managed separately, then enable it for an
-intentional migration release.
+deployment can bring the schema up to the latest migration automatically. The
+API checks for pending migrations, applies them before serving traffic, and
+checks again afterward. The deploy workflow rejects a false value and only
+passes its health checks once the API has started with the migrated schema.
 
 ## Starter courses in production
 

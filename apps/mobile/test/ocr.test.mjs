@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { extractMemoryItems, MAX_OCR_ITEMS, parseOcrReviewText } = await import('../src/features/memory-composer/utils/ocrParsing.ts');
+const { extractMemoryItems, MAX_OCR_ITEMS, mergeOcrPages, parseOcrReviewText } = await import('../src/features/memory-composer/utils/ocrParsing.ts');
 const { saveOcrDraft, consumeOcrDraft } = await import('../src/features/memory-composer/utils/ocrDraftStore.ts');
 const { reorderItems } = await import('../src/features/memory-composer/utils/reorderItems.ts');
 
 const box = (x, y, width = 100, height = 20) => ({ x, y, width, height });
 const line = (text, x, y) => ({ text, boundingBox: box(x, y), elements: [] });
+
+test('merges another scanned page without losing reviewed entries or exceeding the limit', () => {
+  const previous = [{ id: 'first', value: 'Apple', needsReview: true }, { id: 'second', value: 'pear', needsReview: false }];
+  const next = [{ id: 'duplicate', value: ' apple ', needsReview: false }, { id: 'third', value: 'banana', needsReview: true }];
+  assert.deepEqual(mergeOcrPages(previous, next, 3), [...previous, next[1]]);
+  assert.equal(mergeOcrPages(previous, next, 2), null);
+  assert.deepEqual(previous, [{ id: 'first', value: 'Apple', needsReview: true }, { id: 'second', value: 'pear', needsReview: false }]);
+});
 
 test('cleans, orders, and deduplicates photographed list lines', () => {
   const result = {
@@ -75,4 +83,10 @@ test('study scan recovery keeps named units, target and unfinished input intact'
   const id = saveOcrDraft(['East'], { title: 'Earth', languageCode: 'en', studyEditor });
   assert.deepEqual(consumeOcrDraft(id), { items: ['East'], title: 'Earth', languageCode: 'en', studyEditor });
   assert.equal(consumeOcrDraft(id), null);
+});
+import { mergeScannedDraftItems } from '../src/features/memory-composer/utils/mergeScannedDraftItems.ts';
+
+test('scanning preserves existing duplicate draft entries and appends only new results', () => {
+  assert.deepEqual(mergeScannedDraftItems(['Apple', 'Apple', ' pear '], ['APPLE', 'Orange', 'orange', 'Book']),
+    ['Apple', 'Apple', ' pear ', 'Orange', 'Book']);
 });

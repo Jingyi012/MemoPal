@@ -2,7 +2,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { appSpacing } from '@/theme/designSystem';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 import { LearningButton, useLearningStyles } from './LearningUi';
 
 export function LearningMemoryCard({ title, description, label, onPress, disabled }: { title: string; description: string; label: string; onPress: () => void; disabled?: boolean }) {

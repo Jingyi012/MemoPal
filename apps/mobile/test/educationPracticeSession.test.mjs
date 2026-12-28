@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  createEducationPracticeSession,
-  createEducationPracticeSessionKey,
-  educationPracticeSessionReducer,
-  getMissedEducationPracticeQuestionIds,
-  summarizeEducationPracticeSession,
-} from '../src/features/education/utils/educationPracticeSession.ts';
+import { createEducationPracticeSession, createEducationPracticeSessionKey, educationPracticeSessionReducer, getMissedEducationPracticeQuestionIds, summarizeEducationPracticeSession } from '../src/features/education/utils/educationPracticeSession.ts';
 
 test('separates first-try correct answers, retry successes, missed items, and unresolved items', () => {
   let session = createEducationPracticeSession(['first', 'retry', 'missed']);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCrossObjectiveLessons, groupCourseObjectives } from '../src/features/education/utils/educationCourseUnits.ts';
+import { getCrossObjectiveLessons, groupCourseObjectives, mapCourseAssessments } from '../src/features/education/utils/educationCourseUnits.ts';
 
 test('shared practice across units is listed once, while single-objective lessons stay in the path', () => {
   const lessons = [
@@ -31,4 +31,23 @@ test('stale references do not lose or duplicate real learning content', () => {
     { id: 'u', title: 'Unit', position: 1, objectiveIds: ['missing', 'a', 'a'] },
   ] });
   assert.deepEqual(groups.flatMap(group => group.objectives.map(item => item.id)), ['a', 'b']);
+});
+
+test('the course map keeps cross-unit and unassigned published lessons accessible', () => {
+  const course = {
+    objectives: [{ id: 'a' }, { id: 'b' }],
+    units: [
+      { id: 'b-unit', title: 'B', position: 2, objectiveIds: ['b'] },
+      { id: 'a-unit', title: 'A', position: 1, objectiveIds: ['a'] },
+    ],
+    assessments: [{ id: 'shared' }, { id: 'unassigned' }, { id: 'unit-b' }],
+  };
+  const progress = [
+    { assessmentId: 'shared', objectives: [{ objectiveId: 'b' }, { objectiveId: 'a' }] },
+    { assessmentId: 'unit-b', objectives: [{ objectiveId: 'b' }] },
+  ];
+  const result = mapCourseAssessments(course, progress);
+  assert.deepEqual(result.units.map((unit) => unit.assessments.map(({ id }) => id)), [['shared'], ['unit-b']]);
+  assert.deepEqual(result.unassigned.map(({ id }) => id), ['unassigned']);
+  assert.deepEqual(mapCourseAssessments(course, []).unassigned, course.assessments);
 });

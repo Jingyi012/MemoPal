@@ -49,14 +49,39 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
         finally { if (useLocalGate) gate.Release(); }
     }
 
-    private async Task<(IReadOnlyList<AiRewardGoal> Goals, int Monthly, int Days)> SettleAsync(string userId, CancellationToken ct)
+    private async Task<(CreditRewards? Rules, int Monthly)> RewardPolicyAsync(CancellationToken ct)
     {
         var values = await db.SystemSettings.AsNoTracking().Where(x => !x.IsDeleted &&
             (x.Key == AiSettings.Rewards || x.Key == SystemSettingKeys.PremiumSubscription))
             .ToDictionaryAsync(x => x.Key, x => x.Value, ct);
         if (!values.TryGetValue(AiSettings.Rewards, out var raw) || CreditRewards.Parse(raw) is not { } rules)
-            return ([], 0, 0);
+            return (null, 0);
         var monthly = CreditRewards.MonthlyCredits(values.GetValueOrDefault(SystemSettingKeys.PremiumSubscription, "{}")) ?? 0;
+        return (rules, monthly);
+    }
+
+    // A sandbox clock advances only the verified subscription, never other rewards or the device clock.
+    internal async Task SettleTestClockAsync(string userId, string reference, DateTime period, CancellationToken ct)
+    {
+        var (rules, monthly) = await RewardPolicyAsync(ct);
+        await LockedAsync(userId, async () =>
+        {
+            var id = await db.UserSubscriptions.Where(s => s.UserId == userId && s.Provider == "stripe" &&
+                s.ProviderReference == reference).Select(s => s.Id).SingleOrDefaultAsync(ct);
+            if (id == null) return false;
+            var expired = await db.AiCreditGrants.Where(g => g.UserId == userId && g.SubscriptionId == id &&
+                g.Source == "subscription" && g.ExpiresAt <= period).ToListAsync(ct);
+            ExpireGrants(userId, expired);
+            if (rules != null && monthly > 0)
+                await new CreditRewardSettlement(db, userId, period).SettlePremiumAsync(rules, monthly, ct, reference);
+            return true;
+        }, ct);
+    }
+
+    private async Task<(IReadOnlyList<AiRewardGoal> Goals, int Monthly, int Days)> SettleAsync(string userId, CancellationToken ct)
+    {
+        var (rules, monthly) = await RewardPolicyAsync(ct);
+        if (rules == null) return ([], 0, 0);
         var goals = await LockedAsync(userId, async () =>
         {
             await ExpireAsync(userId, ct);
@@ -69,8 +94,7 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
     {
         var benefits = await SettleAsync(userId, ct);
         var now = DateTime.UtcNow;
-        var grants = await db.AiCreditGrants.AsNoTracking().Where(x => x.UserId == userId && x.Remaining > 0 &&
-            (!x.ExpiresAt.HasValue || x.ExpiresAt > now)).ToListAsync(ct);
+        var grants = await Spendable(userId, now).AsNoTracking().ToListAsync(ct);
         var subscription = grants.Where(x => x.Source == "subscription").Sum(x => x.Remaining);
         var purchaseConfig = new AiCreditPurchaseConfig(
             options.Value.CurrencyCode,
@@ -154,8 +178,8 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
                 throw new AppException("Too many generation requests. Please wait a minute and try again.", 429);
             if (await db.AiGenerations.CountAsync(x => x.UserId == userId && x.LeaseExpiresAt > now && (x.Status == "reserved" || x.Status == "processing"), ct) >= 3)
                 throw new AppException("Please wait for your current generations to finish.", 429);
-            var grants = await db.AiCreditGrants.Where(x => x.UserId == userId && x.Remaining > 0 &&
-                (!x.ExpiresAt.HasValue || x.ExpiresAt > now)).OrderBy(x => x.ExpiresAt ?? DateTime.MaxValue).ThenBy(x => x.Source == "purchase").ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).ToListAsync(ct);
+            var grants = await Spendable(userId, now).OrderBy(x => x.ExpiresAt ?? DateTime.MaxValue)
+                .ThenBy(x => x.Source == "purchase").ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).ToListAsync(ct);
             if (grants.Sum(x => x.Remaining) < amount)
                 throw new AppException("Insufficient AI credits. Add credits or use a free template / edit manually.", 402);
             var remaining = amount;
@@ -213,6 +237,11 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
     }, ct);
 
     public Task GrantAsync(string userId, string reference, string source, int amount, DateTime? expiresAt, CancellationToken ct)
+        => GrantWithDeliveryAsync(userId, reference, source, amount, expiresAt, null, ct);
+
+    internal Task GrantWithDeliveryAsync(string userId, string reference, string source, int amount,
+        DateTime? expiresAt, string? pendingPlayConsumption, CancellationToken ct, string? webOrderId = null,
+        int refundTarget = 0)
     {
         if (amount is < 1 or > 1000000 || string.IsNullOrWhiteSpace(reference) || reference.Length > 200 ||
             source is not ("subscription" or "purchase" or "manual" or "leaderboard") ||
@@ -221,16 +250,23 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
         return LockedAsync(userId, async () =>
         {
             if (!await db.Users.AnyAsync(x => x.Id == userId && !x.IsDeleted, ct)) throw new NotFoundAppException("User not found.");
+            if (webOrderId != null && !await db.WebOrders.AnyAsync(o => o.Id == webOrderId &&
+                o.UserId == userId && (o.Status == "paid" || o.Status == "partial") && o.Credits == amount, ct))
+                throw new ConflictAppException("Order is no longer paid.");
             var existing = await db.AiCreditGrants.SingleOrDefaultAsync(x => x.Reference == reference, ct);
             if (existing is not null)
             {
                 if (existing.UserId != userId || existing.Amount != amount || existing.Source != source || existing.ExpiresAt != expiresAt)
                     throw new ConflictAppException("Credit reference has already been used.");
+                RecoverRefund(existing, refundTarget);
                 return true;
             }
-            db.AiCreditGrants.Add(new AiCreditGrant { Id = Guid.NewGuid().ToString("N"), UserId = userId,
-                Reference = reference, Source = source, Amount = amount, Remaining = amount, ExpiresAt = expiresAt });
+            var grant = new AiCreditGrant { Id = Guid.NewGuid().ToString("N"), UserId = userId,
+                Reference = reference, Source = source, Amount = amount, Remaining = amount, ExpiresAt = expiresAt,
+                PendingPlayConsumption = pendingPlayConsumption };
+            db.AiCreditGrants.Add(grant);
             Entry(userId, reference, source switch { "leaderboard" => "leaderboard-reward", "purchase" => "purchase", _ => "grant" }, amount);
+            RecoverRefund(grant, refundTarget);
             return true;
         }, ct);
     }
@@ -255,8 +291,28 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             remainingCharge -= consumed;
             var grant = await db.AiCreditGrants.SingleAsync(x => x.Id == allocation.GrantId, ct);
             grant.Remaining += allocation.Amount - consumed;
+            RecoverRefund(grant, grant.RefundTarget);
         }
         Entry(job.UserId, job.Id, "release", job.Reserved);
+    }
+
+    // A dispute freezes only unspent value. Winning releases the same grant with its original expiry.
+    private IQueryable<AiCreditGrant> Spendable(string userId, DateTime now)
+    {
+        var blocked = db.WebPayments.Where(p => p.UserId == userId &&
+            (p.Status == "disputed" || p.Status == "refunded"));
+        return db.AiCreditGrants.Where(g => g.UserId == userId && g.Remaining > 0 &&
+            (!g.ExpiresAt.HasValue || g.ExpiresAt > now) &&
+            !blocked.Any(p => p.Id == g.Reference || (g.AwardedForUtc >= p.PeriodStart &&
+                g.AwardedForUtc < p.PeriodEnd && db.UserSubscriptions.Any(s => s.Id == g.SubscriptionId &&
+                    s.UserId == userId && s.Provider == "stripe" && s.ProviderReference == p.SubscriptionReference))));
+    }
+
+    internal void RecoverRefund(AiCreditGrant grant, int target)
+    {
+        var debit = grant.RecoverRefund(target);
+        if (debit > 0)
+            Entry(grant.UserId, $"{grant.Id}:refund:{grant.RefundTarget - grant.RefundOutstanding}", "refund", -debit);
     }
 
     private async Task ExpireAsync(string userId, CancellationToken ct)
@@ -270,6 +326,11 @@ public sealed class AiCreditService(AppDbContext db, IOptions<AiCreditOptions> o
             job.InputJson = null;
         }
         var expired = await db.AiCreditGrants.Where(x => x.UserId == userId && x.ExpiresAt <= now).ToListAsync(ct);
+        ExpireGrants(userId, expired);
+    }
+
+    private void ExpireGrants(string userId, IEnumerable<AiCreditGrant> expired)
+    {
         foreach (var grant in expired.Where(x => x.Remaining > 0))
         {
             // A late release can return expired credits; each expiration event has its own reference.

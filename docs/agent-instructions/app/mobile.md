@@ -12,14 +12,13 @@ src/features/<feature>/   feature screens, components, hooks, APIs, types
 src/core/                 cross-feature infrastructure and shared contracts
 src/components/           genuinely reusable UI components
 src/contexts/              app-wide providers and user/session state
-src/constants/             shared product constants and theme values
+src/theme/                 shared design tokens and theme values
 src/utils/                 small cross-cutting utilities
 ```
 
-Current feature areas include `auth`, `gamification`, `home`, `library`,
-`memory-composer`, `memory-sets`, `notifications`, `number-peg`, `onboarding`,
-`palace-scenes`, `practice-attempts`, `profile`, `referral`, `subscription`,
-`support`, and `tutorial`.
+Course creation, lessons and review live under `education`. Other feature areas
+include `onboarding`, `palace-scenes`, `memory-hub`, `profile`, `gamification`,
+`leaderboard`, `ai-credits`, `referral` and `subscription`.
 
 ## Required conventions
 
@@ -41,8 +40,8 @@ Current feature areas include `auth`, `gamification`, `home`, `library`,
   recoverable-session uses; it is not a database.
 - Keep `src/app/_layout.tsx` provider order stable. Only add global providers
   or startup work there when the behavior is genuinely app-wide.
-- Keep Palace and Number Peg experiences distinct while sharing the common
-  memory-set, practice-attempt, and review contracts.
+- Keep published and personal courses on the same lesson, room placement and
+  review flow. Preserve existing storage keys and native application identity.
 - Respect `EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_STRICT_BASE_URL`, and the
   checked-in `apps/mobile/.env.example`. Do not hard-code a new environment
   URL in a feature.

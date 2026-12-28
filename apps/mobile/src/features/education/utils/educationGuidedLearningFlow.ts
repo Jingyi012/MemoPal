@@ -7,6 +7,16 @@ export type EducationGuidedCheckPayload = Readonly<{
 }>;
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
 
+export function guidedSummaryCourseTarget(courseId: string, classroomId: string | undefined, personalCourse: boolean) {
+  if (classroomId) return {
+    publicCourseId: '', classroomId, nextPath: '/education/classrooms/[classroomId]/courses/[courseId]' as const,
+  };
+  return {
+    publicCourseId: personalCourse ? '' : courseId,
+    nextPath: personalCourse ? '/education/my-courses/[courseId]' as const : '/community/education/[courseId]' as const,
+  };
+}
+
 export function createEducationGuidedSessionQueryKey(userId: string, sessionId: string, classroomId?: string) {
   return ['education', 'guided-learning', userId, classroomId ? 'classroom' : 'public', classroomId ?? null, 'session', sessionId] as const;
 }
@@ -39,6 +49,15 @@ export function createEducationGuidedResumePlaylist(
   recommendedQuestionId: string | null,
 ): string[] {
   return createEducationGuidedPlaylist(questions.filter(item => item.attemptCount === 0).map(item => item.questionId), recommendedQuestionId);
+}
+
+/** A completed server session is replayed without resetting its saved progress. */
+export function guidedSessionEntry(questions: readonly Readonly<{ questionId: string; attemptCount: number }>[],
+  complete: boolean, nextQuestionId: string | null, replay: boolean) {
+  const playlist = complete
+    ? replay ? createEducationGuidedPlaylist(questions.map(item => item.questionId), null) : []
+    : createEducationGuidedResumePlaylist(questions, nextQuestionId);
+  return { playlist, showSummary: complete && (!replay || playlist.length === 0) };
 }
 
 export type EducationGuidedRefreshDecision = Readonly<{

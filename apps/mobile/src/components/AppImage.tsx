@@ -8,7 +8,6 @@ const DEFAULT_BLURHASH = 'L6PZfSaD00%L00kq{w^O}v9f00ay';
 interface AppImageProps extends ImageProps {
   imageUrl?: string;
   imageSource?: ImageProps['source'];
-  fallbackSource?: string | number;
 }
 
 export const AppImage = ({
@@ -61,17 +60,8 @@ export const AppImage = ({
 
   const handleError: ImageProps['onError'] = (event) => {
     if (__DEV__) {
-      const uri =
-        typeof resolvedSource === 'string'
-          ? resolvedSource
-          : Array.isArray(resolvedSource)
-            ? resolvedSource[0] && typeof resolvedSource[0] === 'object' && 'uri' in resolvedSource[0]
-              ? resolvedSource[0].uri
-              : undefined
-            : resolvedSource && typeof resolvedSource === 'object' && 'uri' in resolvedSource
-              ? resolvedSource.uri
-              : undefined;
-      console.warn('[MemoPal][Image] failed to load source:', uri);
+      // Image URLs can identify private room photos or contain signed tokens.
+      console.warn('[MemoPal][Image] failed to load');
     }
 
     onError?.(event);
@@ -87,8 +77,8 @@ export const AppImage = ({
       contentFit={contentFit}
       transition={transition}
       cachePolicy={cachePolicy}
-      // Passing null explicitly lets artwork with transparent backgrounds
-      // reveal its designed parent surface instead of flashing a gray blur.
+      // Passing null lets transparent artwork reveal its designed parent
+      // surface instead of showing the default placeholder.
       placeholder={placeholder === undefined ? { blurhash: DEFAULT_BLURHASH } : placeholder}
     />
   );
@@ -99,6 +89,5 @@ const styles = StyleSheet.create({
     width: '100%', // w-full
     height: '100%',
     overflow: 'hidden', // Ensures borderRadius works correctly
-    backgroundColor: '#f0f0f0', // Subtle background in case of transparent images
   },
 });

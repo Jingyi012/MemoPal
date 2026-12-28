@@ -38,6 +38,11 @@ public sealed class AdminSystemSettingsController : ApiControllerBase
         return result.Success ? Ok(result) : NotFound(result);
     }
 
+    [HttpGet("billing/web-shop")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> WebShop(CancellationToken ct)
+        => Ok(await Sender.Send(new GetWebShopStatus(), ct));
+
     [HttpGet("{key}")]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> GetByKey(

@@ -1,6 +1,5 @@
 import { notificationApi } from '@/features/notifications/api/notification';
-import type { Notification } from '@/features/notifications/types/notification';
-import type { NotificationType } from '@/enums/notificationType';
+import type { CreateInAppNotificationInput, Notification } from '@/features/notifications/types/notification';
 import * as Crypto from 'expo-crypto';
 
 export const InAppNotificationService = {
@@ -34,13 +33,7 @@ export const InAppNotificationService = {
     await notificationApi.update(id, { isDismissed: false });
   },
 
-  async createInAppNotification(params: {
-    type: NotificationType;
-    title: string;
-    body: string;
-    referenceId?: string;
-    referenceType?: string;
-  }): Promise<Notification> {
+  async createInAppNotification(params: CreateInAppNotificationInput): Promise<Notification> {
     const now = new Date().toISOString();
     return notificationApi.create({
       id: Crypto.randomUUID(),

@@ -1,17 +1,17 @@
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { CommunityExploreHeader } from '../components/CommunityExploreHeader';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppImage } from '@/components/AppImage';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
+import { CommonHeader } from '@/components/CommonHeader';
 import { LearningIconButton } from '@/features/education/components/LearningIconButton';
 import CustomBottomSheetModal from '@/components/CustomBottomSheetModal';
-import LoadingView from '@/components/LoadingView';
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { useDebouncedValue } from '@/core/hooks/useDebouncedValue';
-import { useTranslation } from '@/core/i18n/useTranslation';
+import { useTranslation, type TranslationFunction, type TranslationKey } from '@/core/i18n/useTranslation';
 import { useCommunityMemorySets, useSetCommunityMemorySetBookmark } from '@/features/memory-sets';
 import type { CommunityMemorySetFilters, CommunityMemorySetSummary } from '@/features/memory-sets';
 import { typography } from '@/theme/typography';
@@ -31,7 +31,7 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
   const { t, language } = useTranslation('library');
   const router = useRouter();
   const authoringPortalUrl = getEducationAuthoringPortalUrl();
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
+  const { isOffline } = useNetworkStatus();
   const filtersSheetRef = useRef<BottomSheetModal>(null);
   const bookmarkMutation = useSetCommunityMemorySetBookmark();
   const [search, setSearch] = useState('');
@@ -70,7 +70,6 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
   return (
     <View style={styles.page}>
       <CommonHeader
-        eyebrow={t('discoverEyebrow')}
         title={language === 'zh' ? '社区' : 'Community'}
         description={undefined} additionalContent={workspaceNavigation}
         showAiCredits={false}
@@ -89,7 +88,7 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
             <CommunityExploreHeader />
 
             <View style={styles.searchBox}>
-              <Search size={19} color={theme.inkSoft} />
+              <Search size={appIconSizes.largePlus} color={theme.inkSoft} />
               <TextInput
                 accessibilityLabel={t('discoverSearch')}
                 value={search}
@@ -105,7 +104,7 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
                 accessibilityState={{ selected: bookmarkedOnly }}
                 onPress={() => setBookmarkedOnly((current) => !current)}
                 style={[styles.searchAction, styles.savedSearchAction, bookmarkedOnly && styles.searchActionSelected]}>
-                <Bookmark size={17} color={bookmarkedOnly ? theme.violetDeep : theme.inkSoft} fill={bookmarkedOnly ? theme.violetDeep : 'none'} />
+                <Bookmark size={appIconSizes.mediumPlus} color={bookmarkedOnly ? theme.violetDeep : theme.inkSoft} fill={bookmarkedOnly ? theme.violetDeep : 'none'} />
                 <Text style={[styles.savedSearchActionText, bookmarkedOnly && styles.savedSearchActionTextSelected]}>{t('communitySavedFilterLabel')}</Text>
               </AnimatedPressable>
               <AnimatedPressable
@@ -113,29 +112,34 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
                 accessibilityLabel={`${t('filtersButton')}${activeFilterCount ? `, ${activeFilterCount}` : ''}`}
                 onPress={() => filtersSheetRef.current?.present()}
                 style={styles.searchAction}>
-                <SlidersHorizontal size={18} color={theme.violetDeep} />
+                <SlidersHorizontal size={appIconSizes.large} color={theme.violetDeep} />
                 {activeFilterCount ? <View style={styles.filterCount}><Text style={styles.filterCountText}>{activeFilterCount}</Text></View> : null}
               </AnimatedPressable>
             </View>
             {activeFilterCount ? <View style={styles.activeFiltersRow}>
               <View style={styles.activeFiltersPill}>
-                <SlidersHorizontal size={13} color={theme.violetDeep} />
+                <SlidersHorizontal size={appIconSizes.tinyPlus} color={theme.violetDeep} />
                 <Text numberOfLines={1} style={styles.activeFiltersText}>{activeFilterSummary}</Text>
               </View>
               <AnimatedPressable accessibilityRole="button" accessibilityLabel={t('clearFilters')} onPress={resetFilters} style={styles.clearFiltersButton}>
-                <X size={16} color={theme.inkSoft} />
+                <X size={appIconSizes.medium} color={theme.inkSoft} />
               </AnimatedPressable>
             </View> : null}
             <View style={styles.headingRow}>
               <Text style={styles.sectionTitle}>{sort === 'featured' ? t('sortFeatured') : sort === 'popular' ? t('sortPopular') : t('sortNewest')}</Text>
               <Text numberOfLines={1} style={styles.sectionSubtitle}>{t('communityFeedSubtitle')}</Text>
-              <Text style={styles.resultCount}>{query.data?.pages[0]?.totalCount ?? items.length}</Text>
+              {!!query.data && <Text style={styles.resultCount}>{query.data.pages[0]?.totalCount ?? items.length}</Text>}
             </View>
+            <QueryNotice sources={[query]} loading={t('discoverLoading')} error={t('discoverUnavailable')} />
           </View>
         }
         renderItem={({ item }) => <CommunityMemoryCard item={item} onPress={() => router.push(`/community/memory-sets/${item.id}` as Href)} onToggleBookmark={() => toggleBookmark(item)} bookmarkPending={bookmarkMutation.isPending} t={t} />}
-        ListEmptyComponent={!isOffline && query.isLoading ? <View style={styles.loading}><LoadingView description={t('discoverLoading')} /></View> : canShowRequestErrors && query.isError ? <View style={styles.empty}><Text style={styles.emptyEmoji}>🫧</Text><Text style={styles.emptyTitle}>{t('discoverUnavailable')}</Text><Text style={styles.emptyBody}>{t('connectionRetry')}</Text><AppButton label={t('retry')} size="compact" onPress={() => void query.refetch()} style={styles.retry} /></View> : !isOffline ? <View style={styles.empty}><Text style={styles.emptyEmoji}>🌱</Text><Text style={styles.emptyTitle}>{t('discoverEmpty')}</Text><Text style={styles.emptyBody}>{t('discoverEmptyBody')}</Text></View> : null}
-        ListFooterComponent={<View>{!isOffline && query.hasNextPage ? <AppButton label={t('loadMore')} variant="secondary" size="compact" loading={query.isFetchingNextPage} disabled={query.isFetchingNextPage} trailingIcon={query.isFetchingNextPage ? undefined : ArrowRight} onPress={() => void query.fetchNextPage()} style={styles.loadMore} /> : <View style={styles.footerSpace} />}{authoringPortalUrl ? <AnimatedPressable accessibilityRole="link" onPress={() => { void Linking.openURL(authoringPortalUrl).catch(() => Alert.alert(t('educationAuthoringUnavailableTitle'), t('educationAuthoringUnavailableBody'))); }} style={styles.creatorLink}><Pencil size={15} color={theme.inkSoft} /><Text style={styles.creatorLinkText}>{t('educationAuthoringTitle')}</Text><ArrowRight size={14} color={theme.inkSoft} /></AnimatedPressable> : null}</View>}
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (!isOffline && query.hasNextPage && !query.isFetching && !query.isError) void query.fetchNextPage({ cancelRefetch: false });
+        }}
+        ListEmptyComponent={query.isSuccess ? <View style={styles.empty}><Text style={styles.emptyEmoji}>🌱</Text><Text style={styles.emptyTitle}>{t('discoverEmpty')}</Text><Text style={styles.emptyBody}>{t('discoverEmptyBody')}</Text></View> : null}
+        ListFooterComponent={<View>{query.isFetchingNextPage ? <Text style={styles.emptyBody}>{t('loading')}</Text> : <View style={styles.footerSpace} />}{authoringPortalUrl ? <AnimatedPressable accessibilityRole="link" onPress={() => { void Linking.openURL(authoringPortalUrl).catch(() => Alert.alert(t('educationAuthoringUnavailableTitle'), t('educationAuthoringUnavailableBody'))); }} style={styles.creatorLink}><Pencil size={appIconSizes.smallPlus} color={theme.inkSoft} /><Text style={styles.creatorLinkText}>{t('educationAuthoringTitle')}</Text><ArrowRight size={appIconSizes.small} color={theme.inkSoft} /></AnimatedPressable> : null}</View>}
       />
       <DiscoverFiltersSheet
         ref={filtersSheetRef}
@@ -154,12 +158,12 @@ export function DiscoverMemorySetsScreen({ workspaceNavigation }: { workspaceNav
 
 function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { styles, theme } = useStyles();
-  return <AnimatedPressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}><Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>{selected ? <Check size={14} color={theme.violetDeep} /> : null}</AnimatedPressable>;
+  return <AnimatedPressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}><Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>{selected ? <Check size={appIconSizes.small} color={theme.violetDeep} /> : null}</AnimatedPressable>;
 }
 
 function SortChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { styles, theme } = useStyles();
-  return <AnimatedPressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.sortChip, selected && styles.sortChipSelected]}><Text style={[styles.sortChipText, selected && styles.sortChipTextSelected]}>{label}</Text>{selected ? <Check size={14} color={theme.onAccent} /> : null}</AnimatedPressable>;
+  return <AnimatedPressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.sortChip, selected && styles.sortChipSelected]}><Text style={[styles.sortChipText, selected && styles.sortChipTextSelected]}>{label}</Text>{selected ? <Check size={appIconSizes.small} color={theme.onAccent} /> : null}</AnimatedPressable>;
 }
 
 type DiscoverFiltersSheetProps = {
@@ -224,12 +228,20 @@ const DiscoverFiltersSheet = forwardRef<BottomSheetModal, DiscoverFiltersSheetPr
 
 DiscoverFiltersSheet.displayName = 'DiscoverFiltersSheet';
 
+const GOAL_LABEL_KEYS: Record<CommunityMemorySetSummary['goalType'], TranslationKey<'library'>> = {
+  facts: 'goalFacts',
+  spelling: 'goalSpelling',
+  'ordered-list': 'goalOrderedList',
+  names: 'goalNames',
+  custom: 'goalCustom',
+};
+
 function CommunityMemoryCard({ item, onPress, onToggleBookmark, bookmarkPending, t }: {
   item: CommunityMemorySetSummary;
   onPress: () => void;
   onToggleBookmark: () => void;
   bookmarkPending: boolean;
-  t: (key: any) => string;
+  t: TranslationFunction<'library'>;
 }) {
   const { styles, theme } = useStyles();
   const isPalace = item.techniqueKey === 'palace';
@@ -251,7 +263,7 @@ function CommunityMemoryCard({ item, onPress, onToggleBookmark, bookmarkPending,
           <View style={[styles.coverTechniqueTag, isPalace ? styles.palaceTag : styles.pegTag]}>
             <Text style={[styles.coverTechniqueText, isPalace ? styles.palaceTagText : styles.pegTagText]}>{isPalace ? t('techniquePalace') : t('techniqueNumberPeg')}</Text>
           </View>
-          {item.featuredAt ? <View style={styles.featuredTag}><Sparkles size={11} color={theme.onAccent} /><Text style={styles.featuredTagText}>{t('sortFeatured')}</Text></View> : null}
+          {item.featuredAt ? <View style={styles.featuredTag}><Sparkles size={appIconSizes.micro} color={theme.onAccent} /><Text style={styles.featuredTagText}>{t('sortFeatured')}</Text></View> : null}
         </View>
         <View style={styles.memoryCardCopy}>
           <View style={styles.cardTitleRow}><Text numberOfLines={2} style={styles.cardTitle}>{item.title}</Text></View>
@@ -263,129 +275,98 @@ function CommunityMemoryCard({ item, onPress, onToggleBookmark, bookmarkPending,
             {item.copyCount > 0 ? <Text numberOfLines={1} style={styles.cardCopies}>{item.copyCount} {t('copies')}</Text> : null}
           </View>
           <View style={styles.cardBottomRow}>
-            <View style={styles.cardStats}><BookOpen size={13} color={theme.inkSoft} /><Text style={styles.cardItemCount}>{item.itemCount} {t('items')}</Text></View>
+            <View style={styles.cardStats}><BookOpen size={appIconSizes.tinyPlus} color={theme.inkSoft} /><Text style={styles.cardItemCount}>{item.itemCount} {t('items')}</Text></View>
 
           </View>
         </View>
       </AnimatedPressable>
       <AnimatedPressable accessibilityRole="button" accessibilityState={{ selected: item.isBookmarked, disabled: bookmarkPending }} accessibilityLabel={t(item.isBookmarked ? 'communityBookmarkRemoveAction' : 'communityBookmarkAction')} disabled={bookmarkPending} onPress={onToggleBookmark} style={[styles.bookmarkButton, item.isBookmarked && styles.bookmarkButtonSelected]}>
-        <Bookmark size={17} color={item.isBookmarked ? theme.violetDeep : theme.inkSoft} fill={item.isBookmarked ? theme.violetDeep : 'none'} />
+        <Bookmark size={appIconSizes.mediumPlus} color={item.isBookmarked ? theme.violetDeep : theme.inkSoft} fill={item.isBookmarked ? theme.violetDeep : 'none'} />
       </AnimatedPressable>
     </View>
   );
 }
 
-function goalLabel(goal: string, t: (key: any) => string) {
-  const key = `goal${goal.replace(/(^|-)(.)/g, (_, __, letter) => letter.toUpperCase())}`;
-  return t(key);
+function goalLabel(goal: CommunityMemorySetSummary['goalType'], t: TranslationFunction<'library'>) {
+  return t(GOAL_LABEL_KEYS[goal]);
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.canvas },
-  content: { gap: appSpacing.md, padding: appSpacing.lg, paddingBottom: 30 },
-  headerContent: { gap: 10 },
-  hero: { alignItems: 'center', borderRadius: appRadii.hero, flexDirection: 'row', gap: appSpacing.xs, minHeight: 188, overflow: 'hidden', paddingHorizontal: appSpacing.lg, paddingVertical: 14 },
-  heroCopy: { flex: 1, gap: 9, zIndex: 1 },
-  heroBadge: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.17)', borderRadius: appRadii.pill, flexDirection: 'row', gap: 5, minHeight: 26, paddingHorizontal: 9 },
-  heroBadgeText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, letterSpacing: 0.5, textTransform: 'uppercase' },
-  heroTitle: { color: theme.onAccent, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, lineHeight: appTextStyles.prompt.lineHeight, maxWidth: 230 },
-  heroDescription: { color: 'rgba(255,255,255,0.86)', fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, maxWidth: 220 },
-  heroButton: { alignSelf: 'flex-start', marginTop: 2 },
-  heroArt: { height: 138, position: 'relative', width: 108 },
-  heroMemoryTile: { alignItems: 'center', borderColor: 'rgba(255,255,255,0.7)', borderRadius: appRadii.card, borderWidth: 1.5, height: 100, justifyContent: 'center', position: 'absolute', width: 74 },
-  heroTileBack: { backgroundColor: '#E5DFFF', right: 5, top: 7, transform: [{ rotate: '10deg' }] },
-  heroTileFront: { backgroundColor: '#FFF5D9', left: 3, top: 30, transform: [{ rotate: '-8deg' }] },
-  heroTileEmoji: { fontSize: appArtworkSizes.medium },
-  heroTileNumber: { color: theme.berryDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.caption.fontSize, marginBottom: 3 },
-  heroSparkle: { alignItems: 'center', backgroundColor: theme.berry, borderColor: theme.paper, borderRadius: appRadii.control, borderWidth: 2, height: 33, justifyContent: 'center', position: 'absolute', right: 0, top: 0, width: 33 },
-  quickLinks: { flexDirection: 'row', gap: 10 },
-  quickLink: { borderRadius: appRadii.card, flex: 1, minHeight: 112, overflow: 'hidden' },
-  quickLinkBoard: { borderColor: '#F3B14C', borderWidth: 1 },
-  quickLinkLearning: { borderColor: '#63C6AD', borderWidth: 1 },
-  quickLinkGradient: { borderRadius: 21, flex: 1, gap: 10, justifyContent: 'space-between', minHeight: 110, overflow: 'hidden', padding: appSpacing.md },
-  quickLinkWatermark: { bottom: -14, opacity: 0.95, position: 'absolute', right: -13, transform: [{ rotate: '-12deg' }] },
-  quickLinkTop: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', zIndex: 1 },
-  quickLinkIcon: { alignItems: 'center', borderColor: 'rgba(255,255,255,0.75)', borderRadius: appRadii.control, borderWidth: 1, height: 44, justifyContent: 'center', width: 44 },
-  quickLinkIconBoard: { backgroundColor: 'rgba(255,255,255,0.62)' },
-  quickLinkIconLearning: { backgroundColor: 'rgba(255,255,255,0.62)' },
-  quickLinkCopy: { gap: 3, minWidth: 0, zIndex: 1 },
-  quickLinkTitle: { color: theme.night, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.small.fontSize },
-  quickLinkBody: { color: theme.night, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, opacity: 0.78 },
-  quickLinkArrow: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.72)', borderRadius: appRadii.pill, height: 30, justifyContent: 'center', width: 30, zIndex: 1 },
-  creatorLink: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44, paddingHorizontal: appSpacing.xs },
-  creatorLinkText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  content: { gap: appSpacing.md, padding: appSpacing.lg, paddingBottom: appSpacing.pageBottomTight },
+  headerContent: { gap: appSpacing.compact },
+  creatorLink: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: appSpacing.tight, minHeight: 44, paddingHorizontal: appSpacing.xs },
+  creatorLinkText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   searchBox: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1.5, flexDirection: 'row', minHeight: 54, paddingLeft: 14, paddingRight: 5 },
-  searchInput: { color: theme.ink, flex: 1, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, marginHorizontal: 10, minHeight: 46 },
+  searchInput: { color: theme.ink, flex: 1, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, marginHorizontal: appSpacing.compact, minHeight: 46 },
   searchAction: { alignItems: 'center', backgroundColor: theme.canvas, borderRadius: appRadii.control, height: 44, justifyContent: 'center', position: 'relative', width: 44 },
-  savedSearchAction: { flexDirection: 'row', gap: 5, paddingHorizontal: 9, width: 'auto' },
-  savedSearchActionText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  savedSearchAction: { flexDirection: 'row', gap: appSpacing.fine, paddingHorizontal: appSpacing.smPlus, width: 'auto' },
+  savedSearchActionText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   savedSearchActionTextSelected: { color: theme.violetDeep },
   searchActionSelected: { backgroundColor: theme.violetTint },
-  filterCount: { alignItems: 'center', backgroundColor: theme.berry, borderColor: theme.paper, borderRadius: 8, borderWidth: 1.5, height: 16, justifyContent: 'center', minWidth: 16, paddingHorizontal: 3, position: 'absolute', right: 1, top: 1 },
-  filterCountText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  activeFiltersRow: { alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 1 },
-  activeFiltersPill: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.pill, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 7, minHeight: 34, paddingHorizontal: 11 },
-  activeFiltersText: { color: theme.violetDeep, flex: 1, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  filterCount: { alignItems: 'center', backgroundColor: theme.berry, borderColor: theme.paper, borderRadius: appRadii.small, borderWidth: 1.5, height: 16, justifyContent: 'center', minWidth: 16, paddingHorizontal: appSpacing.microPlus, position: 'absolute', right: 1, top: 1 },
+  filterCountText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
+  activeFiltersRow: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.tight, marginTop: appSpacing.microTight },
+  activeFiltersPill: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.pill, borderWidth: 1, flex: 1, flexDirection: 'row', gap: appSpacing.smTight, minHeight: 34, paddingHorizontal: appSpacing.mdTight },
+  activeFiltersText: { color: theme.violetDeep, flex: 1, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   sortControl: { backgroundColor: theme.canvas, borderRadius: appRadii.control, flexDirection: 'row', gap: appSpacing.xs, marginTop: appSpacing.sm, padding: appSpacing.xs },
-  sortChip: { alignItems: 'center', borderRadius: appRadii.control, flex: 1, flexDirection: 'row', gap: appSpacing.xs, justifyContent: 'center', minHeight: 44, paddingHorizontal: 7 },
+  sortChip: { alignItems: 'center', borderRadius: appRadii.control, flex: 1, flexDirection: 'row', gap: appSpacing.xs, justifyContent: 'center', minHeight: 44, paddingHorizontal: appSpacing.smTight },
   sortChipSelected: { backgroundColor: theme.violetDeep },
-  sortChipText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  sortChipText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   sortChipTextSelected: { color: theme.onAccent },
   clearFiltersButton: { alignItems: 'center', backgroundColor: theme.canvas, borderRadius: appRadii.control, height: 44, justifyContent: 'center', width: 44 },
-  filterLabel: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, letterSpacing: .2, marginTop: 15 },
-  sheetBackground: { backgroundColor: theme.paper, borderRadius: 30 },
-  sheetContent: { paddingHorizontal: appSpacing.xl, paddingTop: 14 },
-  sheetHeader: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  filterLabel: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, letterSpacing: .2, marginTop: appSpacing.lgTight },
+  sheetBackground: { backgroundColor: theme.paper, borderRadius: appRadii.r30 },
+  sheetContent: { paddingHorizontal: appSpacing.xl, paddingTop: appSpacing.comfortable },
+  sheetHeader: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between', gap: appSpacing.compact },
   sheetTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize },
-  sheetDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, marginTop: 3 },
+  sheetDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.microPlus },
   resetButton: { alignItems: 'center', backgroundColor: theme.violetTint, borderRadius: appRadii.pill, justifyContent: 'center', minHeight: 40, paddingHorizontal: appSpacing.md },
-  resetText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  resetText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   sheetChips: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm, marginTop: appSpacing.sm },
-  chip: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.pill, borderWidth: 1.25, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 42, paddingHorizontal: 13 },
+  chip: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.pill, borderWidth: 1.25, flexDirection: 'row', gap: appSpacing.tight, justifyContent: 'center', minHeight: 42, paddingHorizontal: appSpacing.mdPlus },
   chipSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetDeep },
-  chipText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  chipText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   chipTextSelected: { color: theme.violetDeep },
-  doneButton: { marginTop: 22 },
-  headingRow: { alignItems: 'center', flexDirection: 'row', gap: 7, marginBottom: 2, marginTop: 3 },
+  doneButton: { marginTop: appSpacing.xlPlus },
+  headingRow: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.smTight, marginBottom: appSpacing.micro, marginTop: appSpacing.microPlus },
   sectionTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
-  sectionSubtitle: { color: theme.inkSoft, flex: 1, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  resultCount: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  sectionSubtitle: { color: theme.inkSoft, flex: 1, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
+  resultCount: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   cardContainer: { backgroundColor: theme.paper, borderColor: theme.violetLine, borderRadius: appRadii.card, borderWidth: 1, elevation: 2, overflow: 'hidden', position: 'relative' },
-  memoryCard: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.md, minHeight: 148, padding: 14 },
+  memoryCard: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.md, minHeight: 148, padding: appSpacing.comfortable },
   cardArtwork: { borderRadius: appRadii.control, flexShrink: 0, height: 110, overflow: 'hidden', position: 'relative', width: 76 },
   coverImage: { height: '100%', width: '100%' },
   coverFallback: { alignItems: 'center', flex: 1, justifyContent: 'center', overflow: 'hidden' },
   coverWatermark: { position: 'absolute', right: -12, top: -10, transform: [{ rotate: '16deg' }] },
   coverTile: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.82)', borderColor: 'rgba(255,255,255,0.9)', borderRadius: appRadii.control, borderWidth: 1, height: 78, justifyContent: 'center', width: 62 },
   coverTileBack: { backgroundColor: 'rgba(255,255,255,0.38)', position: 'absolute', transform: [{ rotate: '12deg' }, { translateX: 9 }, { translateY: -2 }] },
-  coverNumber: { color: theme.berryDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.caption.fontSize, marginBottom: 2 },
+  coverNumber: { color: theme.berryDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, marginBottom: appSpacing.micro },
   coverEmoji: { fontSize: appArtworkSizes.medium },
-  coverTechniqueTag: { alignItems: 'center', borderRadius: appRadii.pill, left: 7, paddingHorizontal: appSpacing.sm, paddingVertical: 5, position: 'absolute', top: 7 },
-  coverTechniqueText: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  coverTechniqueTag: { alignItems: 'center', borderRadius: appRadii.pill, left: 7, paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.fine, position: 'absolute', top: 7 },
+  coverTechniqueText: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   palaceTagText: { color: theme.violetDeep },
   pegTagText: { color: theme.berryDeep },
-  featuredTag: { alignItems: 'center', backgroundColor: theme.violetDeep, borderRadius: appRadii.pill, bottom: 7, flexDirection: 'row', gap: 3, left: 7, paddingHorizontal: 7, paddingVertical: 5, position: 'absolute' },
-  featuredTagText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  memoryCardCopy: { flex: 1, gap: 6, justifyContent: 'center', minWidth: 0, paddingVertical: appSpacing.xs },
+  featuredTag: { alignItems: 'center', backgroundColor: theme.violetDeep, borderRadius: appRadii.pill, bottom: 7, flexDirection: 'row', gap: appSpacing.microPlus, left: 7, paddingHorizontal: appSpacing.smTight, paddingVertical: appSpacing.fine, position: 'absolute' },
+  featuredTagText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  memoryCardCopy: { flex: 1, gap: appSpacing.tight, justifyContent: 'center', minWidth: 0, paddingVertical: appSpacing.xs },
   palaceTag: { backgroundColor: 'rgba(255,255,255,0.9)' },
   pegTag: { backgroundColor: 'rgba(255,255,255,0.9)' },
   cardTitleRow: { paddingRight: 46 },
   cardGoalPill: { alignSelf: 'flex-start', backgroundColor: theme.violetTint, borderRadius: appRadii.pill, maxWidth: '100%', paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.xs },
-  cardGoal: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  cardGoal: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   cardTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, lineHeight: appTextStyles.sectionTitle.lineHeight },
-  cardDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  cardMetaRow: { alignItems: 'center', flexDirection: 'row', gap: 6, minWidth: 0 },
-  authorAvatar: { alignItems: 'center', backgroundColor: theme.skyTint, borderRadius: 9, height: 20, justifyContent: 'center', overflow: 'hidden', width: 20 },
+  cardDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
+  cardMetaRow: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.tight, minWidth: 0 },
+  authorAvatar: { alignItems: 'center', backgroundColor: theme.skyTint, borderRadius: appRadii.r9, height: 20, justifyContent: 'center', overflow: 'hidden', width: 20 },
   authorAvatarImage: { height: '100%', width: '100%' },
-  authorInitial: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  authorName: { color: theme.inkSoft, flexShrink: 1, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  cardCopies: { color: theme.berryDeep, flexShrink: 0, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  authorInitial: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  authorName: { color: theme.inkSoft, flexShrink: 1, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
+  cardCopies: { color: theme.berryDeep, flexShrink: 0, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   cardBottomRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: appSpacing.sm, marginTop: appSpacing.xs },
   cardStats: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.xs },
-  cardItemCount: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  openAction: { alignItems: 'center', backgroundColor: theme.violetTint, borderRadius: appRadii.pill, flexDirection: 'row', gap: 3, justifyContent: 'center', minHeight: 44, paddingHorizontal: 10 },
-  openActionText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  cardItemCount: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
   bookmarkButton: { alignItems: 'center', backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, height: 44, justifyContent: 'center', position: 'absolute', right: 10, top: 10, width: 44 },
   bookmarkButtonSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetLine },
-  separator: { height: 1 }, loading: { height: 200, overflow: 'hidden' }, empty: { alignItems: 'center', paddingHorizontal: 25, paddingVertical: 64 }, emptyEmoji: { fontSize: appArtworkSizes.medium }, emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginTop: 11, textAlign: 'center' }, emptyBody: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: 5, textAlign: 'center' }, retry: { alignSelf: 'center', marginTop: 15 }, loadMore: { alignSelf: 'center', marginTop: 17 }, footerSpace: { height: 10 },
+  empty: { alignItems: 'center', paddingHorizontal: 25, paddingVertical: 64 }, emptyEmoji: { fontSize: appArtworkSizes.medium }, emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginTop: appSpacing.mdTight, textAlign: 'center' }, emptyBody: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' }, footerSpace: { height: 10 },
 }));

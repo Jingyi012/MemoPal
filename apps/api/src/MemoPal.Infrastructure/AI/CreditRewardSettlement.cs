@@ -83,12 +83,13 @@ internal sealed class CreditRewardSettlement(AppDbContext db, string userId, Dat
                 !sessions.Any(s => s.AssessmentId == other.Id && s.AssessmentVersion == other.Version)), ct);
     }
 
-    internal async Task SettlePremiumAsync(CreditRewards rules, int monthly, CancellationToken ct)
+    internal async Task SettlePremiumAsync(CreditRewards rules, int monthly, CancellationToken ct, string? providerReference = null)
     {
         if (monthly > 0)
         {
             var starts = await db.UserSubscriptions.AsNoTracking()
                 .Where(s => s.UserId == userId && !s.IsDeleted && s.Provider != "referral" && s.StartedAt <= now &&
+                    (providerReference == null || s.ProviderReference == providerReference) &&
                     (s.Status == "active" || s.Status == "canceled") && (s.ExpiresAt == null || s.ExpiresAt > now))
                 .OrderBy(s => s.StartedAt).ThenBy(s => s.Id).Select(s => new { s.StartedAt, s.Id }).Take(1).ToListAsync(ct);
             if (starts.Count == 0) return;

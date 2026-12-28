@@ -1,18 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  HANDWRITING_MAX_POINTS_PER_STROKE,
-  HANDWRITING_MAX_STROKES,
-  appendHandwritingPoint,
-  canEditHandwritingDraft,
-  completeHandwritingDraft,
-  createHandwritingDraft,
-  discardHandwritingDraft,
-  expireHandwritingDraft,
-  handwritingHasUnsavedWork,
-  markHandwritingFilePending,
-  resetHandwritingDraftForIdentity,
-} from '../src/features/education/utils/educationHandwritingDraft.ts';
+import { HANDWRITING_MAX_POINTS_PER_STROKE, HANDWRITING_MAX_STROKES, appendHandwritingPoint, canEditHandwritingDraft, completeHandwritingDraft, createHandwritingDraft, discardHandwritingDraft, expireHandwritingDraft, handwritingHasUnsavedWork, markHandwritingFilePending, resetHandwritingDraftForIdentity } from '../src/features/education/utils/educationHandwritingDraft.ts';
 
 test('single tap becomes a visible dot and discard clears an unsaved draft', () => {
   let draft = createHandwritingDraft('learner:attempt:question');

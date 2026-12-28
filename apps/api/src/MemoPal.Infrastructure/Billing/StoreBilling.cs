@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
 using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using MemoPal.Application.Common.Exceptions;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Application.Common.Settings;
@@ -14,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace MemoPal.Infrastructure.Billing;
 
 public sealed class StoreBilling(AppDbContext db, IStoreVerifier verifier, AiCreditService wallet,
-    IOptions<AiCreditOptions> options, IDataProtectionProvider protection) : IStoreBilling
+    IOptions<AiCreditOptions> options, IDataProtectionProvider protection, StoreDelivery? delivery = null) : IStoreBilling
 {
     private readonly IDataProtector receipts = protection.CreateProtector("MemoPal.Subscription.v1");
 
@@ -29,14 +27,17 @@ public sealed class StoreBilling(AppDbContext db, IStoreVerifier verifier, AiCre
             string.IsNullOrWhiteSpace(purchase.Receipt) || purchase.Receipt.Length > 4096)
             throw new ValidationAppException("Invalid store receipt.");
 
-        var credits = await ResolveAmountAsync(purchase, ct);
+        var credits = await ResolveAmountAsync(userId, purchase, ct);
         var started = DateTime.UtcNow;
         var result = await verifier.VerifyAsync(store.AccountToken, purchase, ct);
-        var reference = purchase.Platform + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Transaction)));
+        var reference = StoreDelivery.Reference(purchase.Platform, result.Transaction);
         if (!purchase.Subscription)
         {
             if (result.ExpiresAt != null) throw new ValidationAppException("Expected a one-time purchase.");
-            await wallet.GrantAsync(userId, reference, "purchase", credits, null, ct);
+            var pending = purchase.Platform == "android" ? delivery?.Protect(purchase) : null;
+            await wallet.GrantWithDeliveryAsync(userId, reference, "purchase", credits, null, pending, ct);
+            if (pending != null && purchase.ServerDelivery)
+                await delivery!.FinishAsync(userId, reference, purchase, ct);
             return;
         }
 
@@ -65,15 +66,15 @@ public sealed class StoreBilling(AppDbContext db, IStoreVerifier verifier, AiCre
         if (snapshot.ProtectedReceipt == null) return;
         var store = Availability(snapshot.UserId);
         if (snapshot.Provider == "android" ? !store.Android : !store.Ios) return;
-        var request = new StorePurchase(snapshot.Provider, snapshot.PlanId, receipts.Unprotect(snapshot.ProtectedReceipt), true);
+        var request = new StorePurchase(snapshot.Provider, snapshot.PlanId, receipts.Unprotect(snapshot.ProtectedReceipt), true, true);
         var started = DateTime.UtcNow;
         var result = await verifier.VerifyAsync(store.AccountToken, request, ct);
-        var reference = request.Platform + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Transaction)));
+        var reference = StoreDelivery.Reference(request.Platform, result.Transaction);
         if (reference != snapshot.ProviderReference) throw new ConflictAppException("Subscription changed.");
         await ApplyAsync(snapshot.UserId, request, result, reference, started, ct);
     }
 
-    private async Task<bool> ApplyAsync(string userId, StorePurchase purchase, VerifiedPurchase result,
+    internal async Task<bool> ApplyAsync(string userId, StorePurchase purchase, VerifiedPurchase result,
         string reference, DateTime started, CancellationToken ct)
     {
         var active = await wallet.LockedAsync(userId, async () =>
@@ -88,7 +89,7 @@ public sealed class StoreBilling(AppDbContext db, IStoreVerifier verifier, AiCre
             var entitled = result.State == null && end > now;
             if (existing == null)
             {
-                if (!entitled) return false;
+                if (!entitled && !(purchase.Platform == "stripe" && result.State == "disputed")) return false;
                 existing = new UserSubscription { Id = Guid.NewGuid().ToString("N"), UserId = userId,
                     Provider = purchase.Platform, ProviderReference = reference, StartedAt = result.PurchasedAt };
                 db.UserSubscriptions.Add(existing);
@@ -106,13 +107,15 @@ public sealed class StoreBilling(AppDbContext db, IStoreVerifier verifier, AiCre
             existing.ExpiresAt = end;
             existing.AutoRenew = entitled && result.AutoRenew;
             existing.LastVerifiedAt = now;
-            existing.ProtectedReceipt = receipts.Protect(purchase.Receipt);
+            existing.ProtectedReceipt = purchase.Platform == "stripe" ? null : receipts.Protect(purchase.Receipt);
             var user = await db.Users.SingleAsync(x => x.Id == userId, ct);
             user.IsPremium = entitled || await db.UserSubscriptions.AnyAsync(s => s.Id != existing.Id &&
                 s.UserId == userId && !s.IsDeleted && s.StartedAt <= now && (s.ExpiresAt == null || s.ExpiresAt > now)
                 && (s.Status == "active" || s.Status == "canceled"), ct);
             return entitled;
         }, ct);
+        if (active && result.NeedsAcknowledgement && purchase.ServerDelivery && delivery != null)
+            await delivery.FinishAsync(userId, reference, purchase, ct);
         if (active) await wallet.BalanceAsync(userId, ct);
         return active;
     }
@@ -134,27 +137,21 @@ public sealed class StoreBilling(AppDbContext db, IStoreVerifier verifier, AiCre
         }
     }
 
-    private async Task<int> ResolveAmountAsync(StorePurchase purchase, CancellationToken ct)
+    // Store-verified ownership authorizes delivery. The sale toggle only controls new checkout.
+    private async Task<int> ResolveAmountAsync(string userId, StorePurchase purchase, CancellationToken ct)
     {
-        // Only configured products can issue benefits. Amounts never come from the phone.
-        if (!purchase.Subscription)
+        var catalog = await StoreCatalog.LoadAsync(db, ct);
+        if (catalog.TryGetValue(purchase.ProductId, out var credits))
         {
-            var pack = options.Value.PurchasePacks.SingleOrDefault(p => p.IsActive && p.Key == purchase.ProductId);
-            if (options.Value.PurchasesEnabled && pack != null) return pack.Credits;
+            if (purchase.Subscription == (credits is null)) return credits ?? 0;
         }
-        else
+        else if (!purchase.Subscription)
         {
-            var value = await db.SystemSettings.AsNoTracking()
-                .Where(s => !s.IsDeleted && s.Key == SystemSettingKeys.PremiumSubscription)
-                .Select(s => s.Value).SingleOrDefaultAsync(ct);
-            using var doc = JsonDocument.Parse(value ?? "{}");
-            var root = doc.RootElement;
-            if (root.TryGetProperty("subscribeButton", out var button) &&
-                button.TryGetProperty("enabled", out var enabled) && enabled.ValueKind == JsonValueKind.True &&
-                root.TryGetProperty("plans", out var plans) && plans.EnumerateArray().Any(plan =>
-                    plan.GetProperty("key").GetString() == purchase.ProductId &&
-                    plan.GetProperty("isActive").ValueKind == JsonValueKind.True)) return 0;
+            var pack = options.Value.PurchasePacks.SingleOrDefault(p => p.Key == purchase.ProductId);
+            if (pack != null) return pack.Credits;
         }
-        throw new ValidationAppException("This product is unavailable.");
+        else if (await db.UserSubscriptions.AnyAsync(s => !s.IsDeleted && s.UserId == userId &&
+            s.Provider == purchase.Platform && s.PlanId == purchase.ProductId, ct)) return 0;
+        throw new ValidationAppException("Unknown store product.");
     }
 }

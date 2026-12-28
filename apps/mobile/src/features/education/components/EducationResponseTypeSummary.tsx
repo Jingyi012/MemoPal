@@ -32,6 +32,6 @@ export function EducationResponseTypeSummary({ selectedResponse, openResponse }:
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  container: { gap: 10, paddingVertical: appSpacing.sm, borderTopWidth: 1, borderTopColor: theme.line },
-  row: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  container: { gap: appSpacing.compact, paddingVertical: appSpacing.sm, borderTopWidth: 1, borderTopColor: theme.line },
+  row: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
 }));

@@ -19,7 +19,7 @@ public sealed class StoreOptions
     public bool Sandbox { get; init; } = true;
 }
 
-public sealed class StoreVerifier(HttpClient http, IOptions<StoreOptions> options) : IStoreVerifier
+public sealed partial class StoreVerifier(HttpClient http, IOptions<StoreOptions> options) : IStoreVerifier, IPlayPublisher
 {
     private readonly StoreOptions store = options.Value;
 
@@ -56,13 +56,18 @@ public sealed class StoreVerifier(HttpClient http, IOptions<StoreOptions> option
         return json.RootElement.Clone();
     }
 
-    private async Task<VerifiedPurchase> GoogleAsync(string account, StorePurchase purchase, CancellationToken ct)
+    private async Task<string> GoogleTokenAsync(CancellationToken ct)
     {
         var auth = Google.Apis.Auth.OAuth2.CredentialFactory
             .FromFile<Google.Apis.Auth.OAuth2.ServiceAccountCredential>(store.GoogleCredentialsFile!);
         var credential = Google.Apis.Auth.OAuth2.GoogleCredential.FromServiceAccountCredential(auth)
             .CreateScoped("https://www.googleapis.com/auth/androidpublisher");
-        var bearer = await credential.UnderlyingCredential.GetAccessTokenForRequestAsync(cancellationToken: ct);
+        return await credential.UnderlyingCredential.GetAccessTokenForRequestAsync(cancellationToken: ct);
+    }
+
+    private async Task<VerifiedPurchase> GoogleAsync(string account, StorePurchase purchase, CancellationToken ct)
+    {
+        var bearer = await GoogleTokenAsync(ct);
         var product = Uri.EscapeDataString(purchase.ProductId);
         var resource = purchase.Subscription ? "subscriptionsv2" : $"products/{product}";
         var url = $"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{store.AppId}/purchases/{resource}/tokens/{Uri.EscapeDataString(purchase.Receipt)}";

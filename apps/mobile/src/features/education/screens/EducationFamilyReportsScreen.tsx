@@ -1,103 +1,134 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
+import { Momo } from '@/components/ui/Momo';
+import LoadingView from '@/components/LoadingView';
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
-import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
-import AnimatedPressable from '@/components/AnimatedPressable';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
-import { useEducationCopy } from '@/features/education/i18n';
-import { EducationFamilyReportCard } from '@/features/education/components/EducationFamilyReportCard';
-import { useEducationFamilyChildren, useEducationFamilyReport } from '@/features/education/hooks/useEducationFamilyReports';
+import { AppTextInput } from '@/components/ui/AppTextInput';
+import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { useAuth } from '@/contexts/AuthProvider';
+import { createThemedStyles } from '@/theme/createThemedStyles';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
+import { isAxiosError } from 'axios';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { BarChart3, LockKeyhole } from '@/core/icons/lucide';
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { LearningSkeleton, useLearningCopy } from '../components/LearningUi';
+import { StyleSheet, View } from 'react-native';
+import { EducationGuardianRequests } from '../components/EducationGuardianRequests';
+import { MemoFamilyChildRow, MemoFamilyProgressLayout } from '../components/MemoFamilyProgressLayout';
+import { useEducationGuardianRequests } from '../hooks/useEducationClassroomInvitations';
+import { useEducationFamilyChildren, useEducationFamilyReport } from '../hooks/useEducationFamilyReports';
+import { useEducationCopy } from '../i18n';
 
-export default function EducationFamilyReportsScreen() {
-  const copy = useEducationCopy();
-  const router = useRouter();
+export default function EducationFamilyReportsScreen({ view = 'profiles' }: { view?: 'profiles' | 'dashboard' | 'child' } = {}) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <LoadingView />;
+  if (!user) return <Redirect href="/login" />;
+  if (user.accountMode === 'RestrictedLearner') return <Redirect href="/education/assignments" />;
+  return view === 'profiles' ? <FamilyProfiles key={user.id} userId={user.id} /> : <FamilyProgress key={user.id} dashboard={view === 'dashboard'} />;
+}
+
+function FamilyProfiles({ userId }: { userId: string }) {
   const { styles, theme } = useStyles();
-  const { zh } = useLearningCopy();
+  const router = useRouter();
+  const copy = useEducationCopy();
+  const connected = useOnline();
   const children = useEducationFamilyChildren();
-  const [selectedStudentId, setSelectedStudentId] = useState<string>();
-  const selectedChild = children.data?.find(child => child.studentUserId === selectedStudentId) ?? children.data?.[0];
-  const report = useEducationFamilyReport(selectedChild?.studentUserId);
+  const { create, decline, guardianLinks } = useEducationGuardianRequests();
+  const [adding, setAdding] = useState(false);
+  const [studentId, setStudentId] = useState('');
+  const zh = copy.locale.startsWith('zh');
+  const targetId = studentId.trim();
+  const guardianUnavailable = guardianLinks.isError || guardianLinks.isPaused;
+  const pending = (guardianLinks.data ?? []).filter(link => link.guardianUserId === userId && link.status === 'pending');
+  const requestError = isAxiosError(create.error) && create.error.response?.status === 409 ? copy.familyRequestExists : copy.familySendError;
 
-  return (
-    <View style={styles.page}>
-      <CommonHeader title={copy.familyReportTitle} showAiCredits={false} backAction={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.content}>
-        {children.isPending ? (
-          <LearningSkeleton />
-        ) : children.isError ? (
-          <View style={styles.notice}><Text accessibilityRole="alert" style={styles.body}>{copy.familyLoadError}</Text><RetryButton label={copy.retry} onPress={() => void children.refetch()} /></View>
-        ) : !children.data?.length ? (
-          <View style={styles.notice}><Text style={styles.body}>{copy.familyNoChildren}</Text></View>
-        ) : (
-          <>
-            <LinearGradient colors={theme.hero as [string, string]} start={[0, 0]} end={[1, 1]} style={styles.hero}>
-              <Ionicons name="heart-outline" size={30} color={theme.heroInk} />
-              <Text style={styles.heroTitle}>{zh ? '看见每一点进步' : 'See every little step'}</Text>
-              <Text style={styles.heroBody}>{copy.familyReportsDescription}</Text>
-            </LinearGradient>
-            <View style={styles.childList}>
-              {children.data.map(child => {
-                const selected = child.studentUserId === selectedChild?.studentUserId;
-                return <AnimatedPressable key={child.studentUserId} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedStudentId(child.studentUserId)} style={[styles.childChip, selected && styles.childChipSelected]}>
-                  <Ionicons name={selected ? 'checkmark-circle' : 'person-circle-outline'} size={22} color={selected ? theme.violetDeep : theme.inkSoft} />
-                  <Text style={[styles.childName, selected && styles.childNameSelected]}>{child.studentName}</Text>
-                </AnimatedPressable>;
-              })}
-            </View>
-            {report.isPending ? <View style={styles.state}><ActivityIndicator color={theme.violetDeep} /><Text style={styles.body}>{copy.loading}</Text></View> : null}
-            {report.isError ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.body}>{copy.familyLoadError}</Text><RetryButton label={copy.retry} onPress={() => void report.refetch()} /></View> : null}
-            {report.data ? <>
-              <View style={styles.summary}>
-                <Summary value={report.data.assignmentCount} label={zh ? '学习任务' : 'Assignments'} icon="book-outline" styles={styles} />
-                <Summary value={report.data.notStartedCount} label={copy.familyNotStartedStatus} icon="leaf-outline" styles={styles} />
-                <Summary value={report.data.inProgressCount} label={copy.familyInProgressStatus} icon="pencil-outline" styles={styles} />
-                <Summary value={report.data.submittedCount} label={copy.familySubmittedStatus} icon="checkmark-circle-outline" styles={styles} />
-                <Summary value={report.data.publishedResultCount} label={zh ? '已发布结果' : 'Results published'} icon="ribbon-outline" styles={styles} />
-              </View>
-              {report.data.assignments.length ? report.data.assignments.map(assignment => <EducationFamilyReportCard key={assignment.assignmentId} assignment={assignment} />)
-                : <View style={styles.notice}><Text style={styles.body}>{copy.familyNoAssignments}</Text></View>}
-            </> : null}
-          </>
-        )}
-      </ScrollView>
-    </View>
-  );
+  return <MemoPage eyebrow={copy.familyProfilesEyebrow} title={copy.familyProfilesTitle}
+    onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')}>
+    {!connected ? <MemoStatus message={zh ? '联网后可查看家庭档案和邀请。' : 'Connect to view family profiles and invitations.'} /> :
+      <QueryNotice sources={[children, guardianLinks]} loading={copy.familyReportLoading} error={copy.familyLoadError} />}
+    {connected && !adding && children.isFetchedAfterMount && !children.isError && children.data?.length ? <MemoMenuRow icon={BarChart3} title={copy.familyParentDashboard}
+      subtitle={copy.familyReportsDescription} tone={theme.sunTint} onPress={() => router.push('/education/parent-dashboard')} /> : null}
+    {!connected || children.isError || !children.isFetchedAfterMount ? null : children.data?.length ? children.data.map(child => <MemoFamilyChildRow key={child.studentUserId} child={child}
+        onPress={() => router.push({ pathname: '/education/family-reports/[studentId]', params: { studentId: child.studentUserId } })} />)
+      : adding || pending.length ? null : <View style={styles.guide}>
+        <View style={styles.intro}>
+          <View style={styles.flex}>
+            <Text style={styles.heading}>{zh ? '一起看学习进度' : 'Follow their progress'}</Text>
+            <Text style={styles.body}>{zh ? '查看孩子的作业、完成情况和已发布成绩。' : 'See assignments, completion and published results.'}</Text>
+          </View>
+          <Momo size={76} />
+        </View>
+        {(zh ? ['请孩子分享 MemoPal 账号 ID', '发送关联申请，等待孩子确认', '管理员核验后即可查看报告'] :
+          ['Ask the learner for their MemoPal ID', 'Send a request for the learner to confirm', 'View reports after admin verification']).map((label, index) =>
+          <View key={label} style={styles.intro}><View style={styles.number}><Text style={styles.label}>{index + 1}</Text></View>
+            <Text style={[styles.body, styles.flex]}>{label}</Text></View>)}
+      </View>}
+    {adding ? <View style={styles.form}>
+      <Text style={styles.heading}>{copy.familyAddChild}</Text>
+      <Text style={styles.label}>{copy.familyLearnerId}</Text>
+      <AppTextInput accessibilityLabel={copy.familyLearnerId} autoCapitalize="none" autoCorrect={false} maxLength={128}
+        value={studentId} onChangeText={setStudentId} editable={!create.isPending} style={styles.input} />
+      <Text style={styles.body}>{copy.familyLinkInstructions}</Text>
+      {create.isError ? <MemoStatus message={requestError} /> : null}
+      <MemoButton label={create.isPending ? copy.familySendingRequest : copy.familySendRequest} disabled={!connected || !targetId || targetId === userId || create.isPending}
+        onPress={() => create.mutate(targetId, { onSuccess: () => { setStudentId(''); setAdding(false); } })} />
+      <MemoButton label={copy.cancel} secondary disabled={create.isPending} onPress={() => { create.reset(); setAdding(false); }} />
+    </View> : <>
+      <MemoButton disabled={!connected} label={copy.familyAddChild} onPress={() => { create.reset(); setAdding(true); }} />
+      {create.isSuccess ? <MemoStatus message={copy.familyRequestSent} /> : null}
+    </>}
+    {connected && !guardianUnavailable && guardianLinks.isFetchedAfterMount && <EducationGuardianRequests links={guardianLinks.isFetchedAfterMount && !guardianUnavailable ? pending : []} userId={userId}
+      isLoading={!guardianLinks.isFetchedAfterMount && !guardianUnavailable} isError={guardianUnavailable}
+      confirmingId={undefined} confirmError={false} onConfirm={() => undefined} decliningId={decline.isPending ? decline.variables : undefined}
+      declineError={decline.isError} onDecline={id => decline.mutate(id)} onRetry={() => void guardianLinks.refetch()} />}
+    {adding || children.data?.length ? <View style={styles.privacy}><LockKeyhole size={appIconSizes.xlarge} color={theme.violetDeep} />
+      <Text style={[styles.body, styles.flex]}>{copy.familyProfilesPrivacy}</Text></View> : null}
+  </MemoPage>;
 }
 
-function Summary({ value, label, icon, styles }: { value: number; label: string; icon: React.ComponentProps<typeof Ionicons>['name']; styles: ReturnType<typeof useStyles>['styles'] }) {
-  const { theme } = useStyles();
-  return <View style={styles.summaryItem}><Ionicons name={icon} size={24} color={theme.violetDeep} /><Text style={styles.summaryValue}>{value}</Text><Text style={styles.summaryText}>{label}</Text></View>;
-}
-
-function RetryButton({ label, onPress }: { label: string; onPress: () => void }) {
+function FamilyProgress({ dashboard }: { dashboard: boolean }) {
   const { styles } = useStyles();
-  return <AnimatedPressable accessibilityRole="button" onPress={onPress} style={styles.retry}><Text style={styles.retryText}>{label}</Text></AnimatedPressable>;
+  const router = useRouter();
+  const copy = useEducationCopy();
+  const { studentId } = useLocalSearchParams<{ studentId?: string }>();
+  const connected = useOnline();
+  const children = useEducationFamilyChildren();
+  const [selectedId, setSelectedId] = useState(studentId);
+  const child = connected && children.isFetchedAfterMount && !children.isError
+    ? dashboard ? children.data?.find(item => item.studentUserId === selectedId) ?? children.data?.[0]
+      : children.data?.find(item => item.studentUserId === studentId)
+    : undefined;
+
+  const report = useEducationFamilyReport(child?.studentUserId);
+  const currentReport = report.isFetchedAfterMount && !report.isPaused && report.isSuccess && report.data.studentUserId === child?.studentUserId
+    ? report.data : undefined;
+  const title = dashboard ? copy.familyParentDashboard : currentReport ? copy.familyChildProgress(currentReport.studentName) : copy.familyReportTitle;
+  return <MemoPage eyebrow={dashboard ? copy.familyOverviewEyebrow : copy.familyChildEyebrow} title={title}
+    onBack={() => router.canGoBack() ? router.back() : router.replace('/education/family-reports')}>
+    {!connected || children.isError || !children.isFetchedAfterMount
+      ? <QueryNotice requireFresh sources={[children]} loading={copy.familyReportLoading} error={copy.familyLoadError} />
+      : !child ? <MemoStatus message={dashboard ? copy.familyNoChildren : copy.familyReportUnavailable} />
+      : <>
+        {dashboard && (children.data?.length ?? 0) > 1 ? <View style={styles.switcher}>
+          {children.data?.map(item => <MemoFamilyChildRow key={item.studentUserId} child={item} compact
+            selected={item.studentUserId === child.studentUserId} onPress={() => setSelectedId(item.studentUserId)} />)}
+        </View> : null}
+        {!currentReport ? <QueryNotice requireFresh sources={[report]} loading={copy.familyReportLoading} error={copy.familyReportUnavailable} />
+          : <MemoFamilyProgressLayout key={currentReport.studentUserId} dashboard={dashboard} report={currentReport}
+            onOpen={() => router.push({ pathname: '/education/family-reports/[studentId]', params: { studentId: child.studentUserId } })} />}
+      </>}
+  </MemoPage>;
 }
 
-const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  page: { backgroundColor: theme.canvas, flex: 1 },
-  content: { gap: 18, padding: appSpacing.lg, paddingBottom: 36 },
-  hero: { borderRadius: appRadii.hero, padding: 22, gap: appSpacing.md, borderBottomWidth: 2, borderColor: theme.primaryShadow },
-  heroTitle: { color: theme.heroInk, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.stat.fontSize, lineHeight: appTextStyles.stat.lineHeight },
-  heroBody: { color: theme.heroInk, fontFamily: typography.bodyBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  description: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  childList: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
-  childChip: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 1, borderBottomWidth: 2, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm, justifyContent: 'center', paddingHorizontal: appSpacing.md, paddingVertical: 10, maxWidth: '100%' },
-  childChipSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetLine },
-  childName: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.label.fontSize, flexShrink: 1 },
-  childNameSelected: { color: theme.violetDeep },
-  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  summaryItem: { backgroundColor: theme.paper, borderColor: theme.line, borderWidth: 1, borderBottomWidth: 2, borderRadius: appRadii.card, padding: appSpacing.lg, gap: appSpacing.sm, flexBasis: '45%', flexGrow: 1 },
-  summaryValue: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.pageTitle.fontSize, lineHeight: appTextStyles.pageTitle.lineHeight },
-  summaryText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
-  state: { alignItems: 'center', flexDirection: 'row', gap: 9, minHeight: 50 },
-  notice: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: 7, padding: 14 },
-  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  retry: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetTint, borderRadius: 11, justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },
-  retryText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  flex: { flex: 1 },
+  guide: { backgroundColor: theme.paper, padding: appSpacing.lg, gap: appSpacing.md, borderRadius: appRadii.hero },
+  intro: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.md },
+  heading: { ...appTextStyles.sectionTitle, color: theme.ink, marginBottom: appSpacing.sm },
+  number: { width: 34, height: 34, borderRadius: appRadii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.mintTint },
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.mdTight, borderRadius: appRadii.button, backgroundColor: theme.skyTint, padding: appSpacing.comfortable },
+  form: { gap: appSpacing.smPlus, padding: appSpacing.comfortable, backgroundColor: theme.paper, borderRadius: appRadii.button },
+  input: { minHeight: 46, borderRadius: appRadii.r13, borderWidth: 1, borderColor: theme.line, paddingHorizontal: appSpacing.compact, color: theme.ink },
+  switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
+  body: { ...appTextStyles.figmaBody, color: theme.inkSoft },
+  label: { ...appTextStyles.figmaLabel, color: theme.ink },
 }));

@@ -2,13 +2,8 @@ import { ApiClientError, authApi, RegisterRequest } from '@/features/auth/api/au
 import { AUTH_STORAGE_KEY } from '@/features/auth/constants/auth';
 import { USER_STATE_STORAGE_KEY } from '@/core/storage/constants';
 import { CURRENT_USER_KEYS } from '@/features/profile/hooks/useCurrentUser';
-import {
-  clearAuthTokens,
-  getAccessToken,
-  getRefreshToken,
-  setAccessToken,
-  setRefreshToken,
-} from '@/features/auth/services/user.service';
+import { isLocalPreviewEnabled, LOCAL_PREVIEW_USER_ID } from '@/core/dev/localPreviewMode';
+import { clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from '@/features/auth/services/user.service';
 import { LoginRequest } from '@/features/auth/types/auth';
 import { User } from '@/features/profile/types/users';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -39,13 +34,10 @@ export type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const isLocalPreviewEnabled =
-  String(process.env.EXPO_PUBLIC_LOCAL_DEV_MODE).trim().toLowerCase() === 'true';
-
 // Development-only seed data keeps the feature routes inspectable when the API is not running.
-// Production builds keep the normal token-based auth path because this flag is false there.
+// Release builds always keep the normal token-based auth path.
 const LOCAL_PREVIEW_USER: User = {
-  id: 'local-preview-user',
+  id: LOCAL_PREVIEW_USER_ID,
   displayName: 'Preview Player',
   email: 'preview@local',
   totalXp: 840,
@@ -83,6 +75,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as Partial<User>;
+        if (parsed.id === LOCAL_PREVIEW_USER.id) {
+          // A token-bearing session must not restore fixture queries from a prior preview.
+          await clearPersistedQueryCache();
+          return null;
+        }
         const normalized = normalizeUser(parsed);
         if (normalized) {
           return normalized;
@@ -243,7 +240,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // immediately instead of making the user wait for the revoke endpoint.
     setUser(null);
     queryClient.clear();
-    router.replace('/login');
+    router.replace('/');
 
     await Promise.allSettled([
       AsyncStorage.multiRemove([AUTH_STORAGE_KEY, USER_STATE_STORAGE_KEY]),

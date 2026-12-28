@@ -1,10 +1,12 @@
+import { useOnline } from '@/components/ui/QueryNotice';
+import { MemoStatus } from '@/components/ui/MemoPage';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { LearningProgress } from './LearningUi';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { LearningAppButton as AppButton } from '@/features/education/components/LearningAppButton';
+import { AppButton } from '@/components/ui/AppButton';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { QuestionCard, QuestionInput } from '@/features/education/components/question-inputs';
 import { educationAttemptApi } from '@/features/education/api/educationAttempt.api';
@@ -20,13 +22,7 @@ import type {
   EducationAttemptQuestion,
   EducationResponseAttachmentFile,
 } from '@/features/education/types/question.types';
-import {
-  answerForQuestion,
-  answersForAttempt,
-  isBlankResponse,
-  isSameAnswer,
-  toAttemptAnswerDto,
-} from '@/features/education/utils/educationAttemptAnswers';
+import { answerForQuestion, answersForAttempt, isBlankResponse, isSameAnswer, toAttemptAnswerDto } from '@/features/education/utils/educationAttemptAnswers';
 import { enqueueEducationAttemptWrite } from '@/features/education/utils/educationAttemptWriteQueue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
@@ -39,6 +35,7 @@ type PendingAnswer = Readonly<{
 }>;
 
 type EducationAssignmentPlayerProps = Readonly<{
+  timed: boolean;
   attempt: EducationAssessmentAttempt;
   classroomAssignment: boolean;
   initialPracticeType?: string;
@@ -46,8 +43,9 @@ type EducationAssignmentPlayerProps = Readonly<{
   onSketchWorkChange?: (hasUnsavedWork: boolean, processing: boolean) => void;
 }>;
 
-export function EducationAssignmentPlayer({ attempt, classroomAssignment, initialPracticeType, onAttemptUpdated, onSketchWorkChange }: EducationAssignmentPlayerProps) {
+export function EducationAssignmentPlayer({ timed, attempt, classroomAssignment, initialPracticeType, onAttemptUpdated, onSketchWorkChange }: EducationAssignmentPlayerProps) {
   const copy = useEducationCopy();
+  const online = useOnline();
   const { user } = useAuth();
   const { styles, theme } = useStyles();
   const [answers, setAnswers] = useState<Record<string, EducationAnswer>>(() => answersForAttempt(attempt));
@@ -376,14 +374,16 @@ export function EducationAssignmentPlayer({ attempt, classroomAssignment, initia
   const answer = answers[question.id];
   const expiresAt = new Date(attempt.expiresAt).getTime();
   const hasExpired = Date.now() >= expiresAt;
+  const navigationLocked = isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing;
+  const due = new Intl.DateTimeFormat(copy.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(expiresAt);
 
   return (
     <View style={styles.player}>
       <View style={styles.timerRow}>
         <Text style={[styles.timer, hasExpired && styles.error]}>
-          {hasExpired ? copy.expired : copy.timeRemaining(Math.floor(secondsRemaining / 60), secondsRemaining % 60)}
+          {hasExpired ? copy.expired : !timed ? `${copy.dueAt} · ${due}` : copy.timeRemaining(Math.floor(secondsRemaining / 60), secondsRemaining % 60)}
         </Text>
-        {!hasExpired && !submitError ? (
+        {online && !hasExpired && !submitError ? (
           <Text style={styles.saveState} accessibilityLiveRegion="polite">
             {saveState === 'saving' ? copy.saveSaving : saveState === 'saved' ? copy.saveSaved : ''}
           </Text>
@@ -394,8 +394,8 @@ export function EducationAssignmentPlayer({ attempt, classroomAssignment, initia
         <Text style={styles.saveState}>{questionIndex + 1} / {attempt.questions.length}</Text>
         <LearningProgress value={questionIndex + 1} total={attempt.questions.length} height={12} />
       </View>
-      <QuestionCard key={question.id} variant="learning" questionIndex={questionIndex} totalQuestions={attempt.questions.length} errorText={saveState === 'error' ? copy.saveError : undefined}>
-        <QuestionInput
+      <QuestionCard key={question.id} variant="learning" questionIndex={questionIndex} totalQuestions={attempt.questions.length}>
+        <QuestionInput memoStyle
           attemptId={attempt.id}
           identity={`${user?.id ?? 'anonymous'}:${attempt.id}`}
           question={question}
@@ -407,41 +407,23 @@ export function EducationAssignmentPlayer({ attempt, classroomAssignment, initia
           onSketchWorkChange={handleSketchWorkChange}
           onLocalAttachmentPreview={registerLocalPreview}
           expired={hasExpired}
-          disabled={isSubmitting || hasExpired}
+          disabled={!online || isSubmitting || hasExpired}
         />
       </QuestionCard>
 
-      {saveState === 'error' ? (
-        <AnimatedPressable accessibilityRole="button" onPress={() => void retrySaves()} style={styles.secondaryAction}>
-          <Text style={styles.secondaryActionText}>{copy.retrySave}</Text>
-        </AnimatedPressable>
-      ) : null}
-
+      {online && saveState === 'error' ? <MemoStatus message={copy.saveError} retry={() => void retrySaves()} /> : null}
       <View style={styles.navigation}>
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: questionIndex === 0 || isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing }}
-          disabled={questionIndex === 0 || isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing}
-          onPress={() => { Keyboard.dismiss(); setQuestionIndex((index) => Math.max(0, index - 1)); }}
-          style={[styles.secondaryAction, (questionIndex === 0 || isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing) && styles.disabledAction]}>
-          <Text style={styles.secondaryActionText}>{copy.previous}</Text>
-        </AnimatedPressable>
-        {questionIndex < attempt.questions.length - 1 ? (
-          <AnimatedPressable
-            accessibilityRole="button"
-            disabled={isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing}
-            onPress={() => { Keyboard.dismiss(); setQuestionIndex((index) => Math.min(attempt.questions.length - 1, index + 1)); }}
-            style={[styles.secondaryAction, (isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing) && styles.disabledAction]}>
-            <Text style={styles.secondaryActionText}>{copy.next}</Text>
-          </AnimatedPressable>
-        ) : null}
+        <AppButton variant="secondary" label={copy.previous} disabled={questionIndex === 0 || navigationLocked}
+          onPress={() => { Keyboard.dismiss(); setQuestionIndex(index => Math.max(0, index - 1)); }} />
+        {questionIndex < attempt.questions.length - 1 && <AppButton variant="secondary" label={copy.next} disabled={navigationLocked}
+          onPress={() => { Keyboard.dismiss(); setQuestionIndex(index => Math.min(attempt.questions.length - 1, index + 1)); }} />}
       </View>
 
-      {submitError ? (
+      {online && submitError ? (
         <Text accessibilityRole="alert" style={styles.error}>{copy.submitError}</Text>
       ) : null}
       <AppButton
-        disabled={isSubmitting || isRecording || hasUnsavedSketch || isSketchProcessing}
+        disabled={!online || navigationLocked}
         fullWidth
         label={isSubmitting ? copy.submitting : submitError ? copy.retrySubmit : copy.submit}
         loading={isSubmitting}
@@ -453,7 +435,7 @@ export function EducationAssignmentPlayer({ attempt, classroomAssignment, initia
         size="large"
       />
       <ConfirmModal
-        visible={confirmSubmit}
+        visible={confirmSubmit && online}
         title={copy.submitConfirmTitle}
         description={copy.submitConfirmBody}
         confirmText={copy.submit}
@@ -481,14 +463,14 @@ function remainingSeconds(expiresAt: string) {
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   player: { gap: appSpacing.md },
   timerRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm, justifyContent: 'space-between', minHeight: 28 },
-  timer: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize },
-  saveState: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  submitted: { backgroundColor: theme.mintTint, borderColor: theme.mintLine, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 5, gap: 14, padding: appSpacing.xl },
+  timer: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
+  saveState: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  submitted: { backgroundColor: theme.mintTint, borderColor: theme.mintLine, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 5, gap: appSpacing.comfortable, padding: appSpacing.xl },
   title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
-  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
   error: { color: theme.berryDeep, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
-  navigation: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
-  secondaryAction: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.control, borderWidth: 2, borderBottomWidth: 4, justifyContent: 'center', minHeight: 48, paddingVertical: 10, paddingHorizontal: 15, maxWidth: '100%' },
+  navigation: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.compact, justifyContent: 'space-between' },
+  secondaryAction: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.control, borderWidth: 2, borderBottomWidth: 4, justifyContent: 'center', minHeight: 48, paddingVertical: appSpacing.compact, paddingHorizontal: appSpacing.lgTight, maxWidth: '100%' },
   secondaryActionText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   disabledAction: { opacity: 0.55 },
 }));

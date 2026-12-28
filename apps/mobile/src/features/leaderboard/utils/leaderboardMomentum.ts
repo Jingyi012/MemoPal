@@ -14,7 +14,7 @@ export function getLeaderboardMomentum(
     .filter(entry => !entry.isCurrentUser && Number.isFinite(entry.score) && entry.score > myScore)
     .reduce<number | null>((closest, entry) => closest == null ? entry.score : Math.min(closest, entry.score), null);
 
-  if (nextScoreAhead == null) return { kind: 'leading' };
+  if (nextScoreAhead == null) return myRank === 1 ? { kind: 'leading' } : null;
   // A tied score does not move a learner ahead, so one point beyond the gap is needed.
   return { kind: 'gap', pointsToMoveAhead: Math.max(1, Math.ceil(nextScoreAhead - myScore) + 1) };
 }

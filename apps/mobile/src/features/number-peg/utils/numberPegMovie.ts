@@ -2,17 +2,6 @@ import type { PegSceneRecipe } from '@/features/memory-sets';
 
 export type SceneCategory = 'impact' | 'transform' | 'strange-use';
 export type SceneAnchor = NonNullable<PegSceneRecipe['anchorSnapshot']>;
-export type BoosterKey =
-  | 'loud'
-  | 'sticky'
-  | 'hot'
-  | 'icy'
-  | 'giant'
-  | 'tiny'
-  | 'smelly'
-  | 'funny'
-  | 'surprising';
-
 export type SceneCandidate = {
   category: SceneCategory;
   titleKey: 'crashIt' | 'transformIt' | 'useItStrangely';

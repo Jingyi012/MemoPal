@@ -1,8 +1,9 @@
 import api from '@/core/api/apiClient';
 import { GeneralResponse } from '@/core/types/general';
 import { isAxiosError } from 'axios';
+import { Platform } from 'react-native';
 
-export type ImageCategory = 'content' | 'palace' | 'location' | 'general';
+export type ImageCategory = 'content' | 'course-cover' | 'palace' | 'location' | 'general';
 
 function getApiDataOrThrow<T>(payload: GeneralResponse<T>, fallbackMessage: string): T {
   if (!payload.success || payload.data === null || payload.data === undefined) {
@@ -40,11 +41,18 @@ export const mediaApi = {
       const mimeType = (ext && mimeByExt[ext]) || 'image/jpeg';
 
       const formData = new FormData();
-      formData.append('file', {
-        uri: fileUri,
-        name: normalizedName,
-        type: mimeType,
-      } as any);
+      if (Platform.OS === 'web') {
+        const localResponse = await fetch(fileUri);
+        if (!localResponse.ok) throw new Error('Could not read the selected image.');
+        const image = await localResponse.blob();
+        const webExtension = Object.entries(mimeByExt).find(([, value]) => value === image.type)?.[0];
+        const webName = webExtension && image.type !== mimeType
+          ? `${normalizedName.replace(/\.[^.]+$/, '')}.${webExtension}`
+          : normalizedName;
+        formData.append('file', image, webName);
+      } else {
+        formData.append('file', { uri: fileUri, name: normalizedName, type: mimeType } as never);
+      }
       formData.append('category', category);
 
       const response = await api.post<GeneralResponse<string>>('/media/images', formData, {

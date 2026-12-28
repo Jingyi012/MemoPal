@@ -1,6 +1,7 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { ActionMenuSheet } from '@/components/ActionMenuSheet';
 import { ScreenActionDock } from '@/components/ScreenActionDock';
 import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
@@ -8,9 +9,8 @@ import { createThemedStyles } from '@/theme/createThemedStyles';
 import { AppButton } from '@/components/ui/AppButton';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { CommonHeader } from '@/components/CommonHeader';
-import LoadingView from '@/components/LoadingView';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { useTranslation } from '@/core/i18n/useTranslation';
+import { useTranslation, type TranslationFunction, type TranslationKey } from '@/core/i18n/useTranslation';
 import { useCommunityMemorySet, useCopyCommunityMemorySet, useReportCommunityMemorySet, useSetCommunityMemorySetHelpful, useSetCommunityMemorySetBookmark } from '@/features/memory-sets';
 import type { CommunityMemorySetDetail } from '@/features/memory-sets';
 import { memopalThemes } from '@/theme/memopalTheme';
@@ -19,7 +19,7 @@ import { getNumberPegErrorMessage } from '@/features/number-peg/utils/numberPegE
 import { AppImage } from '@/components/AppImage';
 import { Href, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { MoreHorizontal, Bookmark, Copy, Flag, RefreshCcw, Share2, Star } from '@/core/icons';
+import { MoreHorizontal, Bookmark, Copy, Flag, Share2, Star } from '@/core/icons';
 import { useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -33,7 +33,7 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
   const { colorScheme } = useColorScheme();
   const activeTheme = memopalThemes[colorScheme ?? 'light'];
   const router = useRouter();
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
+  const { isOffline } = useNetworkStatus();
   const query = useCommunityMemorySet(memorySetId);
   const copyMutation = useCopyCommunityMemorySet();
   const reportMutation = useReportCommunityMemorySet();
@@ -46,8 +46,10 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
   const [sharing, setSharing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (!isOffline && query.isLoading) return <LoadingView description={t('discoverLoading')} />;
-  if (!query.data) return <View style={styles.page}><CommonHeader eyebrow={t('discoverEyebrow')} title={canShowRequestErrors ? t('discoverUnavailable') : t('discoverEyebrow')} backAction={() => router.back()} />{canShowRequestErrors ? <View style={styles.error}><Text style={styles.emptyEmoji}>🫧</Text><Text style={styles.emptyTitle}>{t('discoverUnavailable')}</Text><Text style={styles.emptyBody}>{t('connectionRetry')}</Text><AppButton icon={RefreshCcw} label={t('retry')} onPress={() => void query.refetch()} size="compact" style={styles.retry} variant="secondary" /></View> : null}</View>;
+  if (!query.data) return <View style={styles.page}>
+    <CommonHeader title={t('discoverEyebrow')} backAction={() => router.back()} />
+    <QueryNotice inset sources={[query]} loading={t('discoverLoading')} error={t('discoverUnavailable')} />
+  </View>;
 
   const memorySet = query.data;
   const isAuthor = memorySet.existingCopyId === memorySet.id;
@@ -100,13 +102,13 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
           onError: () => Toast.show({ type: 'error', text1: t('helpfulReactionError') }),
         })}
         style={[styles.helpfulButton, memorySet.isHelpful && styles.helpfulButtonSelected]}>
-        <Star size={17} color={memorySet.isHelpful ? theme.violetDeep : theme.inkSoft} fill={memorySet.isHelpful ? theme.violet : 'none'} />
+        <Star size={appIconSizes.mediumPlus} color={memorySet.isHelpful ? theme.violetDeep : theme.inkSoft} fill={memorySet.isHelpful ? theme.violet : 'none'} />
         <Text style={[styles.helpfulText, memorySet.isHelpful && styles.helpfulTextSelected]}>{t(memorySet.isHelpful ? 'removeHelpful' : 'markHelpful')}</Text>
       </AnimatedPressable> : null}
       <Text style={[styles.sectionTitle, { color: activeTheme.ink }]}>{t('previewItems')}</Text>
       <View style={styles.items}>{memorySet.items.map((item) => <View key={item.id} style={styles.itemRow}><View style={styles.itemNumber}><Text style={styles.itemNumberText}>{item.position}</Text></View><View style={styles.itemCopy}><Text style={styles.itemPrompt}>{localizeItemPrompt(item.prompt, item.position, memoryDetailsT)}</Text><Text numberOfLines={2} style={styles.itemAnswer}>{item.answer}</Text></View></View>)}</View>
     </ScrollView>
-    <ScreenActionDock><AppButton disabled={copyMutation.isPending} fullWidth icon={Copy} label={copyMutation.isPending ? t('copying') : memorySet.existingCopyId ? t('openOwnCopy') : t('copyToLibrary')} loading={copyMutation.isPending} onPress={() => memorySet.existingCopyId ? router.push(`/memory-details/${memorySet.existingCopyId}` as Href) : setConfirmCopy(true)} size="large" /></ScreenActionDock>
+    <ScreenActionDock><AppButton disabled={copyMutation.isPending || (isOffline && !memorySet.existingCopyId)} fullWidth icon={Copy} label={copyMutation.isPending ? t('copying') : memorySet.existingCopyId ? t('openOwnCopy') : t('copyToLibrary')} loading={copyMutation.isPending} onPress={() => memorySet.existingCopyId ? router.push(`/memory-details/${memorySet.existingCopyId}` as Href) : setConfirmCopy(true)} size="large" /></ScreenActionDock>
     <ActionMenuSheet visible={menuOpen} title={memorySet.title} onClose={() => setMenuOpen(false)} actions={[
       { label: t('shareCommunityMemory'), icon: Share2, disabled: sharing, onPress: () => void shareMemorySet() },
       ...(!isAuthor ? [{ label: t('reportMemory'), icon: Flag, onPress: () => setConfirmReport(true) }] : []),
@@ -134,7 +136,15 @@ export function PublicMemorySetDetailScreen({ memorySetId }: { memorySetId: stri
   </View>;
 }
 
-function HeroCard({ memorySet, t }: { memorySet: CommunityMemorySetDetail; t: (key: any) => string }) {
+const GOAL_LABEL_KEYS: Record<CommunityMemorySetDetail['goalType'], TranslationKey<'library'>> = {
+  facts: 'goalFacts',
+  spelling: 'goalSpelling',
+  'ordered-list': 'goalOrderedList',
+  names: 'goalNames',
+  custom: 'goalCustom',
+};
+
+function HeroCard({ memorySet, t }: { memorySet: CommunityMemorySetDetail; t: TranslationFunction<'library'> }) {
   const { styles } = useStyles();
   const isPalace = memorySet.techniqueKey === 'palace';
   const hasPalaceImage = isPalace && Boolean(memorySet.coverImageUrl);
@@ -161,8 +171,11 @@ function HeroCard({ memorySet, t }: { memorySet: CommunityMemorySetDetail; t: (k
 }
 function Stat({ label, value }: { label: string; value: string }) {
   const { styles } = useStyles(); return <View style={styles.stat}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>; }
-function goalLabel(goal: string, t: (key: any) => string) { const key = `goal${goal.replace(/(^|-)(.)/g, (_, __, letter) => letter.toUpperCase())}`; return t(key); }
-function localizeItemPrompt(prompt: string, position: number, t: (key: any) => string) {
+function goalLabel(goal: CommunityMemorySetDetail['goalType'], t: TranslationFunction<'library'>) {
+  return t(GOAL_LABEL_KEYS[goal]);
+}
+
+function localizeItemPrompt(prompt: string, position: number, t: TranslationFunction<'memoryDetails'>) {
   const normalizedPrompt = prompt.trim().toLowerCase();
   if (normalizedPrompt.startsWith('recall locus')) return `${t('recallLocus')} ${position}`;
   if (normalizedPrompt.startsWith('spell item')) return `${t('spellItem')} ${position}`;
@@ -172,11 +185,10 @@ function localizeItemPrompt(prompt: string, position: number, t: (key: any) => s
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { backgroundColor: 'transparent', flex: 1 }, content: { padding: appSpacing.lg, paddingBottom: appSpacing.xxl },
-  hero: { alignItems: 'center', borderRadius: appRadii.hero, borderWidth: 1.5, justifyContent: 'center', minHeight: 200, overflow: 'hidden', padding: 22 }, heroPalace: { backgroundColor: theme.violetTint, borderColor: theme.violetLine }, heroPeg: { backgroundColor: theme.berryTint, borderColor: theme.berryLine }, heroEmoji: { fontSize: appArtworkSizes.large }, heroBackground: { ...StyleSheet.absoluteFillObject, borderRadius: appRadii.card, overflow: 'hidden' }, heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(24, 20, 38, 0.52)', borderRadius: appRadii.card }, heroContent: { alignItems: 'center', width: '100%' }, heroTechnique: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, letterSpacing: 1, marginTop: 9 }, heroTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.stat.fontSize, marginTop: 5, textAlign: 'center' }, heroMeta: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, marginTop: 7 }, heroTextOnImage: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }, heroMetaOnImage: { color: 'rgba(255,255,255,0.86)' },
-  ownerCard: { alignItems: 'center', flexDirection: 'row', marginTop: appSpacing.lg, paddingVertical: appSpacing.sm }, avatar: { alignItems: 'center', backgroundColor: theme.sun, borderRadius: 21, height: 42, justifyContent: 'center', overflow: 'hidden', width: 42 }, avatarImage: { height: 42, width: 42 }, avatarText: { color: theme.onSun, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize }, ownerCopy: { flex: 1, marginLeft: 10 }, ownerLabel: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, textTransform: 'uppercase' }, ownerName: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, marginTop: 2 }, publicLabel: { backgroundColor: theme.mintTint, borderRadius: appRadii.pill, color: theme.successText, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.xs },
-  stats: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 10, paddingVertical: appSpacing.md }, stat: { alignItems: 'center', flex: 1 }, statValue: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize }, statLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, marginTop: 2 }, description: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.lg }, sectionTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginBottom: 10, marginTop: 23 }, items: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 1.5, paddingHorizontal: 13 }, itemRow: { alignItems: 'center', borderBottomColor: theme.line, borderBottomWidth: 1, flexDirection: 'row', minHeight: 66 }, itemNumber: { alignItems: 'center', backgroundColor: theme.sun, borderRadius: appRadii.control, height: 30, justifyContent: 'center', width: 30 }, itemNumberText: { color: theme.onSun, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize }, itemCopy: { flex: 1, marginLeft: 11 }, itemPrompt: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize }, itemAnswer: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize, marginTop: 3 },
-  helpfulButton: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1.5, flexDirection: 'row', gap: 7, justifyContent: 'center', marginTop: 14, minHeight: 46, paddingHorizontal: 14 }, helpfulButtonSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetLine }, helpfulText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize }, helpfulTextSelected: { color: theme.violetDeep },
-  shareButton: { alignSelf: 'flex-start', marginTop: 10 },
-  reportReasons: { alignSelf: 'stretch', gap: 7, marginTop: 14 }, reportReason: { alignItems: 'center', alignSelf: 'stretch', backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, minHeight: 40, justifyContent: 'center', paddingHorizontal: 10 }, reportReasonSelected: { backgroundColor: theme.berryTint, borderColor: theme.berryLine }, reportReasonText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize }, reportReasonTextSelected: { color: theme.berryDeep, fontFamily: typography.bodyExtraBold }, reportDetailsInput: { backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, color: theme.ink, fontSize: appTextStyles.small.fontSize, minHeight: 74, padding: 10, textAlignVertical: 'top' },
-  copyButton: { marginTop: appSpacing.xl }, reportButton: { alignItems: 'center', flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 17, minHeight: 44 }, reportText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize }, error: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: appSpacing.xxl }, emptyEmoji: { fontSize: appArtworkSizes.medium }, emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize, marginTop: 11 }, emptyBody: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, marginTop: 5 }, retry: { alignSelf: 'center', marginTop: 15 },
+  hero: { alignItems: 'center', borderRadius: appRadii.hero, borderWidth: 1.5, justifyContent: 'center', minHeight: 200, overflow: 'hidden', padding: appSpacing.xlPlus }, heroPalace: { backgroundColor: theme.violetTint, borderColor: theme.violetLine }, heroPeg: { backgroundColor: theme.berryTint, borderColor: theme.berryLine }, heroEmoji: { fontSize: appArtworkSizes.large }, heroBackground: { ...StyleSheet.absoluteFillObject, borderRadius: appRadii.card, overflow: 'hidden' }, heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(24, 20, 38, 0.52)', borderRadius: appRadii.card }, heroContent: { alignItems: 'center', width: '100%' }, heroTechnique: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, letterSpacing: 1, marginTop: appSpacing.smPlus }, heroTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.stat.fontSize, marginTop: appSpacing.fine, textAlign: 'center' }, heroMeta: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.smTight }, heroTextOnImage: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }, heroMetaOnImage: { color: 'rgba(255,255,255,0.86)' },
+  ownerCard: { alignItems: 'center', flexDirection: 'row', marginTop: appSpacing.lg, paddingVertical: appSpacing.sm }, avatar: { alignItems: 'center', backgroundColor: theme.sun, borderRadius: appRadii.r21, height: 42, justifyContent: 'center', overflow: 'hidden', width: 42 }, avatarImage: { height: 42, width: 42 }, avatarText: { color: theme.onSun, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize }, ownerCopy: { flex: 1, marginLeft: 10 }, ownerLabel: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, textTransform: 'uppercase' }, ownerName: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, marginTop: appSpacing.micro }, publicLabel: { backgroundColor: theme.mintTint, borderRadius: appRadii.pill, color: theme.successText, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.xs },
+  stats: { flexDirection: 'row', justifyContent: 'space-around', marginTop: appSpacing.compact, paddingVertical: appSpacing.md }, stat: { alignItems: 'center', flex: 1 }, statValue: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize }, statLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.micro }, description: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.lg }, sectionTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, marginBottom: appSpacing.compact, marginTop: 23 }, items: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 1.5, paddingHorizontal: appSpacing.mdPlus }, itemRow: { alignItems: 'center', borderBottomColor: theme.line, borderBottomWidth: 1, flexDirection: 'row', minHeight: 66 }, itemNumber: { alignItems: 'center', backgroundColor: theme.sun, borderRadius: appRadii.control, height: 30, justifyContent: 'center', width: 30 }, itemNumberText: { color: theme.onSun, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize }, itemCopy: { flex: 1, marginLeft: 11 }, itemPrompt: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize }, itemAnswer: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize, marginTop: appSpacing.microPlus },
+  helpfulButton: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1.5, flexDirection: 'row', gap: appSpacing.smTight, justifyContent: 'center', marginTop: appSpacing.comfortable, minHeight: 46, paddingHorizontal: appSpacing.comfortable }, helpfulButtonSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetLine }, helpfulText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize }, helpfulTextSelected: { color: theme.violetDeep },
+  reportReasons: { alignSelf: 'stretch', gap: appSpacing.smTight, marginTop: appSpacing.comfortable }, reportReason: { alignItems: 'center', alignSelf: 'stretch', backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, minHeight: 40, justifyContent: 'center', paddingHorizontal: appSpacing.compact }, reportReasonSelected: { backgroundColor: theme.berryTint, borderColor: theme.berryLine }, reportReasonText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize }, reportReasonTextSelected: { color: theme.berryDeep, fontFamily: typography.bodyExtraBold }, reportDetailsInput: { backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, color: theme.ink, fontSize: appTextStyles.small.fontSize, minHeight: 74, padding: appSpacing.compact, textAlignVertical: 'top' },
+  reportButton: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.tight, justifyContent: 'center', marginTop: appSpacing.lgMedium, minHeight: 44 }, reportText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize }, error: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: appSpacing.xxl }, emptyEmoji: { fontSize: appArtworkSizes.medium }, emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize, marginTop: appSpacing.mdTight }, emptyBody: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, marginTop: appSpacing.fine }, retry: { alignSelf: 'center', marginTop: appSpacing.lgTight },
 }));

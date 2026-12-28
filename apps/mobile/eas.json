@@ -1,21 +1,21 @@
 {
   "cli": {
-    "version": ">= 16.28.0",
+    "version": ">= 22.2.0",
     "appVersionSource": "remote"
   },
   "build": {
-    "development": {
-      "environment": "development",
-      "developmentClient": true,
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
-    },
     "preview": {
       "environment": "preview",
       "distribution": "internal",
       "autoIncrement": true,
+      "credentialsSource": "local",
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_BUILD_ENV": "uat",
+        "EXPO_PUBLIC_LOCAL_DEV_MODE": "false",
+        "EXPO_PUBLIC_STRICT_BASE_URL": "true",
+        "MEMOPAL_COMPACT_APK": "1"
+      },
       "android": {
         "buildType": "apk"
       }
@@ -35,17 +35,6 @@
       "env": {
         "MEMOPAL_COMPACT_APK": "1"
       }
-    },
-    "ios-unsigned": {
-      "environment": "preview",
-      "withoutCredentials": true,
-      "distribution": "internal",
-      "ios": {
-        "simulator": false
-      }
     }
-  },
-  "submit": {
-    "production": {}
   }
 }

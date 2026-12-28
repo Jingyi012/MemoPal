@@ -1,8 +1,9 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
+import { CommonHeader } from '@/components/CommonHeader';
 import { useAuth } from '@/contexts/AuthProvider';
 import { EducationPracticeItemCard } from '@/features/education/components/EducationPracticeItemCard';
 import { useEducationPracticeItems } from '@/features/education/hooks/useEducationPracticeItems';
@@ -11,7 +12,7 @@ import { educationPracticePreferences } from '@/features/education/services/educ
 import type { EducationPracticeFormatPreference, EducationPracticeQuestionType } from '@/features/education/types/educationPractice.types';
 import { Href, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 const FORMAT_TYPES: readonly EducationPracticeQuestionType[] = [
   'single-choice', 'true-false', 'fill-blank', 'multiple-select', 'ordering', 'matching',
@@ -19,7 +20,7 @@ const FORMAT_TYPES: readonly EducationPracticeQuestionType[] = [
 
 export default function EducationPracticeScreen() {
   const copy = useEducationCopy();
-  const { styles, theme } = useStyles();
+  const { styles } = useStyles();
   const { user } = useAuth();
   const router = useRouter();
   const practiceItems = useEducationPracticeItems();
@@ -77,16 +78,8 @@ export default function EducationPracticeScreen() {
             </AnimatedPressable>
           ))}
         </View>
-        {practiceItems.isLoading ? (
-          <View style={styles.state}><ActivityIndicator color={theme.violetDeep} /><Text style={styles.body}>{copy.loading}</Text></View>
-        ) : practiceItems.isError ? (
-          <View style={styles.notice}>
-            <Text accessibilityRole="alert" style={styles.body}>{copy.practiceListError}</Text>
-            <AnimatedPressable accessibilityRole="button" onPress={() => void practiceItems.refetch()} style={styles.action}>
-              <Text style={styles.actionText}>{copy.retry}</Text>
-            </AnimatedPressable>
-          </View>
-        ) : visibleItems.length === 0 ? (
+        <QueryNotice sources={[practiceItems]} error={copy.practiceListError} />
+        {!practiceItems.data ? null : visibleItems.length === 0 ? (
           <Text style={styles.empty}>{practiceItems.data?.length ? copy.practiceNoFormatItems : copy.practiceNoPublishedItems}</Text>
         ) : visibleItems.map(item => (
           <EducationPracticeItemCard
@@ -108,16 +101,12 @@ export default function EducationPracticeScreen() {
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { backgroundColor: theme.canvas, flex: 1 },
   content: { gap: appSpacing.lg, padding: appSpacing.lg, paddingBottom: appSpacing.spacious },
-  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
   sectionTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
   formats: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
-  formatChip: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.pill, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingVertical: 10, paddingHorizontal: 13 },
+  formatChip: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.pill, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingVertical: appSpacing.compact, paddingHorizontal: appSpacing.mdPlus },
   selectedFormat: { backgroundColor: theme.violetDeep, borderColor: theme.violetDeep },
-  formatText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  formatText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
   selectedFormatText: { color: theme.onAccent },
-  state: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 60 },
-  empty: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight, padding: 14 },
-  notice: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1, gap: appSpacing.sm, padding: 14 },
-  action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.control, justifyContent: 'center', minHeight: 44, paddingHorizontal: 15 },
-  actionText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
+  empty: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight, padding: appSpacing.comfortable },
 }));

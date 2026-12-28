@@ -31,12 +31,12 @@ export function LearningStudyNavigator({ items, index, onSelect }: {
   </View>;
 }
 const useStyles = createLearningStyles(t => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: appSpacing.compact },
   heading: { color: t.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  hint: { color: t.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  card: { width, minHeight: 68, borderRadius: appRadii.control, borderWidth: 1.5, borderBottomWidth: 3, borderColor: t.line, backgroundColor: t.paper, padding: 10, gap: appSpacing.xs },
+  hint: { color: t.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
+  card: { width, minHeight: 68, borderRadius: appRadii.control, borderWidth: 1.5, borderBottomWidth: 3, borderColor: t.line, backgroundColor: t.paper, padding: appSpacing.compact, gap: appSpacing.xs },
   selected: { borderColor: t.violetDeep, backgroundColor: t.violetTint },
-  number: { color: t.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
+  number: { color: t.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
   word: { color: t.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   activeText: { color: t.violetDeep },
 }));

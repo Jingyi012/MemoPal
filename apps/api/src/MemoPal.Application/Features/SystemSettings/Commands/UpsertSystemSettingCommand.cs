@@ -34,6 +34,8 @@ public sealed class UpsertSystemSettingCommandHandler
         if (string.Equals(key, ProtectedSystemSettingKeys.LegacyJourneyPublication, StringComparison.OrdinalIgnoreCase))
             return ApiResponse<SystemSettingDto>.Fail("This archived setting cannot be edited through system settings.");
         var normalizedValue = request.Request.Value ?? string.Empty;
+        if (key == SystemSettingKeys.WebCheckout && !WebCheckoutSettings.IsValid(normalizedValue))
+            return ApiResponse<SystemSettingDto>.Fail("Web checkout configuration must contain one boolean enabled value.");
         if (key == SystemSettingKeys.PremiumSubscription && PremiumOffers.Validate(normalizedValue) is { } offerError)
             return ApiResponse<SystemSettingDto>.Fail(offerError);
         if (key == SystemSettingKeys.TrialRules)
@@ -113,6 +115,9 @@ public sealed class UpsertSystemSettingCommandHandler
         }
 
         var entity = await _db.SystemSettings.FirstOrDefaultAsync(x => x.Key == key, cancellationToken);
+        if (key is AiSettings.Credits or SystemSettingKeys.PremiumSubscription &&
+            !await StoreCatalog.RememberAsync(_db, key, entity?.Value, normalizedValue, cancellationToken))
+            return ApiResponse<SystemSettingDto>.Fail("This store SKU already has a different benefit. Use a new SKU.");
 
         if (entity is null)
         {

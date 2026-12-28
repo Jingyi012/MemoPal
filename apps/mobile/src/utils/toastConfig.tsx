@@ -1,11 +1,12 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
-import { Colors } from '@/constants/colors';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { AlertCircle, CheckCircle2, Info, type LucideIcon } from '@/core/icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { typography } from '@/theme/typography';
 import { ToastConfig } from 'react-native-toast-message';
+import { useColorScheme } from 'nativewind';
+import { memopalThemes, type MemoPalTheme } from '@/theme/memopalTheme';
 
 type ToastVariant = 'success' | 'error' | 'info';
 
@@ -19,35 +20,41 @@ type VariantStyle = {
   messageColor: string;
 };
 
-const variantStyles: Record<ToastVariant, VariantStyle> = {
-  success: {
-    Icon: CheckCircle2,
-    iconColor: Colors.emerald700,
-    iconBackground: Colors.emerald100,
-    borderColor: Colors.emerald200,
-    accentColor: Colors.emerald500,
-    titleColor: Colors.emerald900,
-    messageColor: Colors.emerald700,
-  },
-  error: {
-    Icon: AlertCircle,
-    iconColor: Colors.red700,
-    iconBackground: Colors.red100,
-    borderColor: Colors.red200,
-    accentColor: Colors.red500,
-    titleColor: Colors.red900,
-    messageColor: Colors.red700,
-  },
-  info: {
+function getVariantStyle(variant: ToastVariant, theme: MemoPalTheme): VariantStyle {
+  if (variant === 'success') {
+    return {
+      Icon: CheckCircle2,
+      iconColor: theme.successText,
+      iconBackground: theme.mintTint,
+      borderColor: theme.mintLine,
+      accentColor: theme.grass,
+      titleColor: theme.ink,
+      messageColor: theme.inkSoft,
+    };
+  }
+
+  if (variant === 'error') {
+    return {
+      Icon: AlertCircle,
+      iconColor: theme.berryDeep,
+      iconBackground: theme.berryTint,
+      borderColor: theme.berryLine,
+      accentColor: theme.berryDeep,
+      titleColor: theme.ink,
+      messageColor: theme.inkSoft,
+    };
+  }
+
+  return {
     Icon: Info,
-    iconColor: '#7A68E0',
-    iconBackground: '#EEE9FF',
-    borderColor: '#DCD4FF',
-    accentColor: '#9B8CFF',
-    titleColor: '#2B2A3D',
-    messageColor: '#6B6A80',
-  },
-};
+    iconColor: theme.link,
+    iconBackground: theme.skyTint,
+    borderColor: theme.skyLine,
+    accentColor: theme.sky,
+    titleColor: theme.ink,
+    messageColor: theme.inkSoft,
+  };
+}
 
 function ToastCard({
   variant,
@@ -58,22 +65,24 @@ function ToastCard({
   text1?: string;
   text2?: string;
 }) {
-  const theme = variantStyles[variant];
-  const Icon = theme.Icon;
+  const { colorScheme } = useColorScheme();
+  const palette = memopalThemes[colorScheme ?? 'light'];
+  const variantStyle = getVariantStyle(variant, palette);
+  const Icon = variantStyle.Icon;
 
   return (
-    <View style={[styles.container, { borderColor: theme.borderColor }]}>
-      <View style={[styles.accent, { backgroundColor: theme.accentColor }]} />
-      <View style={[styles.iconChip, { backgroundColor: theme.iconBackground }]}>
-        <Icon size={20} color={theme.iconColor} />
+    <View style={[styles.container, { backgroundColor: palette.paper, borderColor: variantStyle.borderColor }]}>
+      <View style={[styles.accent, { backgroundColor: variantStyle.accentColor }]} />
+      <View style={[styles.iconChip, { backgroundColor: variantStyle.iconBackground }]}>
+        <Icon size={appIconSizes.xlarge} color={variantStyle.iconColor} />
       </View>
 
       <View style={styles.textWrap}>
-        <Text numberOfLines={2} style={[styles.title, { color: theme.titleColor }]}>
+        <Text numberOfLines={2} style={[styles.title, { color: variantStyle.titleColor }]}>
           {text1 ?? (variant === 'error' ? 'Something went wrong' : 'Update')}
         </Text>
         {text2 ? (
-          <Text numberOfLines={3} style={[styles.message, { color: theme.messageColor }]}>
+          <Text numberOfLines={3} style={[styles.message, { color: variantStyle.messageColor }]}>
             {text2}
           </Text>
         ) : null}
@@ -96,7 +105,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: appRadii.card,
     borderWidth: 1,
-    backgroundColor: Colors.white,
     paddingVertical: appSpacing.md,
     paddingHorizontal: appSpacing.md,
     boxShadow: '0px 4px 12px rgba(15, 23, 42, 0.12)',
@@ -121,12 +129,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.body.fontSize,
-    lineHeight: appTextStyles.body.lineHeight,
+    fontSize: appTextStyles.figmaBody.fontSize,
+    lineHeight: appTextStyles.figmaBody.lineHeight,
   },
   message: {
     fontFamily: typography.bodySemibold,
-    marginTop: 2,
+    marginTop: appSpacing.micro,
     fontSize: appTextStyles.small.fontSize,
     lineHeight: appTextStyles.small.lineHeight,
   },

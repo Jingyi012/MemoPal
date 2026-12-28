@@ -16,10 +16,13 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"MemoPalIntegrationTests-{Guid.NewGuid():N}";
     private readonly InMemoryDatabaseRoot _databaseRoot = new();
+    private string _environment = "Testing";
+
+    public void SetEnvironment(string environment) => _environment = environment;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(_environment);
         builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {

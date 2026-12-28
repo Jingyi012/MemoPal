@@ -4,8 +4,24 @@ export type MemoPalTheme = Readonly<{
   inkMuted: string;
   onSun: string;
   onAccent: string;
+  onPrimary: string;
   link: string;
   successText: string;
+  successSurface: string;
+  successTint: string;
+  successLine: string;
+  goldText: string;
+  tutorialTipHeading: string;
+  tutorialTipBody: string;
+  lavenderDeep: string;
+  heroHalo: string;
+  pageHeaderGradientStart: string;
+  pageHeaderGradientEnd: string;
+  welcomeGradientEnd: string;
+  welcomeBubbleLine: string;
+  welcomeAction: string;
+  welcomeActionDepth: string;
+  goldStatTint: string;
   disabled: string;
   controlPressed: string;
   paper: string;
@@ -15,11 +31,13 @@ export type MemoPalTheme = Readonly<{
   berryTint: string;
   berryLine: string;
   violetTint: string;
+  lavenderTint: string;
   violetLine: string;
   sunTint: string;
   sunLine: string;
   mintTint: string;
   mintLine: string;
+  roomArtTint: string;
   skyTint: string;
   skyLine: string;
   peachTint: string;
@@ -32,84 +50,123 @@ export type MemoPalTheme = Readonly<{
   violetDeep: string;
   grass: string;
   sky: string;
+  skyDeep: string;
   night: string;
   nightDeep: string;
 }>;
 
 const lightTheme: MemoPalTheme = {
-  ink: '#2B2A3D',
-  inkSoft: '#6B6A80',
-  inkMuted: '#9A97A7',
-  onSun: '#2B2A3D',
+  ink: '#263C45',
+  inkSoft: '#5E6E74',
+  inkMuted: '#8B9B9F',
+  onSun: '#263C45',
   onAccent: '#FFFFFF',
-  link: '#24718D',
+  onPrimary: '#263C45',
+  link: '#0F756D',
   successText: '#267A55',
-  disabled: '#D8D4E2',
-  controlPressed: '#ECECEF',
+  successSurface: '#F1FBF6',
+  successTint: '#DDF6E9',
+  successLine: '#BCE8D4',
+  goldText: '#886313',
+  tutorialTipHeading: '#247B67',
+  tutorialTipBody: '#3B6F60',
+  lavenderDeep: '#7968BC',
+  heroHalo: '#E2F5F1',
+  pageHeaderGradientStart: '#E4F6F2',
+  pageHeaderGradientEnd: '#F8F4E7',
+  welcomeGradientEnd: '#F0F8F5',
+  welcomeBubbleLine: '#B9E9E2',
+  welcomeAction: '#55C9BC',
+  welcomeActionDepth: '#2BA99D',
+  goldStatTint: '#FFF2CC',
+  disabled: '#B8CECA',
+  controlPressed: '#E6F5F2',
   paper: '#FFFFFF',
-  canvas: '#FCFAFF',
-  line: '#E9DFF0',
-  sand: '#FFF3E6',
+  canvas: '#F7F7F3',
+  line: '#DBE6E3',
+  sand: '#F8F7F2',
   berryTint: '#FFF0F4',
   berryLine: '#FFD9E2',
-  violetTint: '#F3F0FF',
-  violetLine: '#DED6FF',
+  violetTint: '#E6F5F2',
+  lavenderTint: '#F0EDFC',
+  violetLine: '#DBE6E3',
   sunTint: '#FFF7DD',
   sunLine: '#FFE6A3',
-  mintTint: '#EAF8F1',
-  mintLine: '#BFE9D4',
-  skyTint: '#EAF7FC',
-  skyLine: '#C9EAF6',
+  mintTint: '#E6F5F2',
+  mintLine: '#DBE6E3',
+  roomArtTint: '#F3E6D3',
+  skyTint: '#E7F3FA',
+  skyLine: '#DBE6E3',
   peachTint: '#FFF1E6',
   peachLine: '#F4D8B8',
-  sun: '#FFC93C',
+  sun: '#F4C95D',
   sunDeep: '#F2A900',
-  berry: '#FF6F91',
+  berry: '#F4A08B',
   berryDeep: '#C73565',
-  violet: '#9B8CFF',
-  violetDeep: '#6950CC',
+  violet: '#20B8A7',
+  violetDeep: '#0F756D',
   grass: '#3FB87F',
-  sky: '#4FC0E8',
+  sky: '#E7F3FA',
+  skyDeep: '#567798',
   night: '#2B2641',
   nightDeep: '#1E1A30',
 };
 
 const darkTheme: MemoPalTheme = {
-  ink: '#F8F6FF',
-  inkSoft: '#C9C5E0',
-  inkMuted: '#AAA6B8',
-  onSun: '#2B2A3D',
-  onAccent: '#2B2A3D',
-  link: '#6DD2F2',
+  ink: '#F8F7F2',
+  inkSoft: '#C7D4D6',
+  inkMuted: '#9AAEB0',
+  onSun: '#263C45',
+  onAccent: '#263C45',
+  onPrimary: '#263C45',
+  link: '#55D3C4',
   successText: '#75D8A6',
-  disabled: '#51496F',
-  controlPressed: '#403B4D',
-  paper: '#2B2641',
-  canvas: '#1E1A30',
-  line: '#51496F',
-  sand: '#463226',
+  successSurface: '#253F3F',
+  successTint: '#253F3F',
+  successLine: '#3C625F',
+  goldText: '#FFE08B',
+  tutorialTipHeading: '#75D8A6',
+  tutorialTipBody: '#B0D6C6',
+  lavenderDeep: '#B8A9FF',
+  heroHalo: '#253F3F',
+  pageHeaderGradientStart: '#253F3F',
+  pageHeaderGradientEnd: '#37484A',
+  welcomeGradientEnd: '#263C45',
+  welcomeBubbleLine: '#3C625F',
+  welcomeAction: '#15998F',
+  welcomeActionDepth: '#0F756D',
+  goldStatTint: '#5C4B1A',
+  disabled: '#465E63',
+  controlPressed: '#30484D',
+  paper: '#263C45',
+  canvas: '#1D3036',
+  line: '#40565C',
+  sand: '#37484A',
   berryTint: '#4A2936',
   berryLine: '#704052',
-  violetTint: '#37304F',
-  violetLine: '#51496F',
+  violetTint: '#30484D',
+  lavenderTint: '#3C3558',
+  violetLine: '#40565C',
   sunTint: '#5C4B1A',
   sunLine: '#806923',
-  mintTint: '#213D33',
-  mintLine: '#356551',
-  skyTint: '#213B46',
-  skyLine: '#356270',
+  mintTint: '#253F3F',
+  mintLine: '#3C625F',
+  roomArtTint: '#5C4B1A',
+  skyTint: '#253D45',
+  skyLine: '#3E6570',
   peachTint: '#463226',
   peachLine: '#6D4C35',
-  sun: '#FFC93C',
+  sun: '#F4C95D',
   sunDeep: '#FFD86A',
-  berry: '#FF6F91',
-  berryDeep: '#FF8CAA',
-  violet: '#9B8CFF',
-  violetDeep: '#B3A7FF',
+  berry: '#F4A08B',
+  berryDeep: '#FF9D8A',
+  violet: '#55D3C4',
+  violetDeep: '#55D3C4',
   grass: '#5FD09A',
   sky: '#6DD2F2',
-  night: '#2B2641',
-  nightDeep: '#171425',
+  skyDeep: '#6DD2F2',
+  night: '#263C45',
+  nightDeep: '#15272C',
 };
 
 export const memopalThemes = {
@@ -148,7 +205,7 @@ export const createMemopalColorRoles = (theme: MemoPalTheme) => ({
   numberPeg: theme.berryDeep,
   numberPegTint: theme.berryTint,
   success: theme.grass,
-  successTint: theme.mintTint,
+  successTint: theme.successTint,
   information: theme.sky,
   informationTint: theme.skyTint,
 });

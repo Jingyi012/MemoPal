@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import CustomBottomSheetModal from '@/components/CustomBottomSheetModal';
 import { BookOpen, Heart, Sparkles } from '@/core/icons';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -27,7 +27,7 @@ const CompanionHelpSheet = forwardRef<BottomSheetModal>((_, ref) => {
     <CustomBottomSheetModal ref={ref} snapPoints={['48%']} enableDynamicSizing={false} backgroundStyle={styles.sheet}>
       <BottomSheetView style={[styles.content, { paddingBottom: Math.max(insets.bottom, 22) }]}>
         <View style={styles.heading}>
-          <View style={styles.headingIcon}><Sparkles size={19} color={theme.violetDeep} /></View>
+          <View style={styles.headingIcon}><Sparkles size={appIconSizes.largePlus} color={theme.violetDeep} /></View>
           <View style={styles.headingCopy}>
             <Text style={styles.title}>{chinese ? '和伙伴一起成长' : 'Grow together'}</Text>
             <Text style={styles.subtitle}>{chinese ? '学习让沫沫成长，问候加深羁绊。互动小游戏不消耗也不增加经验。' : 'Learning grows Momo. Greetings grow your bond. Play is just for fun, with no XP cost or reward.'}</Text>
@@ -36,7 +36,7 @@ const CompanionHelpSheet = forwardRef<BottomSheetModal>((_, ref) => {
         <View style={styles.list}>
           {items.map(({ Icon, title, detail, color }) => (
             <View key={title} style={styles.row}>
-              <View style={styles.rowIcon}><Icon size={18} color={color} /></View>
+              <View style={styles.rowIcon}><Icon size={appIconSizes.large} color={color} /></View>
               <View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowDetail}>{detail}</Text></View>
             </View>
           ))}
@@ -47,19 +47,19 @@ const CompanionHelpSheet = forwardRef<BottomSheetModal>((_, ref) => {
 });
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  sheet: { backgroundColor: theme.paper, borderRadius: 28 },
-  content: { paddingHorizontal: 22, paddingTop: appSpacing.md, gap: 18 },
+  sheet: { backgroundColor: theme.paper, borderRadius: appRadii.r28 },
+  content: { paddingHorizontal: appSpacing.xlPlus, paddingTop: appSpacing.md, gap: appSpacing.lgPlus },
   heading: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.md },
   headingIcon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: appRadii.control, backgroundColor: theme.violetTint },
   headingCopy: { flex: 1 },
   title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize },
-  subtitle: { color: theme.inkSoft, fontFamily: typography.body, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, marginTop: 3 },
-  list: { gap: 7 },
-  row: { minHeight: 59, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 10, borderRadius: appRadii.control, backgroundColor: theme.canvas },
+  subtitle: { color: theme.inkSoft, fontFamily: typography.body, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, marginTop: appSpacing.microPlus },
+  list: { gap: appSpacing.smTight },
+  row: { minHeight: 59, flexDirection: 'row', alignItems: 'center', gap: appSpacing.mdTight, paddingHorizontal: appSpacing.compact, borderRadius: appRadii.control, backgroundColor: theme.canvas },
   rowIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: appRadii.control, backgroundColor: theme.paper },
   rowCopy: { flex: 1 },
-  rowTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  rowDetail: { color: theme.inkMuted, fontFamily: typography.body, fontSize: appTextStyles.caption.fontSize, marginTop: 2 },
+  rowTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  rowDetail: { color: theme.inkMuted, fontFamily: typography.body, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.micro },
 }));
 
 CompanionHelpSheet.displayName = 'CompanionHelpSheet';

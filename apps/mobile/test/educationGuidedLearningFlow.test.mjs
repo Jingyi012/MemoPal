@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  activateEducationGuidedCheckGate,
-  claimEducationGuidedAdvance,
-  claimEducationGuidedCheck,
-  createEducationGuidedAdvanceGate,
-  createEducationGuidedCheckGate,
-  createEducationGuidedCheckPayload,
-  createEducationGuidedPlaylist,
-  createEducationGuidedResumePlaylist,
-  createEducationGuidedSessionQueryKey,
-  decideEducationGuidedFocusRefresh,
-  retainEducationGuidedPendingCheck,
-  deactivateEducationGuidedCheckGate,
-  getNextEducationGuidedPlaylistQuestion,
-  isEducationGuidedCheckEpochCurrent,
-  releaseEducationGuidedCheck,
-  releaseEducationGuidedAdvance,
-  resetEducationGuidedAdvance,
-} from '../src/features/education/utils/educationGuidedLearningFlow.ts';
+import { activateEducationGuidedCheckGate, claimEducationGuidedAdvance, claimEducationGuidedCheck, createEducationGuidedAdvanceGate, createEducationGuidedCheckGate, createEducationGuidedCheckPayload, createEducationGuidedPlaylist, createEducationGuidedResumePlaylist, createEducationGuidedSessionQueryKey, decideEducationGuidedFocusRefresh, retainEducationGuidedPendingCheck, deactivateEducationGuidedCheckGate, getNextEducationGuidedPlaylistQuestion, isEducationGuidedCheckEpochCurrent, releaseEducationGuidedCheck, releaseEducationGuidedAdvance, resetEducationGuidedAdvance } from '../src/features/education/utils/educationGuidedLearningFlow.ts';
+import { guidedSummaryCourseTarget } from '../src/features/education/utils/educationGuidedLearningFlow.ts';
+import { guidedSessionEntry } from '../src/features/education/utils/educationGuidedLearningFlow.ts';
+
+test('practice again opens completed questions instead of the previous completion summary', () => {
+  const questions = [{ questionId: 'q1', attemptCount: 1 }, { questionId: 'q2', attemptCount: 2 }];
+  assert.deepEqual(guidedSessionEntry(questions, true, null, true), { playlist: ['q1', 'q2'], showSummary: false });
+  assert.deepEqual(guidedSessionEntry(questions, true, null, false), { playlist: [], showSummary: true });
+  assert.deepEqual(guidedSessionEntry([], true, null, true), { playlist: [], showSummary: true });
+  assert.deepEqual(guidedSessionEntry([{ questionId: 'q1', attemptCount: 1 }, { questionId: 'q2', attemptCount: 0 }], false, 'q2', true),
+    { playlist: ['q2'], showSummary: false });
+});
+
+test('private results do not request public course details and return to the private course', () => {
+  assert.deepEqual(guidedSummaryCourseTarget('private-course', undefined, true), { publicCourseId: '', nextPath: '/education/my-courses/[courseId]' });
+  assert.deepEqual(guidedSummaryCourseTarget('public-course', undefined, false), { publicCourseId: 'public-course', nextPath: '/community/education/[courseId]' });
+  assert.deepEqual(guidedSummaryCourseTarget('class-course', 'class', false), {
+    publicCourseId: '', classroomId: 'class', nextPath: '/education/classrooms/[classroomId]/courses/[courseId]',
+  });
+});
 
 test('captures an immutable retry payload with only the strict API request fields', () => {
   const answer = { type: 'ordering', orderedOptionIds: ['one', 'two'] };

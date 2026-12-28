@@ -1,7 +1,4 @@
-import {
-  resolveLanguage,
-  translations,
-} from '@/core/i18n/i18n';
+import { resolveLanguage, translations } from '@/core/i18n/i18n';
 
 export function getLocalizedNotificationCopy(language?: string | null) {
   const resolvedLanguage = resolveLanguage(language);

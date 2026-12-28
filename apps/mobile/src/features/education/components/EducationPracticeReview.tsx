@@ -8,7 +8,7 @@ import { LearningPracticeTip } from './LearningPracticeTip';
 import { LearningFeedback } from './LearningFeedback';
 import { LearningResultHero } from './LearningResultHero';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LearningAppButton as AppButton } from '@/features/education/components/LearningAppButton';
+import { AppButton } from '@/components/ui/AppButton';
 import { QuestionCard, QuestionInput, type QuestionInputLabels } from '@/features/education/components/question-inputs';
 import { createEmptyEducationAnswer } from '@/features/education/components/question-inputs/createEmptyEducationAnswer';
 import { useEducationCopy } from '@/features/education/i18n';
@@ -20,7 +20,7 @@ import { activateEducationPracticeGate, claimEducationPracticeAdvance, claimEduc
 import { isEducationOrderingAnswerComplete } from '@/features/education/utils/educationOrderingBuilder';
 import { useSoundEffects } from '@/core/audio/useSoundEffects';
 import * as Haptics from 'expo-haptics';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -53,7 +53,7 @@ function EducationPracticeReviewSession({ attemptId, sessionIdentity = '', quest
   const insets = useSafeAreaInsets();
   const { styles } = useStyles();
   const { playSound, feedbackEnabled } = useSoundEffects();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const [activeQuestions, setActiveQuestions] = useState(questions);
   const [session, dispatchSession] = useReducer(educationPracticeSessionReducer, questions, items => createEducationPracticeSession(items.map(item => item.id)));
   const [index, setIndex] = useState(0);
@@ -81,7 +81,7 @@ function EducationPracticeReviewSession({ attemptId, sessionIdentity = '', quest
 
   if (complete) {
     const summary = summarizeEducationPracticeSession(session);
-    return <View style={embedded ? { gap: 14 } : ls.page}>
+    return <View style={embedded ? { gap: appSpacing.comfortable } : ls.page}>
       <ScrollView contentContainerStyle={[ls.content, !embedded && { paddingTop: insets.top + 16 }]}>
         <LearningResultHero title={copy.practiceComplete} subtitle={copy.practiceSummary(summary.total, summary.firstTryCorrect, summary.retryCorrect, summary.pending, summary.missed)} stars={Math.max(1, Math.round(summary.firstTryCorrect / Math.max(1, summary.total) * 3))} />
         <View style={ls.resultStats}>{[[summary.firstTryCorrect + summary.retryCorrect, ui.zh ? '答对' : 'Solved'], [summary.firstTryCorrect, ui.firstTry], [summary.pending, ui.reinforce]].map(([value, label], i) => <View key={i} style={ls.resultStat}><Text style={ls.resultNumber}>{value}/{summary.total}</Text><Text style={ls.resultLabel}>{label}</Text></View>)}</View>
@@ -102,7 +102,7 @@ function EducationPracticeReviewSession({ attemptId, sessionIdentity = '', quest
     {embedded
       ? <View style={{ padding: appSpacing.lg, gap: appSpacing.sm }}><LearningProgress value={index + 1} total={activeQuestions.length} color={theme.grass} height={10} /><Text style={ls.small}>{copy.practiceProgress(index + 1, activeQuestions.length, getPendingEducationPracticeQuestionCount(session))}</Text></View>
       : <LearningQuizHeader position={index + 1} total={activeQuestions.length} exitLabel={exitLabel ?? copy.practiceReturn} onExit={exitPractice} />}
-    <Content key={question.id} {...(embedded ? { style: { gap: 14 } } : { style: { flex: 1 }, contentContainerStyle: ls.content, keyboardShouldPersistTaps: 'handled' as const })}>
+    <Content key={question.id} {...(embedded ? { style: { gap: appSpacing.comfortable } } : { style: { flex: 1 }, contentContainerStyle: ls.content, keyboardShouldPersistTaps: 'handled' as const })}>
       <LearningPracticeTip userId={sessionIdentity || attemptId} />
       <LearningArrival key={question.id} style={{ gap: appSpacing.md }}>
         <Text style={[ls.small, { color: theme.violetDeep }]}>{[question.objectiveTitle, copy.questionTypeLabels[question.type]].filter(Boolean).join(' · ')}</Text>
@@ -204,9 +204,9 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   panel: { backgroundColor: theme.mintTint, borderColor: theme.mintLine, borderRadius: appRadii.card, borderWidth: 1.5, gap: appSpacing.md, padding: appSpacing.lg },
   title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
   body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
-  objective: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  feedback: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.body.fontSize },
-  feedbackPanel: { alignItems: 'center', borderRadius: appRadii.control, borderWidth: 2, flexDirection: 'row', gap: 10, minHeight: 58, paddingHorizontal: 14, paddingVertical: 10 },
+  objective: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
+  feedback: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize },
+  feedbackPanel: { alignItems: 'center', borderRadius: appRadii.control, borderWidth: 2, flexDirection: 'row', gap: appSpacing.compact, minHeight: 58, paddingHorizontal: appSpacing.comfortable, paddingVertical: appSpacing.compact },
   feedbackCorrect: { backgroundColor: theme.mintTint, borderColor: theme.successText },
   feedbackIncorrect: { backgroundColor: theme.paper, borderColor: theme.berryDeep },
   feedbackIcon: { backgroundColor: theme.paper, borderRadius: appRadii.card, color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.screenTitle.fontSize, height: 36, lineHeight: appTextStyles.screenTitle.lineHeight, overflow: 'hidden', textAlign: 'center', width: 36 },
@@ -216,12 +216,12 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   error: { color: theme.berryDeep, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
   rowAction: { flex: 1 },
-  progressTrack: { backgroundColor: theme.mintLine, borderRadius: 8, height: 10, overflow: 'hidden' },
-  progressFill: { backgroundColor: theme.violetDeep, borderRadius: 8, height: '100%' },
-  progressLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  typeLabel: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, textTransform: 'capitalize' },
+  progressTrack: { backgroundColor: theme.mintLine, borderRadius: appRadii.small, height: 10, overflow: 'hidden' },
+  progressFill: { backgroundColor: theme.violetDeep, borderRadius: appRadii.small, height: '100%' },
+  progressLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  typeLabel: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, textTransform: 'capitalize' },
   guidance: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
-  summary: { backgroundColor: theme.paper, borderColor: theme.mintLine, borderRadius: appRadii.control, borderWidth: 1.5, color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight, padding: 14 },
+  summary: { backgroundColor: theme.paper, borderColor: theme.mintLine, borderRadius: appRadii.control, borderWidth: 1.5, color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight, padding: appSpacing.comfortable },
 
   feedbackContent: { alignItems: 'center', flexDirection: 'row', minHeight: 76, position: 'relative' },
   feedbackTitle: { fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, lineHeight: appTextStyles.prompt.lineHeight },

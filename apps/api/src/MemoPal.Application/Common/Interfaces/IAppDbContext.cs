@@ -7,6 +7,7 @@ namespace MemoPal.Application.Common.Interfaces;
 public interface IAppDbContext
 {
     DbSet<AiCreditGrant> AiCreditGrants { get; }
+    DbSet<StoreProduct> StoreProducts { get; }
     DbSet<AiGeneration> AiGenerations { get; }
     DbSet<AiCreditEntry> AiCreditEntries { get; }
     DbSet<LeaderboardSeason> LeaderboardSeasons { get; }

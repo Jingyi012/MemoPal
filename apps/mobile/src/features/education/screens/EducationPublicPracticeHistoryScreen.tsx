@@ -1,10 +1,11 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
-import { LearningButton, LearningLoadingView as LoadingView } from '@/features/education/components/LearningUi';
+import { CommonHeader } from '@/components/CommonHeader';
+import { LearningButton } from '@/features/education/components/LearningUi';
 import { useEducationCopy } from '@/features/education/i18n';
 import { useClearEducationPublicPracticeHistory, useEducationPublicPracticeHistory } from '@/features/education/hooks/useEducationPracticeItems';
 import { EducationPracticeHistoryShareButton } from '@/features/education/components/EducationPracticeHistoryShareButton';
@@ -13,13 +14,14 @@ import { useAuth } from '@/contexts/AuthProvider';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 
 export default function EducationPublicPracticeHistoryScreen() {
   const copy = useEducationCopy();
   const { styles, theme } = useStyles();
   const router = useRouter();
   const { user } = useAuth();
+  const online = useOnline();
   const history = useEducationPublicPracticeHistory();
   const clearHistory = useClearEducationPublicPracticeHistory();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -36,15 +38,9 @@ export default function EducationPublicPracticeHistoryScreen() {
   };
 
   return <View style={styles.page}>
-    <CommonHeader showAiCredits={false} title={copy.publicPracticeHistoryTitle} backAction={() => router.back()} />
-    {history.isLoading ? <View style={styles.state}><LoadingView description={copy.loading} /></View>
-      : history.isError ? <View style={styles.notice}>
-        <Text accessibilityRole="alert" style={styles.body}>{copy.publicPracticeHistoryError}</Text>
-        <AnimatedPressable accessibilityRole="button" onPress={() => void history.refetch()} style={styles.action}>
-          <Text style={styles.actionText}>{copy.retry}</Text>
-        </AnimatedPressable>
-      </View>
-        : <FlatList
+    <CommonHeader variant="hero" showAiCredits={false} title={copy.publicPracticeHistoryTitle} backAction={() => router.back()} />
+    <QueryNotice inset sources={[history]} error={copy.publicPracticeHistoryError} />
+    {!history.data ? null : <FlatList
           data={history.data ?? []}
           keyExtractor={item => item.questionId}
           contentContainerStyle={styles.content}
@@ -56,7 +52,7 @@ export default function EducationPublicPracticeHistoryScreen() {
 
             </> : null}
           </View>}
-          ListFooterComponent={history.data?.length ? <View style={{ paddingTop: appSpacing.xxl }}><AnimatedPressable accessibilityRole="button" onPress={() => setConfirmClear(true)} style={styles.clearAction}>
+          ListFooterComponent={online && history.data?.length ? <View style={{ paddingTop: appSpacing.xxl }}><AnimatedPressable accessibilityRole="button" onPress={() => setConfirmClear(true)} style={styles.clearAction}>
                 <Text style={styles.clearText}>{copy.clearPublicPracticeHistory}</Text>
               </AnimatedPressable></View> : null}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -100,24 +96,22 @@ export default function EducationPublicPracticeHistoryScreen() {
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { backgroundColor: theme.canvas, flex: 1 },
   content: { padding: appSpacing.lg, paddingBottom: appSpacing.section },
-  share: { gap: 10, paddingBottom: 14 },
-  historyNote: { backgroundColor: theme.skyTint, borderColor: theme.skyLine, borderRadius: appRadii.control, borderWidth: 1, color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight, padding: appSpacing.md },
-  state: { flex: 1, justifyContent: 'center', overflow: 'hidden' },
-  notice: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: 10, margin: appSpacing.lg, padding: 15 },
-  card: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 5, gap: appSpacing.md, padding: 18 },
-  course: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  assessment: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  share: { gap: appSpacing.compact, paddingBottom: appSpacing.comfortable },
+  historyNote: { backgroundColor: theme.skyTint, borderColor: theme.skyLine, borderRadius: appRadii.control, borderWidth: 1, color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight, padding: appSpacing.md },
+  card: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 5, gap: appSpacing.md, padding: appSpacing.lgPlus },
+  course: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  assessment: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
   prompt: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, lineHeight: appTextStyles.sectionTitle.lineHeight },
   result: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   correct: { color: theme.successText },
   incorrect: { color: theme.berryDeep },
-  date: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  date: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
   body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
   empty: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 2, borderBottomWidth: 5, gap: appSpacing.lg, padding: appSpacing.xl },
   emptyTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, lineHeight: appTextStyles.prompt.lineHeight },
   separator: { height: 10 },
-  action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.control, borderBottomWidth: 4, borderColor: theme.primaryShadow, paddingVertical: 10, justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },
-  actionText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  clearAction: { alignItems: 'center', alignSelf: 'flex-start', borderColor: theme.berryLine, borderRadius: appRadii.control, borderWidth: 1.5, justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },
-  clearText: { color: theme.berryDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.control, borderBottomWidth: 4, borderColor: theme.primaryShadow, paddingVertical: appSpacing.compact, justifyContent: 'center', minHeight: 44, paddingHorizontal: appSpacing.comfortable },
+  actionText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  clearAction: { alignItems: 'center', alignSelf: 'flex-start', borderColor: theme.berryLine, borderRadius: appRadii.control, borderWidth: 1.5, justifyContent: 'center', minHeight: 44, paddingHorizontal: appSpacing.comfortable },
+  clearText: { color: theme.berryDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
 }));

@@ -10,6 +10,7 @@ export type CustomPalaceDraft = {
   name: string;
   description: string;
   imageUri: string;
+  clientCreateId?: string;
   loci: PalaceLocusInput[];
   savedAt: string;
 };
@@ -33,6 +34,7 @@ export async function readCustomPalaceDraft(userId: string): Promise<CustomPalac
       name: typeof parsed.name === 'string' ? parsed.name : '',
       description: typeof parsed.description === 'string' ? parsed.description : '',
       imageUri: typeof parsed.imageUri === 'string' ? parsed.imageUri : '',
+      clientCreateId: typeof parsed.clientCreateId === 'string' ? parsed.clientCreateId : undefined,
       loci: parsed.loci as PalaceLocusInput[],
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
     };

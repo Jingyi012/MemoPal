@@ -1,17 +1,18 @@
 import { InAppNotificationSync } from '@/features/notifications/services/inAppNotificationSync';
 import { PushNotificationService } from '@/features/notifications/services/pushNotificationService';
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
+import { router, useRootNavigationState } from 'expo-router';
 import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 import { useUserState } from '@/contexts/UserStateContext';
 
 export const useNotificationObserver = (enabled: boolean = true) => {
   const { userState } = useUserState();
-  const responseListener = useRef<Notifications.EventSubscription | null>(null);
-  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const navigationKey = useRootNavigationState()?.key;
+  const handledResponse = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || Platform.OS === 'web') return;
 
     const initializeNotifications = async () => {
       try {
@@ -48,34 +49,11 @@ export const useNotificationObserver = (enabled: boolean = true) => {
     void initializeNotifications();
 
     // Foreground listener: Fires when a notification arrives while app is OPEN
-    notificationListener.current = Notifications.addNotificationReceivedListener(
-      async (notification) => {
-        console.log('Notification received in foreground');
-
-        // Since a notification just arrived, a review is now due.
-        // We refresh the inbox immediately so the "Bell Icon" updates in real-time.
-        await InAppNotificationSync.refreshInAppInbox();
-      }
-    );
-
-    // Response listener: Fires when user TAPS a notification
-    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data;
-
-      if (data && typeof data.url === 'string') {
-        const targetPath = data.url;
-
-        // Navigate to the review screen
-        setTimeout(() => {
-          router.push(targetPath as any);
-        }, 100);
-      }
+    const notificationListener = Notifications.addNotificationReceivedListener(() => {
+      void InAppNotificationSync.refreshInAppInbox();
     });
 
-    return () => {
-      if (notificationListener.current) notificationListener.current.remove();
-      if (responseListener.current) responseListener.current.remove();
-    };
+    return () => notificationListener.remove();
   }, [
     enabled,
     userState.notifications.dailyLearningReminder,
@@ -83,4 +61,30 @@ export const useNotificationObserver = (enabled: boolean = true) => {
     userState.preferences.language,
     userState.preferences.reviewTime,
   ]);
+
+  useEffect(() => {
+    if (!enabled || !navigationKey || Platform.OS === 'web') return;
+
+    const openNotification = ({ notification, actionIdentifier }: Notifications.NotificationResponse) => {
+      if (actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+      const key = `${notification.request.identifier}:${notification.date}`;
+      if (handledResponse.current === key) return;
+      handledResponse.current = key;
+      Notifications.clearLastNotificationResponse();
+
+      const { memorySetId, url } = notification.request.content.data;
+      if (url === '/(tabs)/review' || (typeof memorySetId === 'string' && memorySetId.length > 0 &&
+          url === `/memory-review/${memorySetId}?scope=due`)) {
+        router.navigate('/(tabs)/review');
+      } else if (url === '/(tabs)') {
+        router.push('/(tabs)');
+      }
+    };
+
+    const listener = Notifications.addNotificationResponseReceivedListener(openNotification);
+    // Android and iOS may deliver the tap before JavaScript has mounted the app.
+    const initialResponse = Notifications.getLastNotificationResponse();
+    if (initialResponse) openNotification(initialResponse);
+    return () => listener.remove();
+  }, [enabled, navigationKey]);
 };

@@ -44,6 +44,12 @@ public static class DatabaseInitializationExtensions
             string.Join(", ", pendingMigrations));
 
         await dbContext.Database.MigrateAsync(cancellationToken);
+        var unappliedMigrations = (await dbContext.Database
+                .GetPendingMigrationsAsync(cancellationToken))
+            .ToArray();
+        if (unappliedMigrations.Length > 0)
+            throw new InvalidOperationException(
+                $"Database schema is still behind after migration: {string.Join(", ", unappliedMigrations)}");
         app.Logger.LogInformation("Database migrations completed successfully.");
     }
 }

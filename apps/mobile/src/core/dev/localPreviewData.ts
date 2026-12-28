@@ -4,9 +4,9 @@ import type {
   MemorySetUpsertRequest,
 } from '@/features/memory-sets/types/memorySet.types';
 import type { PalaceLocus, PalaceScene } from '@/features/palace-scenes/types/palaceScene.types';
+import { isLocalPreviewEnabled } from './localPreviewMode';
 
-export const isLocalPreviewEnabled =
-  String(process.env.EXPO_PUBLIC_LOCAL_DEV_MODE).trim().toLowerCase() === 'true';
+export { isLocalPreviewEnabled };
 
 const PREVIEW_NOW = '2026-08-24T12:00:00.000Z';
 const PREVIEW_USER_ID = 'local-preview-user';
@@ -149,7 +149,11 @@ export function getLocalPreviewMemorySet(memorySetId: string): MemorySet | undef
 
 export function createLocalPreviewMemorySet(request: MemorySetUpsertRequest): MemorySet {
   const timestamp = new Date().toISOString();
-  const id = `preview-memory-${Date.now()}`;
+  const id = request.clientCreateId
+    ? `preview-memory-${request.clientCreateId}`
+    : `preview-memory-${Date.now()}`;
+  const existing = getLocalPreviewMemorySet(id);
+  if (existing) return existing;
   const items = request.items.map((item, index) => ({
     id: `${id}-item-${index + 1}`,
     position: item.position,

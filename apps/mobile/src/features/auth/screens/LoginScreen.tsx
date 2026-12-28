@@ -1,19 +1,15 @@
 import { mobileImages } from '@/core/appImages';
+import { AuthIntro } from '../components/AuthIntro';
 import { AppText as Text } from '@/components/ui/AppText';
-import { appTextStyles, fontFamilies } from '@/theme/designSystem';
+import {appIconSizes, appTextStyles, fontFamilies} from '@/theme/designSystem';
 import { AuthLayout } from '../components/AuthLayout';
 import { AuthField } from '../components/AuthField';
 import { authApi } from '@/features/auth/api/auth';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { useAuth } from '@/contexts/AuthProvider';
-import {
-  getFacebookAccessToken,
-  getGoogleIdToken,
-  isFacebookLoginConfigured,
-  isGoogleLoginConfigured,
-} from '@/features/auth/services/socialAuth.service';
+import { getFacebookAccessToken, getGoogleIdToken, isFacebookLoginConfigured, isGoogleLoginConfigured } from '@/features/auth/services/socialAuth.service';
 import { LoginMethods } from '@/features/auth/types/auth';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 import { Image } from 'expo-image';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -21,6 +17,7 @@ import { View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { getSafeAuthReturnTo } from '@/features/auth/utils/safeAuthReturnTo';
+import { getApiErrorMessage } from '@/core/api/apiClient';
 
 const DEFAULT_LOGIN_METHODS: LoginMethods = {
   emailPassword: true,
@@ -79,11 +76,11 @@ export const LoginScreen: React.FC = () => {
       setIsSubmitting(true);
       await login({ email: email.trim(), password });
       continueAfterLogin();
-    } catch (error: any) {
+    } catch (error: unknown) {
       Toast.show({
         type: 'error',
         text1: t('loginFailed'),
-        text2: error?.message || t('tryAgain'),
+        text2: getApiErrorMessage(error, t('tryAgain')),
       });
     } finally {
       setIsSubmitting(false);
@@ -92,23 +89,10 @@ export const LoginScreen: React.FC = () => {
 
   return (
     <AuthLayout terms={t('terms')}>
-        <View
-          accessibilityLabel="MemoPal app icon"
-          className="self-center mb-6 h-24 w-24 overflow-hidden rounded-[26px]"
-          style={{ boxShadow: '0px 5px 12px rgba(43, 38, 65, 0.22)' }}>
-          <Image
-            source={require('../../../../../../shared/assets/images/momo-ray-icon.png')}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
-        </View>
-
-        <Text className="mb-2 text-center text-ink" style={[appTextStyles.display, { fontFamily: fontFamilies.bodySemibold }]}>{t('welcome')}</Text>
-
-        <Text className="mb-8  text-center text-ink-soft">{t('signInDescription')}</Text>
+        <AuthIntro title={t('welcome')} description={t('signInDescription')} />
 
         {!hasEnabledMethod && (
-          <Text className="mb-4 text-center text-accent-berry" style={appTextStyles.label}>
+          <Text className="mb-4 text-center text-accent-berry" style={appTextStyles.figmaLabel}>
             {t('loginUnavailable')}
           </Text>
         )}
@@ -147,7 +131,8 @@ export const LoginScreen: React.FC = () => {
                   : { boxShadow: '0px 4px 0px rgba(105, 80, 204, 0.28)' }
               }>
               <Text
-                className={`font-medium ${!canSubmit || isSubmitting ? 'text-ink-soft' : 'text-white'}`}>
+                className={`${!canSubmit || isSubmitting ? 'text-ink-soft' : 'text-white'}`}
+                style={appTextStyles.buttonLabel}>
                 {isSubmitting ? t('signingIn') : t('signIn')}
               </Text>
             </AnimatedPressable>
@@ -157,7 +142,7 @@ export const LoginScreen: React.FC = () => {
         {emailPasswordEnabled && (googleEnabledByBackend || facebookEnabledByBackend) && (
           <View className="mb-4 w-full flex-row items-center gap-3">
             <View className="h-px flex-1 bg-line" />
-            <Text className="text-ink-soft" style={[appTextStyles.caption, { fontFamily: fontFamilies.bodySemibold }]}>{t('orContinueWith')}</Text>
+            <Text className="text-ink-soft" style={[appTextStyles.figmaCaption, { fontFamily: fontFamilies.bodySemibold }]}>{t('orContinueWith')}</Text>
             <View className="h-px flex-1 bg-line" />
           </View>
         )}
@@ -179,11 +164,11 @@ export const LoginScreen: React.FC = () => {
                 const idToken = await getGoogleIdToken();
                 await loginWithGoogle(idToken);
                 continueAfterLogin();
-              } catch (error: any) {
+              } catch (error: unknown) {
                 Toast.show({
                   type: 'error',
                   text1: t('loginFailed'),
-                  text2: error?.message || t('tryAgain'),
+                  text2: getApiErrorMessage(error, t('tryAgain')),
                 });
               } finally {
                 setIsSubmitting(false);
@@ -217,11 +202,11 @@ export const LoginScreen: React.FC = () => {
                 const token = await getFacebookAccessToken();
                 await loginWithFacebook(token);
                 continueAfterLogin();
-              } catch (error: any) {
+              } catch (error: unknown) {
                 Toast.show({
                   type: 'error',
                   text1: 'Facebook login failed',
-                  text2: error?.message || 'Please try again.',
+                  text2: getApiErrorMessage(error, 'Please try again.'),
                 });
               } finally {
                 setIsSubmitting(false);
@@ -229,7 +214,7 @@ export const LoginScreen: React.FC = () => {
             }}
             disabled={isSubmitting}
             className="mb-3 w-full flex-row items-center justify-center gap-3 rounded-2xl border-2 border-line bg-surface px-6 py-4">
-            <Ionicons name="logo-facebook" size={18} color="#1877F2" />
+            <Ionicons name="logo-facebook" size={appIconSizes.large} color="#1877F2" />
             <Text className="text-ink" style={{ fontFamily: fontFamilies.bodySemibold }}>{t('continueFacebook')}</Text>
           </AnimatedPressable>
         )}

@@ -1,8 +1,9 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appArtworkTextStyles, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appRadii, appArtworkTextStyles, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { GameButton } from '../components/GameButton';
@@ -12,7 +13,7 @@ import type { CompanionCue } from './behavior';
 export function GameMomo({ stage, cue, active, x = 0, y = 0, size = 132, label, celebrating = false }: {
   stage: number; cue: CompanionCue; active: boolean; x?: number; y?: number; size?: number; label: string; celebrating?: boolean;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const { theme } = useStyles();
   const moveX = useSharedValue(x);
   const moveY = useSharedValue(y);
@@ -60,7 +61,7 @@ export function GameOverlay({ title, detail, primary, onPrimary, secondary, onSe
 
 export function GameComboGlow({ active }: { active: boolean }) {
   const { theme } = useStyles();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const opacity = useSharedValue(0);
   useEffect(() => {
     cancelAnimation(opacity);
@@ -79,7 +80,7 @@ export function GameComboGlow({ active }: { active: boolean }) {
 export function GameBurst({ id, x, y, active, streak = 0 }: {
   id: number; x: number; y: number; active: boolean; streak?: number;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = 0;
@@ -111,12 +112,12 @@ function BurstDot({ index, progress, intense }: {
 
 const styles = StyleSheet.create({
   momo: { position: 'absolute', left: '50%', top: '50%', zIndex: 1 },
-  emote: { position: 'absolute', right: -12, top: -15, width: 42, height: 42, borderRadius: 21,
+  emote: { position: 'absolute', right: -12, top: -15, width: 42, height: 42, borderRadius: appRadii.r21,
     alignItems: 'center', justifyContent: 'center' },
   emoteText: { fontSize: appTextStyles.pageTitle.fontSize },
   burst: { position: 'absolute', width: 12, height: 12, zIndex: 5 },
-  burstDot: { position: 'absolute', width: 10, height: 10, borderRadius: 5 },
-  comboGlow: { ...StyleSheet.absoluteFillObject, borderWidth: 8, borderRadius: 28, zIndex: 2 },
+  burstDot: { position: 'absolute', width: 10, height: 10, borderRadius: appRadii.r5 },
+  comboGlow: { ...StyleSheet.absoluteFillObject, borderWidth: 8, borderRadius: appRadii.r28, zIndex: 2 },
 });
 const useStyles = createThemedStyles(theme => StyleSheet.create({
     overlay: { ...StyleSheet.absoluteFillObject, zIndex: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: appSpacing.xxl },
@@ -124,7 +125,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
     // washing the whole play area into a pale sheet.
     veil: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.skyTint, opacity: .2 },
     center: { width: '100%', maxWidth: 300, alignItems: 'center', gap: appSpacing.md },
-    menuCenter: { marginTop: 48 },
+    menuCenter: { marginTop: appSpacing.spaciousPlus },
     count: { ...appArtworkTextStyles.countdown, color: theme.violetDeep, fontFamily: typography.displayExtraBold },
     title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.display.fontSize, textAlign: 'center' },
     detail: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.screenTitle.fontSize, textAlign: 'center' },

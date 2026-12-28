@@ -8,6 +8,7 @@ using MemoPal.Api.Extensions;
 using MemoPal.Application;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Infrastructure;
+using MemoPal.Infrastructure.Billing;
 using MemoPal.Infrastructure.Security;
 using MemoPal.Infrastructure.Storage;
 using Microsoft.Extensions.FileProviders;
@@ -19,6 +20,15 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment())
+{
+    var local = new ConfigurationBuilder().SetBasePath(builder.Environment.ContentRootPath)
+        .AddJsonFile("appsettings.Stripe.local.json", optional: true).Build();
+    // Keep sandbox settings local and let explicit environment variables and user secrets take precedence.
+    foreach (var (key, value) in local.GetSection("Stripe").AsEnumerable())
+        if (!string.IsNullOrWhiteSpace(value) && string.IsNullOrWhiteSpace(builder.Configuration[key]))
+            builder.Configuration[key] = value.Trim();
+}
 var allowedCorsOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>()?
@@ -148,7 +158,7 @@ builder.Services.AddScoped<EducationStarterCatalogSeeder>();
 
 builder.Services.AddMemoryCache();
 builder.Services.AddApplication(builder.Configuration);
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsProduction());
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 var secret = string.IsNullOrWhiteSpace(jwtOptions.Secret)
@@ -175,6 +185,10 @@ builder.Services
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+var stripeSettings = app.Configuration.GetSection("Stripe").Get<StripeOptions>() ?? new StripeOptions();
+var stripeConfiguredForEnvironment = stripeSettings.ReadyFor(app.Environment.IsProduction());
+var hostedStripeEnabled = (app.Environment.IsEnvironment("UAT") || app.Environment.IsProduction()) &&
+    stripeConfiguredForEnvironment;
 
 await app.ApplyDatabaseMigrationsAsync();
 
@@ -202,6 +216,20 @@ if (app.Environment.IsDevelopment())
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing") || hostedStripeEnabled)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+else
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/billing/web") || context.Request.Path.StartsWithSegments("/shop"))
+            context.Response.StatusCode = 404;
+        else await next();
+    });
+}
 app.UseRouting();
 app.UseCors("MemoPalCors");
 

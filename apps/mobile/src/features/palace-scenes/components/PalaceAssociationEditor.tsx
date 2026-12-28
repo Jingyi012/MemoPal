@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { SceneEditorCard } from '@/features/memory-composer/components/SceneEditorCard';
 import type { PalaceLocus } from '@/features/palace-scenes/types/palaceScene.types';
@@ -9,7 +9,13 @@ import { useTranslation } from '@/core/i18n/useTranslation';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { ArrowLeft, ArrowLeftRight, ArrowRight, MapPin, RefreshCw, Sparkles } from '@/core/icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useLayoutEffect } from 'react';
 import { getPalaceLocusDescription, getPalaceLocusName } from '@/features/palace-scenes/utils/palaceLocalization';
 
@@ -125,7 +131,7 @@ export function PalaceAssociationEditor({
     return (
       <View style={styles.locationVisual}>
         <View style={styles.locationIcon}>
-          <MapPin size={17} color={theme.violetDeep} strokeWidth={2.5} />
+          <MapPin size={appIconSizes.mediumPlus} color={theme.violetDeep} strokeWidth={2.5} />
         </View>
         <View style={styles.locationCopy}>
           <Text style={styles.locationLabel}>
@@ -159,20 +165,22 @@ export function PalaceAssociationEditor({
         accent="palace"
         compact
         readOnly={readOnly}
-        headerAction={!readOnly && onGenerateCurrent ? (
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel={isGeneratingCurrent ? t('aiRegenerating') : t('aiRegenerate')}
-            disabled={isGeneratingAny}
-            onPress={onGenerateCurrent}
-            style={[styles.regenerateButton, isGeneratingAny && styles.regenerateButtonDisabled]}>
-            {isGeneratingCurrent ? (
-              <ActivityIndicator color={theme.violetDeep} size="small" />
-            ) : (
-              <RefreshCw color={theme.violetDeep} size={15} strokeWidth={2.5} />
-            )}
-          </AnimatedPressable>
-        ) : undefined}
+        headerAction={
+          !readOnly && onGenerateCurrent ? (
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={isGeneratingCurrent ? t('aiRegenerating') : t('aiRegenerate')}
+              disabled={isGeneratingAny}
+              onPress={onGenerateCurrent}
+              style={[styles.regenerateButton, isGeneratingAny && styles.regenerateButtonDisabled]}>
+              {isGeneratingCurrent ? (
+                <ActivityIndicator color={theme.violetDeep} size="small" />
+              ) : (
+                <RefreshCw color={theme.violetDeep} size={appIconSizes.smallPlus} strokeWidth={2.5} />
+              )}
+            </AnimatedPressable>
+          ) : undefined
+        }
       />
     );
   };
@@ -183,8 +191,13 @@ export function PalaceAssociationEditor({
         <View style={styles.headingCopy}>
           <Text style={styles.title}>{t('placementTitle')}</Text>
         </View>
-        <View style={styles.progressPill} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: items.length, now: safeIndex + 1 }}>
-          <Text style={styles.progressText}>{safeIndex + 1} / {items.length}</Text>
+        <View
+          style={styles.progressPill}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: items.length, now: safeIndex + 1 }}>
+          <Text style={styles.progressText}>
+            {safeIndex + 1} / {items.length}
+          </Text>
         </View>
         {onGenerate ? (
           <AnimatedPressable
@@ -196,32 +209,42 @@ export function PalaceAssociationEditor({
             {isGenerating ? (
               <ActivityIndicator color={theme.violetDeep} size="small" />
             ) : (
-              <Sparkles size={14} color={theme.violetDeep} strokeWidth={2.4} />
+              <Sparkles size={appIconSizes.small} color={theme.violetDeep} strokeWidth={2.4} />
             )}
             <Text numberOfLines={1} style={styles.compactGenerateText}>
-              {isGenerating
-                ? t('aiGeneratingAllShort')
-                : t('aiGenerateAllShort')}
+              {isGenerating ? t('aiGeneratingAllShort') : t('aiGenerateAllShort')}
             </Text>
           </AnimatedPressable>
         ) : null}
       </View>
       <Text style={styles.helper}>{t('placementHelper')}</Text>
       <View style={styles.progressTrack} accessibilityElementsHidden>
-        <View style={[styles.progressFill, { width: `${((safeIndex + 1) / items.length) * 100}%` }]} />
+        <View
+          style={[styles.progressFill, { width: `${((safeIndex + 1) / items.length) * 100}%` }]}
+        />
       </View>
-      {generationMessage ? <Text numberOfLines={1} ellipsizeMode="tail" style={styles.generationMessage}>{generationMessage}</Text> : null}
+      {generationMessage ? (
+        <Text numberOfLines={1} ellipsizeMode="tail" style={styles.generationMessage}>
+          {generationMessage}
+        </Text>
+      ) : null}
 
       <View style={styles.cardStack}>
-        {items.length > 1 ? <View pointerEvents="none" style={[styles.deckLayer, styles.deckLayerBack]} /> : null}
+        {items.length > 1 ? (
+          <View pointerEvents="none" style={[styles.deckLayer, styles.deckLayerBack]} />
+        ) : null}
         {nextIndex >= 0 ? (
           <View pointerEvents="none" style={[styles.deckPreview, styles.deckPreviewNext]}>
-            <Animated.View style={animatedNextPreviewStyle}>{renderEditorCard(nextIndex, true)}</Animated.View>
+            <Animated.View style={animatedNextPreviewStyle}>
+              {renderEditorCard(nextIndex, true)}
+            </Animated.View>
           </View>
         ) : null}
         {previousIndex >= 0 ? (
           <View pointerEvents="none" style={[styles.deckPreview, styles.deckPreviewPrevious]}>
-            <Animated.View style={animatedPreviousPreviewStyle}>{renderEditorCard(previousIndex, true)}</Animated.View>
+            <Animated.View style={animatedPreviousPreviewStyle}>
+              {renderEditorCard(previousIndex, true)}
+            </Animated.View>
           </View>
         ) : null}
         <GestureDetector gesture={swipeGesture}>
@@ -233,7 +256,7 @@ export function PalaceAssociationEditor({
         </GestureDetector>
       </View>
       <View style={styles.swipeHint}>
-        <ArrowLeftRight size={14} color={theme.violetDeep} />
+        <ArrowLeftRight size={appIconSizes.small} color={theme.violetDeep} />
         <Text style={styles.swipeHintText}>{t('swipeHint')}</Text>
       </View>
 
@@ -245,7 +268,7 @@ export function PalaceAssociationEditor({
             disabled={safeIndex === 0}
             onPress={() => onSelectIndex(Math.max(0, safeIndex - 1))}
             style={[styles.navigationButton, safeIndex === 0 && styles.navigationButtonDisabled]}>
-            <ArrowLeft size={16} color={safeIndex === 0 ? theme.inkMuted : theme.violetDeep} />
+            <ArrowLeft size={appIconSizes.medium} color={safeIndex === 0 ? theme.inkMuted : theme.violetDeep} />
             <Text style={[styles.navigationText, safeIndex === 0 && styles.navigationTextDisabled]}>
               {t('previousPlacement')}
             </Text>
@@ -254,14 +277,28 @@ export function PalaceAssociationEditor({
         <View style={styles.navigationSlot}>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={safeIndex === items.length - 1 ? t('finishPlacements') : t('nextLocus')}
+            accessibilityLabel={
+              safeIndex === items.length - 1 ? t('finishPlacements') : t('nextLocus')
+            }
             disabled={safeIndex === items.length - 1}
             onPress={() => onSelectIndex(Math.min(items.length - 1, safeIndex + 1))}
-            style={[styles.navigationButton, styles.nextNavigationButton, safeIndex === items.length - 1 && styles.navigationButtonDisabled]}>
-            <Text style={[styles.navigationText, styles.nextNavigationText, safeIndex === items.length - 1 && styles.navigationTextDisabled]}>
+            style={[
+              styles.navigationButton,
+              styles.nextNavigationButton,
+              safeIndex === items.length - 1 && styles.navigationButtonDisabled,
+            ]}>
+            <Text
+              style={[
+                styles.navigationText,
+                styles.nextNavigationText,
+                safeIndex === items.length - 1 && styles.navigationTextDisabled,
+              ]}>
               {safeIndex === items.length - 1 ? t('finishPlacements') : t('nextLocus')}
             </Text>
-            <ArrowRight size={16} color={safeIndex === items.length - 1 ? theme.inkMuted : theme.onAccent} />
+            <ArrowRight
+              size={appIconSizes.medium}
+              color={safeIndex === items.length - 1 ? theme.inkMuted : theme.onAccent}
+            />
           </AnimatedPressable>
         </View>
       </View>
@@ -269,43 +306,172 @@ export function PalaceAssociationEditor({
   );
 }
 
-const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  section: { marginTop: appSpacing.md },
-  headingRow: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.sm, justifyContent: 'space-between' },
-  headingCopy: { flex: 1 },
-  title: { color: theme.ink, fontFamily: typography.display, fontSize: appTextStyles.sectionTitle.fontSize },
-  compactGenerateButton: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: 11, borderWidth: 1.5, flexDirection: 'row', gap: 5, justifyContent: 'center', maxWidth: 142, minHeight: 44, paddingHorizontal: appSpacing.sm },
-  generateButtonDisabled: { opacity: 0.62 },
-  compactGenerateText: { color: theme.violetDeep, flexShrink: 1, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  helper: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, marginTop: appSpacing.xs, marginBottom: 5 },
-  progressPill: { alignItems: 'center', backgroundColor: theme.violetTint, borderRadius: appRadii.pill, justifyContent: 'center', minHeight: 30, paddingHorizontal: 9 },
-  progressText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  progressTrack: { backgroundColor: theme.line, borderRadius: appRadii.pill, height: 5, marginBottom: appSpacing.sm, overflow: 'hidden' },
-  progressFill: { backgroundColor: theme.violet, borderRadius: appRadii.pill, height: '100%' },
-  generationMessage: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, marginBottom: appSpacing.xs, textAlign: 'center' },
-  regenerateButton: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: 10, borderWidth: 1, height: 44, justifyContent: 'center', width: 44 },
-  regenerateButtonDisabled: { opacity: 0.62 },
-  cardStack: { position: 'relative' },
-  deckLayer: { backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.card, borderWidth: 1.5, left: 0, position: 'absolute', right: 0 },
-  deckLayerBack: { bottom: 11, left: 10, right: 10, top: 13, opacity: 0.65 },
-  deckPreview: { left: 0, position: 'absolute', right: 0, top: 4, zIndex: 1 },
-  deckPreviewNext: { zIndex: 1 },
-  deckPreviewPrevious: { zIndex: 1 },
-  swipeCard: { zIndex: 2 },
-  locationVisual: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.sm, width: '100%' },
-  locationIcon: { alignItems: 'center', backgroundColor: theme.violetTint, borderRadius: 11, height: 32, justifyContent: 'center', width: 32 },
-  locationCopy: { flex: 1, minWidth: 0 },
-  locationLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  locationName: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold },
-  locationDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, marginTop: 2 },
-  swipeHint: { alignItems: 'center', flexDirection: 'row', gap: 5, justifyContent: 'center', marginBottom: appSpacing.sm, marginTop: appSpacing.xs },
-  swipeHintText: { color: theme.violetDeep, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  navigationRow: { flexDirection: 'row', gap: 9, marginTop: 2 },
-  navigationSlot: { flex: 1, minWidth: 0 },
-  navigationButton: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.control, borderWidth: 1.5, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 46, paddingHorizontal: 10, width: '100%' },
-  nextNavigationButton: { backgroundColor: theme.violetDeep, borderColor: theme.violetDeep },
-  navigationButtonDisabled: { backgroundColor: theme.canvas, borderColor: theme.line, opacity: 0.9 },
-  navigationText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  nextNavigationText: { color: theme.onAccent },
-  navigationTextDisabled: { color: theme.inkMuted },
-}));
+const useStyles = createThemedStyles((theme) =>
+  StyleSheet.create({
+    section: { marginTop: appSpacing.md },
+    headingRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: appSpacing.sm,
+      justifyContent: 'space-between',
+    },
+    headingCopy: { flex: 1 },
+    title: {
+      color: theme.ink,
+      fontFamily: typography.display,
+      fontSize: appTextStyles.sectionTitle.fontSize,
+    },
+    compactGenerateButton: {
+      alignItems: 'center',
+      backgroundColor: theme.violetTint,
+      borderColor: theme.violetLine,
+      borderRadius: appRadii.r11,
+      borderWidth: 1.5,
+      flexDirection: 'row',
+      gap: appSpacing.fine,
+      justifyContent: 'center',
+      maxWidth: 142,
+      minHeight: 44,
+      paddingHorizontal: appSpacing.sm,
+    },
+    generateButtonDisabled: { opacity: 0.62 },
+    compactGenerateText: {
+      color: theme.violetDeep,
+      flexShrink: 1,
+      fontFamily: typography.bodyExtraBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+    },
+    helper: {
+      color: theme.inkSoft,
+      fontFamily: typography.bodyBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+      lineHeight: appTextStyles.figmaCaption.lineHeight,
+      marginTop: appSpacing.xs,
+      marginBottom: appSpacing.fine,
+    },
+    progressPill: {
+      alignItems: 'center',
+      backgroundColor: theme.violetTint,
+      borderRadius: appRadii.pill,
+      justifyContent: 'center',
+      minHeight: 30,
+      paddingHorizontal: appSpacing.smPlus,
+    },
+    progressText: {
+      color: theme.violetDeep,
+      fontFamily: typography.bodyExtraBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+    },
+    progressTrack: {
+      backgroundColor: theme.line,
+      borderRadius: appRadii.pill,
+      height: 5,
+      marginBottom: appSpacing.sm,
+      overflow: 'hidden',
+    },
+    progressFill: { backgroundColor: theme.violet, borderRadius: appRadii.pill, height: '100%' },
+    generationMessage: {
+      color: theme.inkSoft,
+      fontFamily: typography.bodySemibold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+      lineHeight: appTextStyles.figmaCaption.lineHeight,
+      marginBottom: appSpacing.xs,
+      textAlign: 'center',
+    },
+    regenerateButton: {
+      alignItems: 'center',
+      backgroundColor: theme.violetTint,
+      borderColor: theme.violetLine,
+      borderRadius: appRadii.compact,
+      borderWidth: 1,
+      height: 44,
+      justifyContent: 'center',
+      width: 44,
+    },
+    regenerateButtonDisabled: { opacity: 0.62 },
+    cardStack: { position: 'relative' },
+    deckLayer: {
+      backgroundColor: theme.violetTint,
+      borderColor: theme.violetLine,
+      borderRadius: appRadii.card,
+      borderWidth: 1.5,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+    },
+    deckLayerBack: { bottom: 11, left: 10, right: 10, top: 13, opacity: 0.65 },
+    deckPreview: { left: 0, position: 'absolute', right: 0, top: 4, zIndex: 1 },
+    deckPreviewNext: { zIndex: 1 },
+    deckPreviewPrevious: { zIndex: 1 },
+    swipeCard: { zIndex: 2 },
+    locationVisual: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: appSpacing.sm,
+      width: '100%',
+    },
+    locationIcon: {
+      alignItems: 'center',
+      backgroundColor: theme.violetTint,
+      borderRadius: appRadii.r11,
+      height: 32,
+      justifyContent: 'center',
+      width: 32,
+    },
+    locationCopy: { flex: 1, minWidth: 0 },
+    locationLabel: {
+      color: theme.inkSoft,
+      fontFamily: typography.bodyBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+    },
+    locationName: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold },
+    locationDescription: {
+      color: theme.inkSoft,
+      fontFamily: typography.bodySemibold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+      lineHeight: appTextStyles.figmaCaption.lineHeight,
+      marginTop: appSpacing.micro,
+    },
+    swipeHint: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: appSpacing.fine,
+      justifyContent: 'center',
+      marginBottom: appSpacing.sm,
+      marginTop: appSpacing.xs,
+    },
+    swipeHintText: {
+      color: theme.violetDeep,
+      fontFamily: typography.bodyBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+    },
+    navigationRow: { flexDirection: 'row', gap: appSpacing.smPlus, marginTop: appSpacing.micro },
+    navigationSlot: { flex: 1, minWidth: 0 },
+    navigationButton: {
+      alignItems: 'center',
+      backgroundColor: theme.violetTint,
+      borderColor: theme.violetLine,
+      borderRadius: appRadii.control,
+      borderWidth: 1.5,
+      flexDirection: 'row',
+      gap: appSpacing.tight,
+      justifyContent: 'center',
+      minHeight: 46,
+      paddingHorizontal: appSpacing.compact,
+      width: '100%',
+    },
+    nextNavigationButton: { backgroundColor: theme.violetDeep, borderColor: theme.violetDeep },
+    navigationButtonDisabled: {
+      backgroundColor: theme.canvas,
+      borderColor: theme.line,
+      opacity: 0.9,
+    },
+    navigationText: {
+      color: theme.violetDeep,
+      fontFamily: typography.bodyExtraBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+    },
+    nextNavigationText: { color: theme.onAccent },
+    navigationTextDisabled: { color: theme.inkMuted },
+  })
+);

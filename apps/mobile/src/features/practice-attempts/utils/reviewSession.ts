@@ -1,13 +1,21 @@
 import type { MemoryItemReviewProgress } from '../types/practiceAttempt.types';
 
-export type ReviewSessionScope = 'due' | 'learn' | 'browse';
+export type ReviewSessionScope = 'due' | 'learn' | 'weak' | 'browse';
+
+export function shouldStartReviewInRecall(scope: ReviewSessionScope) {
+  return scope === 'due' || scope === 'weak';
+}
 
 /** The server determines eligibility. Keep the original item/peg positions. */
 export function selectReviewSessionItems<T extends { id: string }>(
   items: readonly T[], progress: readonly MemoryItemReviewProgress[], scope: ReviewSessionScope,
 ) {
   if (scope === 'browse') return [...items];
-  const eligible = new Set(progress.filter((item) => scope === 'due' ? item.isDue : item.dueAt === null)
+  const eligible = new Set(progress.filter((item) => {
+    if (scope === 'due') return item.isDue;
+    if (scope === 'weak') return item.needsRelearning;
+    return item.dueAt === null;
+  })
     .map((item) => item.memoryItemId));
   return items.filter((item) => eligible.has(item.id));
 }

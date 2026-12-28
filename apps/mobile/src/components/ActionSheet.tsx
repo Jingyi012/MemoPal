@@ -1,11 +1,8 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appTextStyles, fontFamilies } from '@/theme/designSystem';
+import {appIconSizes, appTextStyles, fontFamilies} from '@/theme/designSystem';
 import { memopalThemes } from '@/theme/memopalTheme';
 import CustomBottomSheetModal from '@/components/CustomBottomSheetModal';
-import {
-  BottomSheetModal,
-  BottomSheetView,
-} from '@gorhom/bottom-sheet';
+import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,12 +66,12 @@ export const ActionSheet = forwardRef<BottomSheetModal, ActionSheetProps>(({
               className={`mb-3 h-14 w-14 items-center justify-center rounded-full ${
                 variant === 'destructive' ? 'bg-tint-berry' : 'bg-tint-violet'
               }`}>
-              <Icon size={28} color={variant === 'destructive' ? theme.berryDeep : theme.violetDeep} />
+              <Icon size={appIconSizes.hero} color={variant === 'destructive' ? theme.berryDeep : theme.violetDeep} />
             </View>
           )}
           <Text className="text-center text-ink" style={[appTextStyles.screenTitle, { fontFamily: fontFamilies.bodyBold }]}>{title}</Text>
           {description && (
-            <Text className="mt-2 px-4 text-center leading-5 text-ink-soft">{description}</Text>
+            <Text className="mt-2 px-4 text-center text-ink-soft" style={appTextStyles.small}>{description}</Text>
           )}
         </View>
 

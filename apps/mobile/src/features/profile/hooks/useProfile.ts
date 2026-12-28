@@ -1,14 +1,17 @@
-import { CURRENT_USER_KEYS } from '@/features/profile/hooks/useCurrentUser';
+import { useAuth } from '@/contexts/AuthProvider';
 import { updateProfile } from '@/features/profile/services/profile.service';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
+import { useRef } from 'react';
 
 export function useUpdateProfile() {
-  const queryClient = useQueryClient();
+  const { user, updateAuthenticatedUser } = useAuth();
+  const activeId = useRef(user?.id);
+  activeId.current = user?.id;
 
   return useMutation({
     mutationFn: updateProfile,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEYS.all });
+    onSuccess: async (profile) => {
+      if (activeId.current === profile.id) await updateAuthenticatedUser(profile);
     },
   });
 }

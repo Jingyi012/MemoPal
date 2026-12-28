@@ -12,6 +12,16 @@ test('allows known public Community deep links after authentication', () => {
   assert.equal(getSafeAuthReturnTo('/community/education/course_01/assessment_02'), '/community/education/course_01/assessment_02');
 });
 
+test('allows guest onboarding to resume at the exact word import route', () => {
+  assert.equal(getSafeAuthReturnTo('/education/word-list-import'), '/education/word-list-import');
+  assert.equal(getSafeAuthReturnTo('/education/word-list-import?next=//evil.example'), null);
+});
+
+test('allows the authenticated guest memory confirmation route without forwarding arbitrary paths', () => {
+  assert.equal(getSafeAuthReturnTo('/guest-lesson-save'), '/guest-lesson-save');
+  assert.equal(getSafeAuthReturnTo('/guest-lesson-save/other'), null);
+});
+
 test('rejects external, malformed, unrelated, and non-string return destinations', () => {
   for (const candidate of [
     '//evil.example',

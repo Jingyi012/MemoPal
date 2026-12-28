@@ -1,112 +1,107 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ComponentType } from 'react';
-import type { StyleProp, TextStyle } from 'react-native';
+import type { ComponentType } from 'react';
+import { useColorScheme } from 'nativewind';
+import { memopalThemes } from '@/theme/memopalTheme';
+import { appIconSizes } from '@/theme/designSystem';
+import * as LucideIcons from './lucide';
+import type { LucideIcon as LucideIconComponent, LucideProps } from './lucide';
 
-export type AppIconProps = {
-  color?: string;
-  fill?: string;
-  size?: number;
-  strokeWidth?: number;
-  style?: StyleProp<TextStyle>;
-  testID?: string;
-};
+export type AppIconProps = LucideProps;
+export type LucideIcon = ComponentType<LucideProps>;
 
-/**
- * Compatibility type for existing icon props. The renderer is intentionally
- * centralized so the mobile app has one visual icon language.
- */
-export type LucideIcon = ComponentType<AppIconProps>;
+function createIcon(icon: LucideIconComponent, name: string): LucideIcon {
+  const AppIcon: LucideIcon = ({ color, fill, size = appIconSizes.display, strokeWidth, style, testID }) => {
+    const { colorScheme } = useColorScheme();
+    const theme = memopalThemes[colorScheme ?? 'light'];
+    const Icon = icon;
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-function createIcon(name: IoniconName): LucideIcon {
-  const AppIcon: LucideIcon = ({ color = '#2B2A3D', fill, size = 24, style, testID }) => (
-    <Ionicons
-      color={fill && fill !== 'none' && fill !== 'currentColor' ? fill : color}
-      name={name}
-      size={size}
-      style={style}
-      testID={testID}
-    />
-  );
+    return (
+      <Icon
+        color={color ?? theme.ink}
+        fill={fill}
+        size={size}
+        strokeWidth={strokeWidth}
+        style={style}
+        testID={testID}
+      />
+    );
+  };
 
   AppIcon.displayName = `AppIcon(${name})`;
   return AppIcon;
 }
 
-export const AlertCircle = createIcon('alert-circle');
-export const Archive = createIcon('archive');
-export const ArchiveRestore = createIcon('archive');
-export const ArrowLeft = createIcon('arrow-back');
-export const ArrowLeftRight = createIcon('swap-horizontal');
-export const ArrowRight = createIcon('arrow-forward');
-export const BookOpen = createIcon('book');
-export const BookOpenCheck = createIcon('book');
-export const Bookmark = createIcon('bookmark');
-export const Bell = createIcon('notifications');
-export const Building2 = createIcon('business');
-export const CalendarClock = createIcon('calendar');
-export const Camera = createIcon('camera');
-export const Check = createIcon('checkmark');
-export const CheckCheck = createIcon('checkmark-done');
-export const CheckCircle2 = createIcon('checkmark-circle');
-export const ChevronDown = createIcon('chevron-down');
-export const ChevronLeft = createIcon('chevron-back');
-export const ChevronRight = createIcon('chevron-forward');
-export const ChevronUp = createIcon('chevron-up');
-export const Circle = createIcon('ellipse-outline');
-export const CircleHelp = createIcon('help-circle');
-export const ClipboardList = createIcon('clipboard');
-export const Clock3 = createIcon('time');
-export const Coins = createIcon('cash');
-export const Copy = createIcon('copy');
-export const Crown = createIcon('ribbon');
-export const Eye = createIcon('eye');
-export const Flag = createIcon('flag');
-export const Flame = createIcon('flame');
-export const Globe2 = createIcon('globe');
-export const GripVertical = createIcon('menu');
-export const Hash = createIcon('keypad');
-export const Heart = createIcon('heart');
-export const History = createIcon('time');
-export const Home = createIcon('home');
-export const Image = createIcon('image');
-export const ImagePlus = createIcon('image');
-export const Images = createIcon('images');
-export const Inbox = createIcon('file-tray');
-export const Info = createIcon('information-circle');
-export const LayoutGrid = createIcon('grid');
-export const Layers = createIcon('layers');
-export const Lightbulb = createIcon('bulb');
-export const Link2 = createIcon('link');
-export const List = createIcon('list');
-export const LogOut = createIcon('log-out');
-export const LockKeyhole = createIcon('lock-closed');
-export const Mail = createIcon('mail');
-export const MoreHorizontal = createIcon('ellipsis-horizontal');
-export const MapPin = createIcon('location');
-export const Maximize2 = createIcon('expand');
-export const MessageCircle = createIcon('chatbubble');
-export const Pencil = createIcon('pencil');
-export const Plus = createIcon('add');
-export const RefreshCcw = createIcon('refresh');
-export const RefreshCw = createIcon('refresh');
-export const RotateCcw = createIcon('reload');
-export const ScanText = createIcon('scan');
-export const Search = createIcon('search');
-export const Settings = createIcon('settings');
-export const Shirt = createIcon('shirt-outline');
-export const Share2 = createIcon('share-social');
-export const SlidersHorizontal = createIcon('options');
-export const Sparkles = createIcon('sparkles');
-export const Star = createIcon('star');
-export const Trash2 = createIcon('trash');
-export const TrendingUp = createIcon('trending-up');
-export const Trophy = createIcon('trophy');
-export const Users = createIcon('people');
-export const WalletCards = createIcon('wallet');
-export const Wifi = createIcon('wifi');
-export const WifiOff = createIcon('wifi-outline');
-export const X = createIcon('close');
-export const Zap = createIcon('flash');
-
+export const AlertCircle = createIcon(LucideIcons.AlertCircle, 'AlertCircle');
+export const Archive = createIcon(LucideIcons.Archive, 'Archive');
+export const ArchiveRestore = createIcon(LucideIcons.ArchiveRestore, 'ArchiveRestore');
+export const ArrowLeft = createIcon(LucideIcons.ArrowLeft, 'ArrowLeft');
+export const ArrowLeftRight = createIcon(LucideIcons.ArrowLeftRight, 'ArrowLeftRight');
+export const ArrowRight = createIcon(LucideIcons.ArrowRight, 'ArrowRight');
+export const BookOpen = createIcon(LucideIcons.BookOpen, 'BookOpen');
+export const BookOpenCheck = createIcon(LucideIcons.BookOpenCheck, 'BookOpenCheck');
+export const Bookmark = createIcon(LucideIcons.Bookmark, 'Bookmark');
+export const Bell = createIcon(LucideIcons.Bell, 'Bell');
+export const Building2 = createIcon(LucideIcons.Building2, 'Building2');
+export const CalendarClock = createIcon(LucideIcons.CalendarClock, 'CalendarClock');
+export const Camera = createIcon(LucideIcons.Camera, 'Camera');
+export const Check = createIcon(LucideIcons.Check, 'Check');
+export const CheckCheck = createIcon(LucideIcons.CheckCheck, 'CheckCheck');
+export const CheckCircle2 = createIcon(LucideIcons.CheckCircle2, 'CheckCircle2');
+export const ChevronDown = createIcon(LucideIcons.ChevronDown, 'ChevronDown');
+export const ChevronLeft = createIcon(LucideIcons.ChevronLeft, 'ChevronLeft');
+export const ChevronRight = createIcon(LucideIcons.ChevronRight, 'ChevronRight');
+export const ChevronUp = createIcon(LucideIcons.ChevronUp, 'ChevronUp');
+export const Circle = createIcon(LucideIcons.Circle, 'Circle');
+export const CircleHelp = createIcon(LucideIcons.CircleHelp, 'CircleHelp');
+export const ClipboardList = createIcon(LucideIcons.ClipboardList, 'ClipboardList');
+export const Clock3 = createIcon(LucideIcons.Clock3, 'Clock3');
+export const Coins = createIcon(LucideIcons.Coins, 'Coins');
+export const Copy = createIcon(LucideIcons.Copy, 'Copy');
+export const Crown = createIcon(LucideIcons.Crown, 'Crown');
+export const Eye = createIcon(LucideIcons.Eye, 'Eye');
+export const Flag = createIcon(LucideIcons.Flag, 'Flag');
+export const Flame = createIcon(LucideIcons.Flame, 'Flame');
+export const Globe2 = createIcon(LucideIcons.Globe2, 'Globe2');
+export const GripVertical = createIcon(LucideIcons.GripVertical, 'GripVertical');
+export const Hash = createIcon(LucideIcons.Hash, 'Hash');
+export const Heart = createIcon(LucideIcons.Heart, 'Heart');
+export const History = createIcon(LucideIcons.History, 'History');
+export const Home = createIcon(LucideIcons.Home, 'Home');
+export const Image = createIcon(LucideIcons.Image, 'Image');
+export const ImagePlus = createIcon(LucideIcons.ImagePlus, 'ImagePlus');
+export const Images = createIcon(LucideIcons.Images, 'Images');
+export const Inbox = createIcon(LucideIcons.Inbox, 'Inbox');
+export const Info = createIcon(LucideIcons.Info, 'Info');
+export const LayoutGrid = createIcon(LucideIcons.LayoutGrid, 'LayoutGrid');
+export const Layers = createIcon(LucideIcons.Layers, 'Layers');
+export const Lightbulb = createIcon(LucideIcons.Lightbulb, 'Lightbulb');
+export const Link2 = createIcon(LucideIcons.Link2, 'Link2');
+export const List = createIcon(LucideIcons.List, 'List');
+export const LogOut = createIcon(LucideIcons.LogOut, 'LogOut');
+export const LockKeyhole = createIcon(LucideIcons.LockKeyhole, 'LockKeyhole');
+export const Mail = createIcon(LucideIcons.Mail, 'Mail');
+export const MoreHorizontal = createIcon(LucideIcons.MoreHorizontal, 'MoreHorizontal');
+export const MapPin = createIcon(LucideIcons.MapPin, 'MapPin');
+export const Maximize2 = createIcon(LucideIcons.Maximize2, 'Maximize2');
+export const MessageCircle = createIcon(LucideIcons.MessageCircle, 'MessageCircle');
+export const Pencil = createIcon(LucideIcons.Pencil, 'Pencil');
+export const Plus = createIcon(LucideIcons.Plus, 'Plus');
+export const RefreshCcw = createIcon(LucideIcons.RefreshCcw, 'RefreshCcw');
+export const RefreshCw = createIcon(LucideIcons.RefreshCw, 'RefreshCw');
+export const RotateCcw = createIcon(LucideIcons.RotateCcw, 'RotateCcw');
+export const ScanText = createIcon(LucideIcons.ScanText, 'ScanText');
+export const Search = createIcon(LucideIcons.Search, 'Search');
+export const Settings = createIcon(LucideIcons.Settings, 'Settings');
+export const Shirt = createIcon(LucideIcons.Shirt, 'Shirt');
+export const Share2 = createIcon(LucideIcons.Share2, 'Share2');
+export const SlidersHorizontal = createIcon(LucideIcons.SlidersHorizontal, 'SlidersHorizontal');
+export const Sparkles = createIcon(LucideIcons.Sparkles, 'Sparkles');
+export const Star = createIcon(LucideIcons.Star, 'Star');
+export const Trash2 = createIcon(LucideIcons.Trash2, 'Trash2');
+export const TrendingUp = createIcon(LucideIcons.TrendingUp, 'TrendingUp');
+export const Trophy = createIcon(LucideIcons.Trophy, 'Trophy');
+export const Users = createIcon(LucideIcons.Users, 'Users');
+export const WalletCards = createIcon(LucideIcons.WalletCards, 'WalletCards');
+export const Wifi = createIcon(LucideIcons.Wifi, 'Wifi');
+export const WifiOff = createIcon(LucideIcons.WifiOff, 'WifiOff');
+export const X = createIcon(LucideIcons.X, 'X');
+export const Zap = createIcon(LucideIcons.Zap, 'Zap');

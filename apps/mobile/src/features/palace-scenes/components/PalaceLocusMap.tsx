@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appTextStyles } from '@/theme/designSystem';
+import { appRadii, appShadows, appTextStyles } from '@/theme/designSystem';
 import { AppImage } from '@/components/AppImage';
 import type { PalaceLocus, PalaceScene } from '@/features/palace-scenes/types/palaceScene.types';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { getPalaceLocusName } from '@/features/palace-scenes/utils/palaceLocalization';
+import { palaceSceneAspectRatio } from '@/features/palace-scenes/utils/palaceCapacity';
 
 type PalaceLocusMapProps = {
   scene: PalaceScene;
@@ -29,7 +30,7 @@ export function PalaceLocusMap({
   const { styles } = useStyles();
   const { language, t } = useTranslation('palace');
   return (
-    <View style={[styles.canvas, height ? { height } : undefined]}>
+    <View style={[styles.canvas, { aspectRatio: palaceSceneAspectRatio(scene.id) }, height ? { height } : undefined]}>
       <AppImage imageUrl={scene.imageUrl} imageSource={scene.imageSource} style={StyleSheet.absoluteFillObject} />
       <View pointerEvents="none" style={styles.floor} />
       <Svg pointerEvents="none" style={StyleSheet.absoluteFillObject} viewBox="0 0 100 100" preserveAspectRatio="none" accessibilityElementsHidden>
@@ -46,20 +47,20 @@ export function PalaceLocusMap({
       {loci.map((locus, index) => {
         const isPlaced = index < placedCount;
         const isActive = index === activeIndex;
+        const marker = <View style={[styles.marker, isPlaced && styles.markerPlaced, isActive && styles.markerActive, !onSelect && styles.previewMarker]}>
+          <Text style={styles.markerText}>{index + 1}</Text>
+        </View>;
         return (
           <View key={locus.id} style={[styles.markerAnchor, { left: `${locus.xPercent}%`, top: `${locus.yPercent}%` }]}>
             {isActive ? <View pointerEvents="none" style={styles.activeHalo} /> : null}
-            <Pressable
+            {onSelect ? <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t('locusLabel')} ${index + 1}: ${getPalaceLocusName(locus, language)}`}
-              accessibilityState={{ selected: isActive, disabled: !onSelect }}
-              disabled={!onSelect}
-              onPress={() => onSelect?.(index)}
+              accessibilityState={{ selected: isActive }}
+              onPress={() => onSelect(index)}
               style={styles.markerTapTarget}>
-              <View style={[styles.marker, isPlaced && styles.markerPlaced, isActive && styles.markerActive]}>
-                <Text style={styles.markerText}>{index + 1}</Text>
-              </View>
-            </Pressable>
+              {marker}
+            </Pressable> : <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{marker}</View>}
           </View>
         );
       })}
@@ -69,9 +70,6 @@ export function PalaceLocusMap({
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   canvas: {
-    // Keep the canvas in the same 4:3 aspect ratio as authored Palace
-    // scenes. This prevents `cover` from cropping the image away from the
-    // percentage-based locus coordinates.
     aspectRatio: 4 / 3,
     borderColor: theme.violetLine,
     borderRadius: appRadii.card,
@@ -109,13 +107,14 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     borderWidth: 3,
     height: 34,
     justifyContent: 'center',
-    boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.18)',
+    ...appShadows.mapMarker,
     width: 34,
   },
+  previewMarker: { width: 21, height: 21, borderWidth: 2, borderRadius: appRadii.r11 },
   activeHalo: {
     backgroundColor: 'rgba(255, 196, 63, 0.28)',
     borderColor: 'rgba(255, 255, 255, 0.78)',
-    borderRadius: 28,
+    borderRadius: appRadii.r28,
     borderWidth: 2,
     height: 52,
     position: 'absolute',
@@ -134,6 +133,6 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   markerText: {
     color: 'white',
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.caption.fontSize,
+    fontSize: appTextStyles.figmaCaption.fontSize,
   },
 }));

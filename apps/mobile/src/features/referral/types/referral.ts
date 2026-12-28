@@ -11,6 +11,8 @@ export interface ReferralProgramMilestoneConfig {
 
 export interface ReferralProgramConfig {
   isEnabled: boolean;
+  requireCompletedRecall: boolean;
+  monthlyInviterLimit: number;
   inviterRewardAiCredits: number;
   inviterRewardPremiumDays: number;
   inviteeRewardAiCredits: number;

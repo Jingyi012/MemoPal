@@ -1,1 +1,1 @@
-export { default } from '@/features/leaderboard/screens/LeaderboardCenterScreen';
+export { default } from '@/features/leaderboard/screens/CommunityLeaderboardScreen';

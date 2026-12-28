@@ -1,21 +1,22 @@
-import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getLeaderboardPodiumSlots } from '../src/features/leaderboard/utils/leaderboardPodium.ts';
+import assert from 'node:assert/strict';
+import { rankedEntries } from '../src/features/leaderboard/utils/leaderboardPodium.ts';
 
-const entry = (rank, alias, isCurrentUser = false) => ({ rank, alias, score: 0, isCurrentUser });
+const peer = { rank: 1, alias: 'Bee', score: 5, isCurrentUser: false };
 
-test('keeps gold, silver and bronze slots visible when the board has fewer than three ranks', () => {
-  const slots = getLeaderboardPodiumSlots([entry(1, 'You', true)]);
-
-  assert.deepEqual(slots.map(({ rank, entry: player }) => [rank, player?.alias ?? null]), [
-    [2, null], [1, 'You'], [3, null],
-  ]);
+test('standings preserve tied aliases and show the learner first among equals', () => {
+  const entries = Object.freeze([peer, { ...peer, alias: 'Sky' }]);
+  const rows = rankedEntries(entries, 1, 5);
+  assert.deepEqual(rows.map(row => row.alias), ['', 'Bee', 'Sky']);
+  assert.equal(rows[0].isCurrentUser, true);
 });
 
-test('prefers the current player for a tied podium rank without inventing another entry', () => {
-  const slots = getLeaderboardPodiumSlots([entry(1, 'Learner 1'), entry(1, 'You', true)]);
+test('standings include an absent learner outside the leading ranks exactly once', () => {
+  const rows = rankedEntries([peer], 42, 1);
+  assert.deepEqual(rankedEntries(rows, 42, 1).map(row => row.rank), [1, 42]);
+});
 
-  assert.equal(slots.length, 3);
-  assert.equal(slots[1].entry?.alias, 'You');
-  assert.equal(slots.filter(({ entry: player }) => player != null).length, 1);
+test('standings do not invent scores or empty podium slots', () => {
+  assert.deepEqual(rankedEntries([], null, 0), []);
+  assert.deepEqual(rankedEntries([peer], null, 0), [peer]);
 });

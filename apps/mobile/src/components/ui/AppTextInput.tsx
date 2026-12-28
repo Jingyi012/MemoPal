@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { StyleSheet, TextInput as NativeTextInput, type TextInputProps } from 'react-native';
 import { cssInterop, useColorScheme } from 'nativewind';
-import { appFontWeights, appTextStyles } from '@/theme/designSystem';
+import { appFontWeights, appTextStyles, isAppFontFamily } from '@/theme/designSystem';
 import { memopalThemes } from '@/theme/memopalTheme';
 
 export type AppTextInputRef = NativeTextInput;
@@ -11,9 +11,9 @@ export const AppTextInput = forwardRef<NativeTextInput, TextInputProps>(function
   const { colorScheme } = useColorScheme();
   const theme = memopalThemes[colorScheme ?? 'light'];
   const family = StyleSheet.flatten(style)?.fontFamily;
-  const weight = family ? appFontWeights[family as keyof typeof appFontWeights] : undefined;
+  const weight = family && isAppFontFamily(family) ? appFontWeights[family] : undefined;
   return <NativeTextInput ref={ref} {...props} placeholderTextColor={placeholderTextColor ?? theme.inkSoft}
-    style={[{ fontFamily: appTextStyles.body.fontFamily, fontSize: appTextStyles.body.fontSize, color: theme.ink }, weight && { fontWeight: weight }, style]} />;
+    style={[{ fontFamily: appTextStyles.figmaBody.fontFamily, fontSize: appTextStyles.figmaBody.fontSize, color: theme.ink }, weight && { fontWeight: weight }, style]} />;
 });
 
 cssInterop(AppTextInput, { className: 'style' });

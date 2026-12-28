@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - "apps/admin/**"
+      - "apps/mobile/package.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".dockerignore"
       - "shared/**"
       - "deploy/**"
       - ".github/workflows/deploy-admin.yml"
@@ -141,5 +145,20 @@ jobs:
             exit 1
           fi
 
+          # A running nginx container can still serve an incomplete Vite build.
+          docker compose exec -T admin sh -eu <<'CHECK_ADMIN'
+          cd /usr/share/nginx/html
+          attempts=0
+          until wget -qO- http://127.0.0.1/ | grep -q 'id="root"'; do
+            attempts=$((attempts + 1))
+            if [ "$attempts" -ge 10 ]; then echo "Admin homepage unavailable"; exit 1; fi
+            sleep 1
+          done
+          assets=$(grep -Eo '/assets/[a-zA-Z0-9_.-]+\.(js|css)"' index.html | tr -d '"')
+          echo "$assets" | grep -q '\.js$' || { echo "Missing admin entry script"; exit 1; }
+          for asset in $assets; do
+            test -s ".$asset" || { echo "Missing admin asset $asset"; exit 1; }
+          done
+          CHECK_ADMIN
           docker compose ps
           EOF

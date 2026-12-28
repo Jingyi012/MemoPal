@@ -1,3 +1,1 @@
-import NumberPegFamiliarityScreen from '@/features/number-peg/screens/NumberPegFamiliarityScreen';
-
-export default NumberPegFamiliarityScreen;
+export { default } from '@/features/education/components/LegacyMemoryCollectionRedirect';

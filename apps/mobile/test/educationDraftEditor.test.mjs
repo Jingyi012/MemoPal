@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 registerHooks({ resolve(specifier, context, nextResolve) {
   return nextResolve(specifier === './educationStudyList' ? `${specifier}.ts` : specifier, context);
 } });
-const { newDraftUnit, addDraftWords, changeDraftWord, draftUnitsReady, draftUnitsPayload } = await import('../src/features/education/utils/educationDraftEditor.ts');
+const { insertDraftLesson, moveDraftLesson, draftPositions, newDraftUnit, addDraftWords, changeDraftWord, draftUnitsReady, draftUnitsPayload } = await import('../src/features/education/utils/educationDraftEditor.ts');
 
 test('named units preserve pasted meanings, word order and chosen unit boundaries', () => {
   const a = newDraftUnit('Directions'); const b = newDraftUnit('Up and down');
@@ -54,4 +54,26 @@ test('save errors distinguish connection failures and hide server internals', ()
   const failure = { response: { status: 500, data: { message: 'private database stack trace' } } };
   assert.equal(educationDraftSaveError(failure, false).includes('stack trace'), false);
   assert.match(educationDraftSaveError({ response: { status: 400 } }, true), /空单元/);
+});
+
+test('changing an adapted word picture keeps its text and permits returning to automatic art', () => {
+  const units = [{ id: 'a', title: 'Animals', words: [{ id: 'x', text: 'fox', meaning: null }] }];
+  const path = '/content/course-cover/fox_0123456789abcdef.webp';
+  const edited = changeDraftWord(units, 'x', 'a', 'fox', '', path);
+  assert.equal(edited[0].words[0].imagePath, path);
+  assert.equal(units[0].words[0].imagePath, undefined);
+  const cleared = changeDraftWord(edited, 'x', 'a', 'fox', '', null);
+  assert.equal(cleared[0].words[0].imagePath, undefined);
+  assert.equal(cleared[0].words[0].text, 'fox');
+});
+
+test('inserting and moving lessons keeps each unit together on save', () => {
+  const a = newDraftUnit('Park');
+  const b = newDraftUnit('Town');
+  const { units, lesson } = insertDraftLesson([a, b], a.id, false);
+  assert.deepEqual(units.map(item => item.id), [a.id, lesson.id, b.id]);
+  const moved = moveDraftLesson(units, 1, 2);
+  assert.deepEqual(moved.map(item => item.id), [b.id, a.id, lesson.id]);
+  assert.deepEqual(draftUnitsPayload(moved, false).map(item => !!item.continueUnit), [false, false, true]);
+  assert.deepEqual(draftPositions(moved.filter(item => item.id !== a.id)), [{group: 1, lesson: 1}, {group: 2, lesson: 1}]);
 });

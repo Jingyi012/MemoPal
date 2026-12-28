@@ -29,3 +29,11 @@ export interface NotificationUpsertRequest {
   isDeleted?: boolean;
   deletedAt?: string | null;
 }
+
+export interface CreateInAppNotificationInput {
+  type: NotificationType;
+  title: string;
+  body: string;
+  referenceId?: string;
+  referenceType?: string;
+}

@@ -10,3 +10,10 @@ export function isReviewOverdue(
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return due.getTime() < startOfToday.getTime();
 }
+
+export function formatReviewTime(value: string, zh: boolean) {
+  const date = new Date(value);
+  const pad = (number: number) => String(number).padStart(2, '0');
+  return zh ? `${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`
+    : date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}

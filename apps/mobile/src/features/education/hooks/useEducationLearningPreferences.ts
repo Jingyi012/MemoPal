@@ -5,8 +5,9 @@ import type { LearningPreferences } from '../utils/educationLearningPreferences'
 const key = (userId: string) => ['education', 'learning-preferences', userId] as const;
 export function useEducationLearningPreferences(userId: string) {
   const client = useQueryClient();
-  const query = useQuery({ queryKey: key(userId), queryFn: () => educationLearningPreferences.read(userId), enabled: !!userId });
+  const query = useQuery({ networkMode: 'always', queryKey: key(userId), queryFn: () => educationLearningPreferences.read(userId), enabled: !!userId });
   const save = useMutation({
+    networkMode: 'always',
     mutationFn: async (input: { userId: string; preferences: LearningPreferences }) => {
       if (!input.userId) throw new Error('Sign in to save learning preferences.');
       await educationLearningPreferences.save(input.userId, input.preferences);

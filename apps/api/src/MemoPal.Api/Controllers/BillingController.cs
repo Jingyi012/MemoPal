@@ -19,6 +19,15 @@ namespace MemoPal.Api.Controllers;
 public sealed class BillingController : ApiControllerBase
 {
     private const string WebhookSecretHeaderName = "X-MemoPal-Webhook-Secret";
+
+    public sealed record AppleNotificationRequest(string SignedPayload);
+
+    [AllowAnonymous]
+    [HttpPost("webhooks/apple")]
+    [RequestSizeLimit(131072)]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> Apple([FromBody] AppleNotificationRequest request, CancellationToken ct)
+        => Ok(await Sender.Send(new ReceiveAppleNotification(request.SignedPayload), ct));
     private readonly BillingWebhookOptions _webhookOptions;
 
     public BillingController(ISender sender, IOptions<BillingWebhookOptions> webhookOptions) : base(sender)

@@ -14,7 +14,7 @@ import { MatchingInput } from './MatchingInput';
 import { WrittenResponseInput } from './WrittenResponseInput';
 import { PhotoResponseInput } from './PhotoResponseInput';
 import { VoiceResponseInput } from './VoiceResponseInput';
-import { CorrectAnswerContext, QuestionFeedbackContext, QuestionHintsContext } from './questionInputStyles';
+import { CorrectAnswerContext, MemoQuestionStyleContext, QuestionFeedbackContext, QuestionHintsContext } from './questionInputStyles';
 
 export type QuestionInputLabels = Readonly<{
   trueLabel: string;
@@ -80,6 +80,7 @@ type QuestionInputProps = Readonly<{
   feedback?: boolean | null;
   correctAnswer?: EducationAttemptAnswerDto | null;
   showHints?: boolean;
+  memoStyle?: boolean;
   onUploadAttachment?: (file: EducationResponseAttachmentFile, kind: 'photo' | 'audio') => Promise<string>;
   onRecordingChange?: (recording: boolean) => void;
   onSketchWorkChange?: (hasUnsavedWork: boolean, processing: boolean) => void;
@@ -87,7 +88,13 @@ type QuestionInputProps = Readonly<{
 }>;
 
 export function QuestionInput(props: QuestionInputProps) {
-  return <QuestionFeedbackContext.Provider value={props.feedback ?? null}><CorrectAnswerContext.Provider value={props.correctAnswer ?? null}><QuestionHintsContext.Provider value={props.showHints ?? true}><QuestionInputFields {...props} /></QuestionHintsContext.Provider></CorrectAnswerContext.Provider></QuestionFeedbackContext.Provider>;
+  return <MemoQuestionStyleContext.Provider value={props.memoStyle ?? false}>
+    <QuestionFeedbackContext.Provider value={props.feedback ?? null}>
+      <CorrectAnswerContext.Provider value={props.correctAnswer ?? null}>
+        <QuestionHintsContext.Provider value={props.showHints ?? true}><QuestionInputFields {...props} /></QuestionHintsContext.Provider>
+      </CorrectAnswerContext.Provider>
+    </QuestionFeedbackContext.Provider>
+  </MemoQuestionStyleContext.Provider>;
 }
 
 function QuestionInputFields(props: QuestionInputProps) {

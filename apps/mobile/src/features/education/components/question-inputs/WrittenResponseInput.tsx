@@ -25,7 +25,7 @@ export function WrittenResponseInput({ question, value, onChange, hint, placehol
       onChangeText={text => onChange({ type: 'written-response', text })}
       placeholder={placeholder}
       placeholderTextColor={theme.inkSoft}
-      style={[styles.input, { minHeight: 150, lineHeight: appTextStyles.body.lineHeight, textAlignVertical: 'top' }, disabled && styles.optionDisabled]}
+      style={[styles.input, { minHeight: 150, lineHeight: appTextStyles.figmaBody.lineHeight, textAlignVertical: 'top' }, disabled && styles.optionDisabled]}
       textAlignVertical="top"
       value={value.text}
     />

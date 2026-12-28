@@ -1,6 +1,4 @@
 import type { MemoryGoalType } from '@/features/memory-sets';
-import type { ComposerOrigin } from './techniqueRecommendation';
-
 export function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -41,10 +39,6 @@ export function parseComposerGoal(value: string | string[] | undefined): MemoryG
     : 'spelling';
 }
 
-export function parseComposerOrigin(value: string | string[] | undefined): ComposerOrigin {
-  return firstParam(value) === 'global' ? 'global' : 'palace';
-}
-
 export function suggestMemoryTitle(goalType: MemoryGoalType, items: string[]): string {
   const labels: Record<MemoryGoalType, string> = {
     spelling: 'Spelling practice',
@@ -58,4 +52,17 @@ export function suggestMemoryTitle(goalType: MemoryGoalType, items: string[]): s
   const preview = firstItem.length > 28 ? `${firstItem.slice(0, 28).trimEnd()}…` : firstItem;
   const remaining = Math.max(0, items.filter((item) => item.trim()).length - 1);
   return `${labels[goalType]} · ${preview}${remaining ? ` + ${remaining} more` : ''}`;
+}
+
+/** Old creation links may contain unsaved rows. Never overwrite a saved memory with them. */
+export function courseImportDestination(params: {
+  memorySetId?: string | string[]; items?: string | string[]; title?: string | string[];
+  sceneId?: string | string[]; ocrDraftId?: string | string[]; draftDirty?: string | string[];
+}) {
+  const memorySetId = firstParam(params.memorySetId);
+  const items = parseComposerItems(params.items);
+  if (memorySetId && !firstParam(params.ocrDraftId) && (!items.length || firstParam(params.draftDirty) === '0')) {
+    return { memorySetId };
+  }
+  return { initialWords: items.join('\n'), initialTitle: firstParam(params.title), initialRoom: firstParam(params.sceneId) };
 }

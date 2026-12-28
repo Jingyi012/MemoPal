@@ -47,8 +47,15 @@ export function useEducationGuardianRequests() {
   const guardianLinks = useQuery({
     queryKey: EDUCATION_MEMBERSHIP_KEYS.guardianLinks(user?.id),
     queryFn: educationRelationshipApi.getMyGuardianLinks,
-    enabled: Boolean(user?.id),
+    enabled: Boolean(user?.id && user.accountMode !== 'RestrictedLearner'),
     staleTime: 60_000,
+    refetchOnMount: 'always',
+  });
+  const create = useMutation({
+    mutationFn: educationRelationshipApi.createGuardianLink,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: EDUCATION_MEMBERSHIP_KEYS.guardianLinks(user?.id) });
+    },
   });
   const confirm = useMutation({
     mutationFn: educationRelationshipApi.confirmGuardianLink,
@@ -70,5 +77,5 @@ export function useEducationGuardianRequests() {
     },
     retry: false,
   });
-  return { guardianLinks, confirm, decline };
+  return { guardianLinks, create, confirm, decline };
 }

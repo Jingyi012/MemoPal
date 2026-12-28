@@ -14,6 +14,7 @@ export function useAvatars() {
   const avatars = useMemo(() => query.data?.filter((avatar) => isMomoPortrait(avatar.key)) ?? [], [query.data]);
 
   return {
+    query,
     avatars,
     isLoading: query.isLoading,
     refetch: query.refetch,

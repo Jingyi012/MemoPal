@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
-import {
-  canAccessMemoryModule,
-  listEnabledMemoryModules,
-} from './memory-access';
+import { canAccessMemoryModule, listEnabledMemoryModules } from './memory-access';
 import { getMemoryModuleFlags } from './memory-flags';
 import type { MemoryMethod } from './memory.types';
 

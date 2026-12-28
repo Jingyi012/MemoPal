@@ -37,7 +37,7 @@ public sealed class SubscriptionCreditWorker(IServiceScopeFactory scopes, ILogge
         var now = DateTime.UtcNow;
         var active = db.UserSubscriptions.Where(s => !s.IsDeleted && s.StartedAt <= now &&
             (s.Status == "active" || s.Status == "canceled") && (s.ExpiresAt == null || s.ExpiresAt > now));
-        var expired = db.UserSubscriptions.Where(s => !s.IsDeleted && (s.Provider == "android" || s.Provider == "ios")
+        var expired = db.UserSubscriptions.Where(s => !s.IsDeleted && (s.Provider == "android" || s.Provider == "ios" || s.Provider == "stripe")
             && s.ExpiresAt <= now && (s.Status == "active" || s.Status == "canceled"));
         var users = active.Where(s => s.Provider != "referral").Select(s => s.UserId).Union(expired.Select(s => s.UserId));
         string? after = null;

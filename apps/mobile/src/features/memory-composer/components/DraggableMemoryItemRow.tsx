@@ -1,6 +1,6 @@
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
@@ -13,11 +13,11 @@ import Animated, {
   interpolateColor,
   runOnJS,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 const ITEM_GAP = 8;
 const ReorderContext = createContext<SharedValue<{ from: number; to: number; stride: number }> | null>(null);
 
@@ -68,7 +68,7 @@ export function DraggableMemoryItemRow({
   const dragActivated = useSharedValue(false);
   const dropCompleted = useSharedValue(false);
   const [isDragging, setIsDragging] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
 
   const finishDrag = useCallback((from: number, to: number) => {
     if (from !== to) {
@@ -226,14 +226,14 @@ export function DraggableMemoryItemRow({
           onAccessibilityAction={handleAccessibilityAction}
           hitSlop={4}
           style={[styles.dragHandle, handleAnimatedStyle]}>
-          <GripVertical size={19} color={theme.inkSoft} />
+          <GripVertical size={appIconSizes.largePlus} color={theme.inkSoft} />
         </Animated.View>
       </GestureDetector>
       <AnimatedPressable
         accessibilityLabel={`${removeLabel} ${item.value || `${index + 1}`}`}
         onPress={onRemove}
         style={styles.removeButton}>
-        <Trash2 size={16} color={theme.inkSoft} />
+        <Trash2 size={appIconSizes.medium} color={theme.inkSoft} />
       </AnimatedPressable>
     </Animated.View>
   );
@@ -244,7 +244,7 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     minHeight: 53,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: appSpacing.fine,
     borderRadius: appRadii.control,
     borderWidth: 1.5,
     borderColor: theme.line,
@@ -267,13 +267,13 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: theme.violet,
   },
-  itemNumberText: { color: 'white', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  itemNumberText: { color: 'white', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   itemInput: {
     flex: 1,
     minHeight: 43,
     color: theme.ink,
     fontFamily: typography.bodySemibold,
-    fontSize: appTextStyles.label.fontSize,
+    fontSize: appTextStyles.figmaLabel.fontSize,
     paddingVertical: appSpacing.sm,
   },
   dragHandle: {

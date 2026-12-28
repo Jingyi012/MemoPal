@@ -4,6 +4,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace MemoPal.Infrastructure.Persistence;
 
+public sealed class StoreProductConfiguration : IEntityTypeConfiguration<StoreProduct>
+{
+    public void Configure(EntityTypeBuilder<StoreProduct> b)
+    {
+        b.Property(x => x.Sku).HasMaxLength(128);
+        b.HasIndex(x => x.Sku).IsUnique();
+    }
+}
+
 public sealed class AiCreditGrantConfiguration : IEntityTypeConfiguration<AiCreditGrant>
 {
     public void Configure(EntityTypeBuilder<AiCreditGrant> b)

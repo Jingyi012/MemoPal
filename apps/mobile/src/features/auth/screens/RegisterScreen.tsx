@@ -1,25 +1,18 @@
 import { mobileImages } from '@/core/appImages';
+import { AuthIntro } from '../components/AuthIntro';
 import { AppText as Text } from '@/components/ui/AppText';
-import { appTextStyles, fontFamilies } from '@/theme/designSystem';
+import {appIconSizes, appTextStyles, fontFamilies} from '@/theme/designSystem';
 import { AuthLayout } from '../components/AuthLayout';
 import { AuthField } from '../components/AuthField';
 import { authApi } from '@/features/auth/api/auth';
 import { referralApi } from '@/features/referral/api/referral';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { useColorScheme } from 'nativewind';
-import { memopalThemes } from '@/theme/memopalTheme';
 import { useAuth } from '@/contexts/AuthProvider';
-import {
-  getFacebookAccessToken,
-  getGoogleIdToken,
-  isFacebookLoginConfigured,
-  isGoogleLoginConfigured,
-} from '@/features/auth/services/socialAuth.service';
+import { getFacebookAccessToken, getGoogleIdToken, isFacebookLoginConfigured, isGoogleLoginConfigured } from '@/features/auth/services/socialAuth.service';
 import { syncEntitlementToLocal } from '@/features/subscription/services/subscription.service';
 import { LoginMethods } from '@/features/auth/types/auth';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -27,6 +20,7 @@ import Toast from 'react-native-toast-message';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { getSafeAuthReturnTo } from '@/features/auth/utils/safeAuthReturnTo';
 import { getSafeReferralCode } from '@/features/auth/utils/safeReferralCode';
+import { getApiErrorMessage } from '@/core/api/apiClient';
 
 const DEFAULT_LOGIN_METHODS: LoginMethods = {
   emailPassword: true,
@@ -35,8 +29,6 @@ const DEFAULT_LOGIN_METHODS: LoginMethods = {
 };
 
 export default function Register() {
-  const { colorScheme } = useColorScheme();
-  const theme = memopalThemes[colorScheme ?? 'light'];
   const router = useRouter();
   const { returnTo: returnToParam, referralCode: referralCodeParam } = useLocalSearchParams<{ returnTo?: string | string[]; referralCode?: string | string[] }>();
   const returnTo = getSafeAuthReturnTo(Array.isArray(returnToParam) ? returnToParam[0] : returnToParam);
@@ -107,23 +99,22 @@ export default function Register() {
             text1: 'Referral applied',
             text2: 'Your referral rewards were added.',
           });
-        } catch (referralError: any) {
+        } catch (referralError: unknown) {
           Toast.show({
             type: 'info',
             text1: 'Account created',
             text2:
-              referralError?.message ||
-              'We could not apply the referral code. You can redeem it later in Referral screen.',
+              getApiErrorMessage(referralError, 'We could not apply the referral code. You can redeem it later in Referral screen.'),
           });
         }
       }
 
       continueAfterRegistration();
-    } catch (error: any) {
+    } catch (error: unknown) {
       Toast.show({
         type: 'error',
         text1: t('registrationFailed'),
-        text2: error?.message || t('tryAgain'),
+        text2: getApiErrorMessage(error, t('tryAgain')),
       });
     } finally {
       setIsSubmitting(false);
@@ -132,24 +123,10 @@ export default function Register() {
 
   return (
     <AuthLayout terms={t('terms')}>
-        <LinearGradient
-          colors={[theme.violetDeep, theme.berryDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 10, boxShadow: '0px 4px 12px rgba(43, 42, 61, 0.16)' }}
-          className="self-center mb-6 h-20 w-20 items-center justify-center"
-          >
-          <Text style={appTextStyles.phrase}>🧠</Text>
-        </LinearGradient>
-
-        <Text className="mb-2 text-center text-ink" style={[appTextStyles.display, { fontFamily: fontFamilies.bodySemibold }]}>{t('signUp')}</Text>
-
-        <Text className="mb-8  text-center text-ink-soft">
-          {t('createDescription')}
-        </Text>
+        <AuthIntro title={t('signUp')} description={t('createDescription')} />
 
         {!hasEnabledMethod && (
-          <Text className="mb-4 text-center text-accent-berry" style={appTextStyles.label}>
+          <Text className="mb-4 text-center text-accent-berry" style={appTextStyles.figmaLabel}>
             {t('registrationUnavailable')}
           </Text>
         )}
@@ -196,7 +173,7 @@ export default function Register() {
               onPress={handleRegister}
               disabled={!canSubmit || isSubmitting}
               className={`mb-3 w-full items-center justify-center rounded-2xl px-6 py-4 ${!canSubmit || isSubmitting ? 'bg-line' : 'bg-primary'}`}>
-              <Text className={`font-medium ${!canSubmit || isSubmitting ? 'text-ink-soft' : 'text-white'}`}>
+              <Text className={`${!canSubmit || isSubmitting ? 'text-ink-soft' : 'text-white'}`} style={appTextStyles.buttonLabel}>
                 {isSubmitting ? t('creatingAccount') : t('signUp')}
               </Text>
             </AnimatedPressable>
@@ -221,11 +198,11 @@ export default function Register() {
                 const idToken = await getGoogleIdToken();
                 await loginWithGoogle(idToken);
                 continueAfterRegistration();
-              } catch (error: any) {
+              } catch (error: unknown) {
                 Toast.show({
                   type: 'error',
                   text1: 'Google login failed',
-                  text2: error?.message || 'Please try again.',
+                  text2: getApiErrorMessage(error, 'Please try again.'),
                 });
               } finally {
                 setIsSubmitting(false);
@@ -259,11 +236,11 @@ export default function Register() {
                 const token = await getFacebookAccessToken();
                 await loginWithFacebook(token);
                 continueAfterRegistration();
-              } catch (error: any) {
+              } catch (error: unknown) {
                 Toast.show({
                   type: 'error',
                   text1: 'Facebook login failed',
-                  text2: error?.message || 'Please try again.',
+                  text2: getApiErrorMessage(error, 'Please try again.'),
                 });
               } finally {
                 setIsSubmitting(false);
@@ -271,7 +248,7 @@ export default function Register() {
             }}
             disabled={isSubmitting}
             className="mb-3 w-full flex-row items-center justify-center gap-3 rounded-2xl border-2 border-line bg-surface px-6 py-4">
-            <Ionicons name="logo-facebook" size={18} color="#1877F2" />
+            <Ionicons name="logo-facebook" size={appIconSizes.large} color="#1877F2" />
             <Text className="text-ink" style={{ fontFamily: fontFamilies.bodySemibold }}>{t('continueFacebook')}</Text>
           </AnimatedPressable>
         )}

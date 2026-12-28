@@ -1,2 +1,1 @@
-import EducationPublicCoursesScreen from '@/features/education/screens/EducationPublicCoursesScreen';
-export default function DiscoverRoute() { return <EducationPublicCoursesScreen discoveryEntry nested />; }
+export { default } from '@/features/education/screens/MemoCourseCatalogScreen';

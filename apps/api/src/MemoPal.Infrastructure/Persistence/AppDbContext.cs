@@ -9,6 +9,9 @@ namespace MemoPal.Infrastructure.Persistence;
 public class AppDbContext : DbContext, IAppDbContext
 {
     public DbSet<AiCreditGrant> AiCreditGrants => Set<AiCreditGrant>();
+    public DbSet<StoreProduct> StoreProducts => Set<StoreProduct>();
+    public DbSet<WebOrder> WebOrders => Set<WebOrder>();
+    public DbSet<WebPayment> WebPayments => Set<WebPayment>();
     public DbSet<AiGeneration> AiGenerations => Set<AiGeneration>();
     public DbSet<AiCreditEntry> AiCreditEntries => Set<AiCreditEntry>();
     public DbSet<LeaderboardSeason> LeaderboardSeasons => Set<LeaderboardSeason>();
@@ -257,6 +260,13 @@ public class AppDbContext : DbContext, IAppDbContext
             b.HasOne(x => x.Lesson).WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.ApplyConfiguration(new AiCreditGrantConfiguration());
+        modelBuilder.ApplyConfiguration(new StoreProductConfiguration());
+        modelBuilder.ApplyConfiguration(new WebOrderConfiguration());
+        modelBuilder.Entity<WebPayment>(b =>
+        {
+            b.HasIndex(x => new { x.UserId, x.Status });
+            b.HasOne<WebOrder>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.ApplyConfiguration(new AiGenerationConfiguration());
         modelBuilder.ApplyConfiguration(new AiCreditEntryConfiguration());
         modelBuilder.Entity<LeaderboardSeason>(b =>

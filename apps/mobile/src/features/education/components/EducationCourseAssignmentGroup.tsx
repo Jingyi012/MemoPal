@@ -28,5 +28,5 @@ export function EducationCourseAssignmentGroup({ courseTitle, assignments, onOpe
 const useStyles = createThemedStyles(theme => StyleSheet.create({
   course: { gap: appSpacing.sm },
   title: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  assignments: { gap: 9 },
+  assignments: { gap: appSpacing.smPlus },
 }));

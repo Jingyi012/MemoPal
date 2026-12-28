@@ -1,3 +1,4 @@
+import type { RecallPlace } from '../utils/recallPlaces';
 export type EducationPracticeQuestionType =
   | 'single-choice'
   | 'multiple-select'
@@ -34,6 +35,8 @@ export type EducationPublicCourseSummary = Readonly<{
   subjectCode?: string | null;
   learningStage?: string | null;
   languageCode?: string | null;
+  description?: string | null;
+  coverImagePath?: string | null;
 }>;
 
 export type EducationPublicAssessmentSummary = Readonly<{
@@ -45,6 +48,7 @@ export type EducationPublicAssessmentSummary = Readonly<{
 }>;
 
 export type EducationPublicCourseDetail = Readonly<Omit<EducationPublicCourseSummary, 'assessmentCount' | 'questionCount'> & {
+  memorySources?: readonly import('./memoryCourseSource.types').MemoryCourseSource[] | null;
   units?: readonly Readonly<{ id: string; title: string; position: number; objectiveIds: readonly string[] }>[];
   assessments: readonly EducationPublicAssessmentSummary[];
   objectives: readonly Readonly<{
@@ -103,6 +107,14 @@ export type EducationGuidedSessionQuestion = Readonly<{
   progress: EducationGuidedQuestionProgress;
 }>;
 
+export type GuidedStarterRoomResult = Readonly<{
+  places?: RecallPlace[];
+  wordCount: number;
+  recallCorrect: number;
+  recallCount: number;
+  savedRoom?: Readonly<{ reward?: import('../services/submitRoomRecall').RecallReward; sceneId: string; memorySetId: string; name: string }>;
+}>;
+
 export type EducationGuidedLearningSession = Readonly<{
   sessionId: string;
   courseId: string;
@@ -112,7 +124,6 @@ export type EducationGuidedLearningSession = Readonly<{
   assessmentTitle: string;
   assessmentVersion: number;
   version: number;
-  startedAtUtc: string;
   completedAtUtc: string | null;
   isComplete: boolean;
   questions: readonly EducationGuidedSessionQuestion[];
@@ -125,15 +136,22 @@ export type EducationGuidedLessonProgress = Readonly<{
   objectives: readonly Readonly<{ objectiveId: string; objectiveTitle: string }>[];
   assessmentVersion: number;
   questionCount: number;
-  questionsAttempted: number;
   questionsSolved: number;
-  neverSolvedQuestionCount: number;
   latestIncorrectQuestionCount: number;
   isStarted: boolean;
   isComplete: boolean;
   sessionId: string | null;
   sessionVersion: number | null;
   completedAtUtc: string | null;
+}>;
+
+export type EducationPublicVocabularyItem = Readonly<{
+  studyItemId: string;
+  courseId: string;
+  courseTitle: string;
+  word: string;
+  meaning: string | null;
+  languageCode: string | null;
 }>;
 
 export type EducationGuidedCourseProgress = Readonly<{
@@ -179,6 +197,7 @@ export type EducationClassroomLearningContent = Readonly<{
       contentVersion: number;
       reviewStatus: string;
       contentOrigin: string;
+      imagePath?: string | null;
       illustrationCode?: string | null;
     }>[];
   }>[];

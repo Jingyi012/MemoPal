@@ -33,7 +33,10 @@ export function useMemoryFolderMutations() {
   const deleteFolder = useMutation({
     mutationFn: (folderId: string) => memoryFolderApi.delete(folderId),
     retry: false,
-    onSuccess: invalidate,
+    onSuccess: () => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ['education', 'personal'] });
+    },
   });
   return { createFolder, renameFolder, deleteFolder };
 }

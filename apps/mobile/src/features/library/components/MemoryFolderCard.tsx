@@ -14,7 +14,7 @@ export function MemoryFolderCard({ folder, onOpen, onLongPress, variant = 'list'
   const zh = language === 'zh';
   return <LearningLibraryCardSurface grid={variant === 'card'} title={folder.name}
     source={folder.description || (zh ? '记忆合集' : 'Memory collection')}
-    metadata={`${folder.memorySetCount} ${folder.memorySetCount === 1 ? t('list') : t('lists')} · ${folder.itemCount} ${folder.itemCount === 1 ? t('item') : t('items')}`}
+    metadata={`${folder.memorySetCount} ${t(folder.memorySetCount === 1 ? 'memory' : 'memories')} · ${folder.itemCount} ${folder.itemCount === 1 ? t('item') : t('items')}`}
     mark="" action={t('communityOpenAction')} removeLabel={`${t('openActions')}: ${folder.name}`}
     onPress={onOpen} onRemove={onLongPress} menuIcon="ellipsis-horizontal"
     coverArtwork={<View style={styles.cover}><Text style={styles.emoji}>{folder.emoji || '📚'}</Text></View>} />;

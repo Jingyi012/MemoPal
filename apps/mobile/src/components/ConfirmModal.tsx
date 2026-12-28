@@ -124,7 +124,7 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     maxWidth: 360,
     width: '100%',
   },
-  dialogContent: { alignItems: 'center', padding: 22 },
+  dialogContent: { alignItems: 'center', padding: appSpacing.xlPlus },
   buttonSlot: { flexGrow: 1, flexBasis: 110, minHeight: 48 },
   icon: {
     alignItems: 'center',
@@ -138,7 +138,7 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     color: theme.ink,
     fontFamily: typography.displayExtraBold,
     fontSize: appTextStyles.prompt.fontSize,
-    marginTop: 14,
+    marginTop: appSpacing.comfortable,
     textAlign: 'center',
   },
   subjectCard: {
@@ -149,15 +149,15 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     borderRadius: appRadii.control,
     borderWidth: 1.5,
     justifyContent: 'center',
-    marginTop: 14,
+    marginTop: appSpacing.comfortable,
     minHeight: 54,
     paddingHorizontal: appSpacing.lg,
-    paddingVertical: 10,
+    paddingVertical: appSpacing.compact,
   },
   subject: {
     color: theme.ink,
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.body.fontSize,
+    fontSize: appTextStyles.figmaBody.fontSize,
     textAlign: 'center',
   },
   description: {
@@ -168,8 +168,8 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     paddingHorizontal: appSpacing.xs,
     textAlign: 'center',
   },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: appSpacing.xl, width: '100%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.compact, marginTop: appSpacing.xl, width: '100%' },
   alternativeButton: {
-    marginTop: 18,
+    marginTop: appSpacing.lgPlus,
   },
 }));

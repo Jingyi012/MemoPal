@@ -1,16 +1,14 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appSpacing, appTextStyles} from '@/theme/designSystem';
+import { createThemedStyles } from '@/theme/createThemedStyles';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useColorScheme } from 'nativewind';
-import { memopalTheme as theme, memopalThemes } from '@/theme/memopalTheme';
 
 /** Web-only tab bar: React Navigation's default bar still forwards deprecated pointerEvents props. */
 export function WebTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { colorScheme } = useColorScheme();
-  const palette = memopalThemes[colorScheme ?? 'light'];
+  const { styles, theme } = useStyles();
   return (
-    <View style={[styles.bar, { backgroundColor: palette.paper, borderTopColor: palette.line }]}>
+    <View style={styles.bar}>
       {state.routes.map((route, index) => ({ route, index }))
         .filter(({ route }) => {
           const options = descriptors[route.key].options;
@@ -23,7 +21,7 @@ export function WebTabBar({ state, descriptors, navigation }: BottomTabBarProps)
           const focused = state.index === index;
           const color = focused
             ? options.tabBarActiveTintColor ?? theme.violetDeep
-            : options.tabBarInactiveTintColor ?? theme.inkSoft;
+            : options.tabBarInactiveTintColor ?? theme.inkMuted;
           const label = typeof options.tabBarLabel === 'string'
             ? options.tabBarLabel
             : options.title ?? route.name;
@@ -54,8 +52,8 @@ export function WebTabBar({ state, descriptors, navigation }: BottomTabBarProps)
   );
 }
 
-const styles = StyleSheet.create({
-  bar: { borderTopLeftRadius: 24, borderTopRightRadius: 24, minHeight: 72, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-around', backgroundColor: theme.paper, borderTopWidth: 1, borderTopColor: theme.line, boxShadow: '0px -2px 8px rgba(43, 42, 61, 0.08)' },
-  item: { minWidth: 0, minHeight: 72, flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: appSpacing.xs },
-  label: { ...appTextStyles.tabLabel, textAlign: 'center' },
-});
+const useStyles = createThemedStyles((theme) => StyleSheet.create({
+  bar: { minHeight: 82, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-around', backgroundColor: theme.paper, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line },
+  item: { minWidth: 0, minHeight: 62, flex: 1, alignItems: 'center', justifyContent: 'center', gap: appSpacing.microPlus, paddingHorizontal: appSpacing.microPlus },
+  label: { ...appTextStyles.figmaTab, color: theme.inkMuted, textAlign: 'center' },
+}));

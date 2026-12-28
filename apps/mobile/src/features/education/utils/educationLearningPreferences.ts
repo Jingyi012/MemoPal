@@ -7,6 +7,27 @@ export const learningPreferenceChoices = {
 } as const;
 export type LearningPreferences = { [K in keyof typeof learningPreferenceChoices]: typeof learningPreferenceChoices[K][number] };
 export const defaultLearningPreferences: LearningPreferences = { subject: 'all', stage: 'all', language: 'all' };
+const featuredStarterCourseId = 'system-v2-everyday-english';
+
+// Retire only the known system-owned concept/demo courses. Their records and
+// learner progress remain available to existing direct and saved-course links.
+const retiredStarterCourseIds = new Set([
+  'system-starter-english-requests-v1',
+  'system-starter-math-fractions-v1',
+  'system-starter-science-bean-growth-v1',
+  'system-learn-fractions-v1',
+  'system-learn-patterns-v1',
+  'system-learn-campus-v1',
+  'system-learn-daily-v1',
+  'system-learn-school-things-v1',
+  'system-learn-actions-v1',
+  'system-v2-memory-foundations',
+  'system-v2-school-science',
+]);
+
+export function isCurrentLearningCourse(courseId: string) {
+  return !retiredStarterCourseIds.has(courseId);
+}
 
 export function parseLearningPreferences(raw: string | null): LearningPreferences | null {
   if (!raw) return null;
@@ -27,7 +48,10 @@ export function recommendFirstCourse(courses: readonly EducationPublicCourseSumm
     && (preferences.stage === 'all' || course.learningStage === preferences.stage)
     && (preferences.language === 'all' || course.languageCode === preferences.language)
   ));
-  const course = matches.find(item => item.isMemoPalStarter) ?? matches[0]
-    ?? courses.find(item => item.isMemoPalStarter) ?? courses[0];
+  const featured = (items: readonly EducationPublicCourseSummary[]) => items.find(item => item.id === featuredStarterCourseId)
+    ?? items.find(item => item.isMemoPalStarter) ?? items[0];
+  const sameLanguage = preferences && preferences.language !== 'all' && !matches.length
+    ? courses.filter(item => item.languageCode === preferences.language) : [];
+  const course = featured(matches) ?? featured(sameLanguage) ?? featured(courses);
   return { course, isFallback: !!course && matches.length === 0 };
 }
