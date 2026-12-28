@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { App, Button, Collapse, Input, Select, Space, Popconfirm } from 'antd';
 import { apiClient } from '../../../lib/apiClient';
 import { raster, unpack } from './pictureImport';
@@ -17,16 +16,22 @@ export function WordPictures({rows,refsByKey,preview=false}:{rows:Row[]; refsByK
   const [query,setQuery]=useState(''), [credit,setCredit]=useState(''), [category,setCategory]=useState('School Bag');
   const [aliases,setAliases]=useState(''), [busy,setBusy]=useState(false);
   const [uploaded,setUploaded]=useState<Record<string,string>>({});
-  const catalog=useQuery({queryKey:['word-pictures'],queryFn:async()=>{
-    const {data}=await apiClient.get(path);
-    return (data.data ?? data) as Catalog;
-  }});
-  const {pictures=[],links=[]}=catalog.data ?? {};
+  const [catalog,setCatalog]=useState<Catalog>();
+  const [error,setError]=useState(false);
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    apiClient.get(path,{signal:controller.signal}).then(({data})=>{
+      if (!controller.signal.aborted) { setCatalog(data.data ?? data); setError(false); }
+    }).catch(()=>{if(!controller.signal.aborted) setError(true);});
+    return ()=>controller.abort();
+  },[revision]);
+  const {pictures=[],links=[]}=catalog ?? {};
   async function run(work:()=>Promise<void>) {
     setBusy(true);
     try { await work(); message.success('Saved'); }
     catch { message.error('Could not save. Check the file, rights and image key. Existing words are unchanged.'); }
-    finally { await catalog.refetch(); setBusy(false); }
+    finally { setRevision(n=>n+1); setBusy(false); }
   }
   async function upload(name:string,blob:Blob,replace?:Picture) {
     const normalized=stem(name);
@@ -59,7 +64,7 @@ export function WordPictures({rows,refsByKey,preview=false}:{rows:Row[]; refsByK
     </Space></div>)}</div>;
   if(preview) return <>{review}<small>Optional images. Review and apply explicit references after import.</small></>;
   return <Collapse items={[{key:'pictures',label:'Word images · '+entries.filter(e=>e.pic).length+' / '+rows.length,children:<>
-    {catalog.isError && <p role="alert">Image library unavailable</p>}
+    {error && <p role="alert">Image library unavailable</p>}
     {review}
     <h4>Public image library</h4>
     <p>Upload only artwork you can publish. Use filenames as image keys. For bulk upload leave names blank.</p>
