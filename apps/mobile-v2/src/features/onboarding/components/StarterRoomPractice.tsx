@@ -1,3 +1,4 @@
+import { GuestWordArt } from './GuestStarterArt';
 import { LessonComplete } from '@/features/education/components/LessonComplete';
 import { recallPlaces } from '@/features/education/utils/recallPlaces';
 import { LessonRoomIntro } from './LessonRoomIntro';
@@ -155,6 +156,7 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
       <GuestActivityHeading label={t('guestMemoryCheck')} title={t('guestLookAround')} />
       <GuestMemoryRoom room={room} placements={placements} activeSpot={spot?.id} />
       <Text style={styles.answerLabel}>{t('guestRecallPrompt', { place: spot?.name ?? t('guestHighlightedSpot') })}</Text>
+      {revealed || correct !== undefined ? <GuestWordArt word={word} language={course.language} size={64} /> : null}
       {choices[recallIndex].length === 1 ? revealed ? <>
         <Text style={styles.answerLabel}>{word.name}</Text>
         {correct === undefined ? <>
@@ -163,7 +165,7 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
         </> : null}
       </> : <MemoButton label={language === 'zh' ? '查看答案' : 'Show answer'} onPress={() => setRevealed(true)} />
         : <View style={styles.answers}>{choices[recallIndex].map(option => <AnswerChoice key={option.id} grid
-          word={option} language={course.language} label={option.name} size={guestResult ? 48 : undefined}
+          word={option} language={course.language} label={option.name} size={correct !== undefined && option.id===word.id ? 48 : undefined}
           disabled={correct !== undefined} result={correct === undefined ? undefined : option.id === word.id ? true : option.id === chosen ? false : undefined}
           onPress={() => { setChosen(option.id); answer(option.id === word.id); }} />)}</View>}
     </GuestStarterFrame>;

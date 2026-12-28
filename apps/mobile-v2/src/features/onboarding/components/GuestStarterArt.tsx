@@ -1,3 +1,4 @@
+import { WordPicture } from '@/features/education/components/WordPicture';
 import { CourseCover } from '@/features/education/components/CourseCover';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoVocabularyArt, vocabularyArtwork } from '@/features/education/components/MemoVocabularyArt';
@@ -14,6 +15,15 @@ export function GuestWordArt({ word, language, size, fallback, showFallback = tr
   const { theme } = useStyles();
   const [imageFailed, setImageFailed] = useState(false);
   if (word.image?.startsWith('/content/course-cover/')) return <CourseCover path={word.image} title={word.name} size={size} />;
+  return <WordPicture name={word.name} id={word.id} size={size}>
+    <LegacyArt {...{word,language,size,fallback,showFallback,theme,imageFailed,setImageFailed}} />
+  </WordPicture>;
+}
+
+function LegacyArt({ word, language, size, fallback, showFallback, theme, imageFailed, setImageFailed }: {
+  word: Word; language: string; size: number; fallback?: ReactNode; showFallback:boolean;
+  theme:ReturnType<typeof useStyles>['theme']; imageFailed:boolean; setImageFailed:(failed:boolean)=>void;
+}) {
   const art = vocabularyArtwork(word.id, language) ? word.id : word.name;
   if (vocabularyArtwork(art, language)) return <MemoVocabularyArt word={art} language={language} size={size} />;
   const image = word.image ? guestStarterWordImages[word.image] : undefined;
