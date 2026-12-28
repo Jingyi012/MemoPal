@@ -319,7 +319,7 @@ function Course({ rules }: { rules: PracticeRules }) {
     const url = Linking.createURL(`community/education/${encodeURIComponent(courseId)}`);
     void Share.share({ message: `${course.data?.title}\n${copy.sharePublicCourseOpenLink}: ${url}`, title: copy.sharePublicCourseTitle }).catch(() => Toast.show({ type: 'error', text1: copy.sharePublicCourseError }));
   };
-  if (summary) return <RoomRecallComplete result={summary} fromReview={!!reviewMemoryId}
+  if (summary) return <RoomRecallComplete result={summary} publicCourseId={courseId} fromReview={!!reviewMemoryId}
     onDone={() => { setSummary(undefined); exitLesson(); }} />;
   if (studyPrelude && preludeObjective) return <LearningThemeContext.Provider value={subjectTheme}>
     <Stack.Screen options={{ gestureEnabled: false }} />
