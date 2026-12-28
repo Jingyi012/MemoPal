@@ -25,3 +25,12 @@ export function spellingRetrySlots(slots: readonly number[], letters: readonly s
   if (target.length !== slots.length) return slots.map(() => -1);
   return slots.map((tile, i) => letters[tile]?.toLocaleLowerCase() === target[i].toLocaleLowerCase() ? tile : -1);
 }
+
+export type TileRect = { x: number; y: number; width: number; height: number };
+
+export function dropTile(slots: readonly number[], tile: number, boxes: readonly TileRect[], x: number, y: number) {
+  const slot = boxes.findIndex(b => b && x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height);
+  if (slot < 0 || slot >= slots.length || slots.includes(tile) || tile < 0 || tile >= slots.length) return [...slots];
+  // Replacing a tile automatically returns the displaced ID to the bank.
+  return slots.map((id, index) => index === slot ? tile : id);
+}
