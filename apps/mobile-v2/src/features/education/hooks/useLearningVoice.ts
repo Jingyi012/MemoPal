@@ -5,10 +5,10 @@ import { useUserState } from '@/contexts/UserStateContext';
 import { educationReadAloud } from '../services/educationReadAloud.service';
 import type { ReadingVoiceState } from '../utils/educationReadAloud';
 
-export function useLearningVoice(text: string, language: string, prompt: boolean) {
+export function useLearningVoice(text: string, language: string, prompt: boolean, listeningQuestion = false) {
   const focused = useIsFocused();
   const { userState } = useUserState();
-  const automatic = prompt && userState.preferences.autoPlayWords;
+  const automatic = prompt && (listeningQuestion || userState.preferences.autoPlayWords);
   const [state, setState] = useState<ReadingVoiceState>('idle');
   const cancel = useRef<(() => void) | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
