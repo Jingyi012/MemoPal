@@ -3,7 +3,7 @@ import { reviewLearningRoute } from '../src/features/practice-attempts/utils/rev
 import test from 'node:test';
 import { integratesAllPersonalQuestions, personalWordGameRevision, personalWordPractice, personalWordQuestionPrompt, supportsPersonalWordPractice } from '../src/features/education/utils/personalWordPractice.ts';
 import { normalizeWrittenWord } from '../src/features/onboarding/utils/writtenWord.ts';
-import { matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
+import { promptLocale, spokenPrompt, matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
 import { shuffleLetterTiles } from '../src/features/onboarding/utils/shuffleLetterTiles.ts';
 import { checkPersonalWordAnswer, parsePendingPersonalWordCheck } from '../src/features/education/utils/personalWordCheck.ts';
 import { nextPublicStudyStep, restorePublicGameStep, shouldShowPublicStudyPrelude } from '../src/features/education/utils/publicWordStudyFlow.ts';
@@ -191,7 +191,7 @@ test('creates a solvable mixed tile bank for palindromes and omits activities th
   assert.notEqual(tiles.join('').toLowerCase(), 'radar');
   assert.deepEqual([...tiles].sort(), [...'Radar'].sort());
   const chinese = get([card('a', 0, '海岸', null, 'zh-Hans'), card('b', 1, '河流', null, 'zh-Hans')], 'zh-Hans');
-  assert.deepEqual(chinese.activities.map(activity => activity.kind), ['listen', 'listen', 'speak', 'speak', 'write', 'write']);
+  assert.deepEqual(chinese.activities.map(activity => activity.kind), ['listen', 'listen', 'speak', 'speak', 'spell', 'spell']);
   const long = get([card('a', 0, 'an unusually long phrase')]);
   assert.deepEqual(long.activities.map(activity => activity.kind), ['speak', 'write']);
 });
@@ -333,13 +333,13 @@ test('linked two-word lessons practice both tile spelling and independent dictat
   assert.ok(integratesAllPersonalQuestions(2, cards.map(item => ({ studyItemId: item.id, questionId: item.id })), scored));
 });
 
-test('long linked lessons alternate dictation and tiles while retaining every question', () => {
+test('long linked lessons balance dictation and tiles while retaining every question', () => {
   const names = ['apple', 'cat', 'tea', 'cup', 'egg', 'bread', 'dog', 'fish', 'milk', 'water'];
   const cards = names.map((name, i) => card(name, i, name, name));
   const { activities } = personalWordPractice(cards, 'en', () => true, names);
   const scored = activities.filter(a => ['spell', 'write'].includes(a.kind));
   assert.deepEqual(scored.map(a => a.wordId), names);
-  assert.deepEqual(scored.slice(2).map(a => a.kind), Array(4).fill(['write', 'spell']).flat());
+  assert.deepEqual(scored.slice(2).map(a => a.kind), ['write', 'spell', 'spell', 'write', 'spell', 'spell', 'write', 'spell']);
   assert.ok(integratesAllPersonalQuestions(10, names.map(id => ({ studyItemId: id, questionId: id })), scored));
 });
 
@@ -355,4 +355,71 @@ test('configured pacing keeps scored words, limits choices and omits disabled ex
   assert.deepEqual(activities.slice(3).map(item => item.wordId), names);
   const extras = personalWordPractice(cards, 'en', () => true, names, { ...rules, includePicture: true, includeMeaning: true });
   assert.deepEqual(extras.activities.slice(-2).map(item => item.options.length), [2, 2]);
+});
+
+test('spoken prompts separate bilingual labels without changing the cards', () => {
+  for (const [label, phrase] of [['Toy box 玩具盒', 'Toy box'], ['The top of the hill 小山顶', 'The top of the hill'], ['Good idea（好主意）', 'Good idea']]) {
+    const target = spokenPrompt(label, 'en');
+    assert.equal(target, phrase);
+    assert.equal(matchesSpokenWord(phrase, target), true);
+    assert.equal(matchesSpokenWord('something else', target), false);
+  }
+  assert.equal(spokenPrompt('pencil', 'en'), 'pencil');
+  assert.equal(spokenPrompt('玩具盒', 'zh-Hans'), '玩具盒');
+});
+
+test('Chinese discovery cards and English phrase retries use the intended language', () => {
+  assert.equal(promptLocale('非洲', 'en'), 'zh-CN');
+  assert.equal(promptLocale('非洲', 'zh-Hant'), 'zh-TW');
+  assert.equal(promptLocale('rhythm', 'en'), 'en-US');
+  assert.equal(promptLocale('Toy box 玩具盒', 'en'), 'en-US');
+  assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: 'I say rhythm.' }] }, 'rhythm').correct, true);
+  assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: 'I say river.' }] }, 'rhythm').correct, false);
+});
+
+import { dropTile, clearSlot, placeTile } from '../src/features/onboarding/utils/wordGameBoard.ts';
+import { bindStarterGameQuestions, starterGameAnswer, nextStarterGameStep } from '../src/features/education/utils/starterGameQuestions.ts';
+
+for (const [lang, names] of [
+  ['en', ['school bag','pencil','pen','book','ruler','rubber','glue','paper','box','scissors']],
+  ['zh', ['非洲','书包','学校','铅笔','尺子','橡皮','课本','笔记本','彩色笔','图画纸']]
+]) test(lang + ' discovery to scored practice, drag, resume and restart', () => {
+  const cards = names.map((name,i) => card(String(i), i, name, null, lang));
+  const args = [cards,lang,()=>false,cards.map(c=>c.id)];
+  const {words,activities} = personalWordPractice(...args);
+  assert.deepEqual(['spell','listen','write','speak'].map(k=>activities.filter(a=>a.kind===k).length),[7,5,3,3]);
+  const assessmentId = 'public-word-test';
+  const questions = words.map((w,i)=>({question:{id:assessmentId+'-q'+String(i+1).padStart(2,'0'),
+    type:'fill-blank',fillMode:'text',prompt:personalWordQuestionPrompt(lang,w.name,w.meaning)}})).reverse();
+  const session = { assessmentId,assessmentVersion:2,questions };
+  const bindings = bindStarterGameQuestions(session,words,activities,lang);
+  assert.equal(bindings.length,10);
+  for (const b of bindings) {
+    assert.equal(nextStarterGameStep({...session,nextQuestionId:b.questionId},words,activities,lang),b.activityIndex);
+    let answer = b.word.name;
+    if (b.activity.kind === 'spell') {
+      const letters = shuffleLetterTiles(b.activity.letters,answer);
+      const boxes = letters.map((_,i)=>({x:i%4*50,y:Math.floor(i/4)*50,width:44,height:44}));
+      let slots = letters.map(()=>-1);
+      for (let i=letters.length-1;i>=0;i--) {
+        const id=letters.findIndex((c,j)=>c===b.activity.letters[i]&&!slots.includes(j));
+        slots=dropTile(slots,id,boxes,boxes[i].x+12,boxes[i].y+15);
+      }
+      answer=slots.map(i=>letters[i]).join('');
+    }
+    assert.equal(starterGameAnswer(b,answer).textValue,b.word.name);
+  }
+  assert.deepEqual(personalWordPractice(...args).activities,activities);
+});
+
+test('outside drops cancel, occupied slots replace and taps reuse freed tiles',()=>{
+  const boxes=[{x:0,y:0,width:44,height:44}];
+  assert.deepEqual(dropTile([0,-1],1,boxes,60,60),[0,-1]);
+  assert.deepEqual(dropTile([0,-1],1,boxes,10,10),[1,-1]);
+  assert.deepEqual(placeTile(clearSlot([1,0],0),1),[1,0]);
+});
+test('long input-only words never require three consecutive dictations',()=>{
+  const cards=Array.from({length:7},(_,i)=>card(String(i),i,'long example '+i));
+  const {activities}=personalWordPractice(cards,'en',()=>false,cards.map(c=>c.id));
+  assert.doesNotMatch(activities.map(a=>a.kind).join(','),/write,write,write/);
 });

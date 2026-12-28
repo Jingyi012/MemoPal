@@ -61,7 +61,7 @@ export function personalWordPractice(items: PracticeItems, courseLanguage: strin
   const compact = (word: Word) => word.name.replace(/\s/g, '');
   const canSpell = (word: Word) => {
     const letters = compact(word);
-    return /^\p{Script=Latin}{2,12}$/u.test(letters) && new Set(letters.toLocaleLowerCase()).size > 1;
+    return /^[\p{Script=Latin}\p{Script=Han}]{2,12}$/u.test(letters) && new Set(letters.toLocaleLowerCase()).size > 1;
   };
   // Unlinked lessons only need two examples. Include every linked word for grading.
   const eligible = words.filter(word => word.name.trim() && word.name.length <= (linked.has(word.id) ? 120 : 60));
@@ -72,7 +72,23 @@ export function personalWordPractice(items: PracticeItems, courseLanguage: strin
   }
   const targets = eligible.filter(word => linked.has(word.id) || examples.includes(word));
   const plan = linked.size ? writingPlan(targets.map(canSpell), rules) : targets.map(word => canSpell(word) ? 'spell' : 'write');
+  // Keep one scored response per published ID, including after resume.
+  const balanced = linked.size && targets.length >= 4 &&
+    rules.initialSpellingWords === defaultPracticeRules.initialSpellingWords &&
+    rules.dictationsBetweenTiles === defaultPracticeRules.dictationsBetweenTiles;
+  let consecutiveWrites = 0;
   targets.forEach((word, index) => {
+    if (balanced && canSpell(word)) plan[index] = index % 3 === 2 ? 'write' : 'spell';
+    if (consecutiveWrites === 2 && plan[index] === 'write') {
+      if (canSpell(word)) plan[index] = 'spell';
+      else {
+        const options = choiceIds(words, word, index, rules.listeningChoices, item => item.name);
+        if (options.length > 1) activities.push({ kind: 'listen', wordId: word.id, options });
+        else activities.push({ kind: 'speak', wordId: word.id });
+        consecutiveWrites = 0;
+      }
+    }
+    consecutiveWrites = plan[index] === 'spell' ? 0 : consecutiveWrites + 1;
     if (plan[index] === 'spell') {
       activities.push({ kind: 'spell', wordId: word.id, letters: Array.from(compact(word)) });
     } else {

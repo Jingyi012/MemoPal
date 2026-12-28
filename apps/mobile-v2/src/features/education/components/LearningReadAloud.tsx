@@ -6,10 +6,10 @@ import { useLearningVoice } from '../hooks/useLearningVoice';
 import { LearningIconButton } from './LearningIconButton';
 import { useLearningCopy, useLearningStyles } from './LearningUi';
 
-export function LearningReadAloud({ text, language, memo = false, autoPlay = false, prominent = false }: { text: string; language: string; memo?: boolean; autoPlay?: boolean; prominent?: boolean }) {
+export function LearningReadAloud({ text, language, memo = false, autoPlay = false, requiredPrompt = false, prominent = false }: { text: string; language: string; memo?: boolean; autoPlay?: boolean; requiredPrompt?: boolean; prominent?: boolean }) {
   const { styles: s, theme } = useLearningStyles();
   const { zh } = useLearningCopy();
-  const { state, playing, focused, play } = useLearningVoice(text, language, autoPlay);
+  const { state, playing, focused, play } = useLearningVoice(text, language, autoPlay, requiredPrompt);
   const label = playing ? (zh ? '停止朗读' : 'Stop reading') : (zh ? '听一听' : 'Listen');
   const Icon = playing ? Square : Volume2;
   return <View style={{ gap: appSpacing.tight, alignItems: 'center', flexShrink: 1 }}>
