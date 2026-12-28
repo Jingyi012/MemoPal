@@ -21,6 +21,7 @@
     <Content Remove="appsettings.Stripe.local.json" />
     <None Include="appsettings.Stripe.local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Content Include="$(SharedArt)/palaces/*.png;$(SharedArt)/palaces/cozy-living-room.webp" Link="Assets/PalaceScenes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(SharedArt)/wordArt/school/*.webp" Link="Assets/School/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(SharedArt)/companions/**/*.png" Link="Assets/Companions/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(SharedArt)/journey/**/*.webp" Link="Assets/Journey/Media/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(SharedArt)/palaces/cozy-living-room.webp" Link="Assets/Journey/Media/memory-room.webp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

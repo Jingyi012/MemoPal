@@ -45,12 +45,11 @@ dotnet test MemoPal.slnx
 `npm run android` builds and installs the Android development client locally
 with Expo and the local Android SDK. It does not use EAS or a cloud build. The
 local build uses the debug signing certificate, so register that SHA-1 with
-Google OAuth when testing native Google Sign-In locally. EAS preview and production builds use the profiles in
-`apps/mobile/eas.json`. Use `Build MemoPal Android UAT APK` for downloadable
-UAT APKs from `uat`. The two protected Android production workflows run on
-`main` with `BUILD-PROD`. See the [release guide](apps/mobile/README.md).
-EAS preview builds receive an automatically increasing
-Android build number, so `app.json` does not need to be edited for every APK.
+Google OAuth when testing native Google Sign-In locally.
+Run **Build MemoPal Android UAT APK** from `uat` for a downloadable Gradle
+build. The two protected Android production workflows run on `main` with
+`BUILD-PROD`. See the [mobile release guide](apps/mobile/README.md) and
+[API and Admin deployment guide](deploy/README.md#github-actions).
 
 Copy each checked-in `.env.example` to its local `.env` file as needed. Real
 credentials, runtime uploads, build output, and local databases must never be

@@ -1,5 +1,14 @@
 # MemoPal implementation progress
 
+## UAT 功能整合和分支发布
+
+- 合并到 `ab8da830` 为止的 23 个 UAT 提交，沿用 `apps/mobile`。课程增加词图线索、答题后揭图、满分庆祝、成绩分享和公开课邀请。Admin 支持双语 Excel、图片 ZIP、词图绑定和课程草稿导入。
+- 十组教学图片移到 `shared/assets/wordArt/school`。数据库迁移兼容 UAT 已有图片表，保留绑定。隔离数据库实测迁移前后的绑定一致，20 个原图和缩略图响应与仓库内容逐字节一致，匿名写入返回 401。
+- [部署流程](../../deploy/README.md#github-actions)按分支选择环境。推送 `uat` 自动发布，`main` 手动确认。API 健康检查通过后才部署 Admin。Android UAT 改用 Linux Gradle，沿用原包名和签名配置。
+- 本地验证通过 471 项移动端、97 项 Admin、4 项部署、427 项后端单元及 211 项集成测试。三端 Expo 导出、两个 Docker 镜像构建、UAT 与 Production 模式下的隔离启动、工作流静态检查和 8 种发布路由验证通过。
+- Windows 短路径下完成 ARM64 和 x86-64 Release 构建，复验 4 GB 堆和压缩打包。使用测试证书验证 MemoPal 1.0.0、原包名、v1/v2/v3 签名、两个 Hermes 库和测试 OAuth ID。未安装测试包。
+- 未推送或部署到远端。真实签名、GHCR 权限、环境审批和 VPS 配置需在 GitHub Actions 验证。现有 NuGet 依赖仍有 NU1902 和 NU1903 警告。
+
 ## 合并 main 与发布检查
 
 - 将远端 `879109e1` 的课程朗读、听写节奏、中英文拖拽拼词、重练和跟读反馈迁到 `apps/mobile`。保留本地可配置语种、接近的候选结果判断、离线语音包和失败后继续练习的操作。

@@ -6,6 +6,16 @@ bind mounts so database data, public uploads, and private education attachments
 survive container replacement. Private attachments are stored outside the API's
 static-file root and must not be exposed by a CDN or web-server alias.
 
+## GitHub Actions
+
+1. Push to `uat`. [Deploy MemoPal](../.github/workflows/deploy.yml) verifies the API against PostgreSQL and checks Admin. It deploys the API first and checks its health and assets before publishing Admin from the same commit. You can rerun the workflow on `uat` with the confirmation field empty.
+2. Test UAT and open a pull request from `uat` to `main`. The production candidate checks also allow an emergency `hotfix/*` branch in this repository. Pull requests never deploy.
+3. After merging, run **Deploy MemoPal** from `main` and enter `DEPLOY-PROD`. A push to `main` alone does not release. Mobile binaries have [separate workflows](../apps/mobile/README.md#releases).
+
+The first UAT push runs automatically. New manual workflows may only appear in the Actions menu once their workflow files are present on the default branch.
+
+Use separate GitHub environments `uat` and `prod`. Restrict them to the corresponding deployment branches and configure their host, SSH credentials, deployment directory and Admin build variables independently. Keep the server .env files and persistent folders separate. Protect `main` with required pull requests and the production candidate check.
+
 ## Persistent folders
 
 Copy `.env.example` to `.env` on the server and set the three absolute host

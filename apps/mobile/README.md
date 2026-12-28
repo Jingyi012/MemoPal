@@ -12,7 +12,7 @@ npm run check:mobile
 
 For a local Android development build, run `npm run android --workspace=memopal`. Local development uses `http://localhost:5080` by default. Set `EXPO_PUBLIC_API_BASE_URL` in this app's own `.env.development.local` for another environment. See `.env.example` for supported variables.
 
-MemoPal uses the [existing Expo project](https://expo.dev/accounts/jingyi012/projects/memopal-v2). The Android workflow runs EAS Build with the internal `preview` profile and the UAT signing key. App Store and Play Store release configuration is pending.
+MemoPal uses the [existing Expo project](https://expo.dev/accounts/jingyi012/projects/memopal-v2). The Android UAT workflow runs Gradle on GitHub Actions with the UAT signing key. It does not require EAS. App Store and Play Store release configuration is pending.
 
 The [CI workflow](../../.github/workflows/mobile-ci.yml) checks this workspace and the packaged Journey content mapping, then exports the Web, Android, and iOS bundles. Signed artifacts use the app credentials when configured.
 
@@ -30,11 +30,13 @@ keys for signing and OAuth. Both paths build only `apps/mobile`.
 
 ## Android UAT preview
 
+Run **Build MemoPal Android UAT APK** manually on `uat`. Its version code is 100000 plus the workflow run number. A rerun keeps the same code. Start a new run to increment it.
+
 Download `memopal-uat.apk` from the latest **MemoPal Android UAT** prerelease in [GitHub Releases](https://github.com/Jingyi012/MemoPal/releases). The [Android UAT workflow](../../.github/workflows/build-mobile-android-preview.yml) builds for ARM64 and x86-64, signs with the dedicated UAT certificate, then checks the package, bundled JS, native libraries, certificate fingerprint and v1/v2/v3 signatures. It also retains an Actions artifact for 14 days.
 
 The `uat` environment supplies `MEMOPAL_V2_UAT_KEYSTORE_BASE64` (base64 PKCS#12) and `MEMOPAL_V2_UAT_KEYSTORE_PASSWORD`. Keep the same signing key for updates. Earlier debug-signed installations of `com.memopal.v2` cannot be upgraded in place.
 
-The workflow reads the HTTPS API URL from `MEMOPAL_V2_UAT_API_BASE_URL` in the `uat` GitHub environment and can reuse `MEMOPAL_MOBILE_API_BASE_URL` for UAT. `MEMOPAL_V2_UAT_MEDIA_BASE_URL` similarly overrides the shared media environment value. The workflow passes the public Web client ID from `MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID` or the shared `MEMOPAL_GOOGLE_WEB_CLIENT_ID` to EAS. Register the Android OAuth client for `com.memopal.v2` and the UAT certificate SHA-1 in the same Google Cloud project as the Web client.
+The workflow reads the HTTPS API URL from `MEMOPAL_V2_UAT_API_BASE_URL` in the `uat` GitHub environment and can reuse `MEMOPAL_MOBILE_API_BASE_URL` for UAT. `MEMOPAL_V2_UAT_MEDIA_BASE_URL` similarly overrides the shared media environment value. The workflow passes the public Web client ID from `MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID` or the shared `MEMOPAL_GOOGLE_WEB_CLIENT_ID` to the Android build. Register the Android OAuth client for `com.memopal.v2` and the UAT certificate SHA-1 in the same Google Cloud project as the Web client.
 
 ## iOS Simulator preview
 

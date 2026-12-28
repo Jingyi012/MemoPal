@@ -1,3 +1,4 @@
+import { useWordPictures } from '@/features/education/components/WordPicture';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { spokenPrompt, promptLocale, speakingExample } from '../utils/spokenWord';
 import { AnswerChoice } from './AnswerChoice';
@@ -150,13 +151,15 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const letters = shuffledLetters;
   const spell = kind === 'spell' && letters.length > 0;
   const write = kind === 'write';
-  const hasSpellingClue = (!!word.meaning.trim() && word.meaning.trim() !== word.name.trim())
+  const findPicture = useWordPictures();
+  const hasSpellingClue = !!findPicture(word.name, word.id) || (!!word.meaning.trim() && word.meaning.trim() !== word.name.trim())
     || !!vocabularyArtwork(word.id, language) || !!vocabularyArtwork(word.name, language)
     || !!(word.image && (word.image.startsWith('/content/course-cover/') || guestStarterWordImages[word.image]));
   const [options] = useState(() => shuffledChoices(guestActivityOptions(words, activity)));
-  const illustratedOptions = listen && options.every(option =>
+  const illustratedOptions = listen && options.every(option => findPicture(option.name, option.id) !== null && (
+    !!findPicture(option.name, option.id) ||
     !!vocabularyArtwork(option.id, option.languageCode ?? language) || !!vocabularyArtwork(option.name, option.languageCode ?? language)
-    || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image])));
+    || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image]))));
   const title = listen ? t('guestListenFind') : speak ? t('guestSayWord', { word: promptWord }) : spell ? t('guestBuildWord') : write ? t('guestWriteWord') : kind === 'picture' ? t('guestMatchPicture') : t('guestChooseMeaning');
   const label = listen ? t('guestListen') : speak ? t('guestSpeak') : t('guestWordPlay');
   // Keep Skip away from the previous screen's Next button to prevent double-tap skips.
@@ -248,7 +251,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       : null}>
     <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t(example ? 'guestSpeechPhraseHint' : 'guestRepeatAloud') : undefined} />
     {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={[styles.gameArt, spell && { minHeight: 0, padding: appSpacing.fine }]}>
-      <GuestWordArt word={word} language={language} size={spell ? 60 : write ? 84 : 134} showFallback={false} />
+      {!write || feedback !== undefined ? <GuestWordArt word={word} language={language} size={spell ? 60 : write ? 84 : 134} showFallback={false} /> : null}
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && !word.meaning.toLocaleLowerCase().includes(word.name.trim().toLocaleLowerCase()) ? <Text style={styles.body}>{word.meaning}</Text> : null}
       {example ? <Text style={styles.body}>{example}</Text> : null}

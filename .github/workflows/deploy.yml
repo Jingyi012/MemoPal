@@ -1,0 +1,125 @@
+name: Deploy MemoPal
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Deploy' || github.event_name == 'push' && github.ref == 'refs/heads/uat' && 'Deploy UAT' || 'Verify' }} · ${{ github.head_ref || github.ref_name }}
+
+on:
+  push:
+    branches: [uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
+  pull_request:
+    # release-checks.yml already runs the full suite for main.
+    branches: [uat]
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: 'Leave empty on uat. On main enter DEPLOY-PROD to publish production.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memopal-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.route.outputs.environment }}
+    steps:
+      - name: Select environment by branch
+        id: route
+        env:
+          CONFIRM: ${{ inputs.confirm_production }}
+        run: |
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            push:refs/heads/uat|workflow_dispatch:refs/heads/uat)
+              echo "environment=uat" >> "$GITHUB_OUTPUT" ;;
+            workflow_dispatch:refs/heads/main)
+              if [[ "$CONFIRM" != DEPLOY-PROD ]]; then
+                echo "::error::Enter DEPLOY-PROD to release main."
+                exit 1
+              fi
+              echo "environment=prod" >> "$GITHUB_OUTPUT" ;;
+            workflow_dispatch:*)
+              echo "::error::Choose uat or main."
+              exit 1 ;;
+            *) echo "Verification only" ;;
+          esac
+
+  verify-api:
+    needs: target
+    name: Verify API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start isolated PostgreSQL 16 on loopback
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          docker run -d --rm --name test-db -e POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 postgres:16-alpine
+          for i in {1..30}; do
+            if docker exec test-db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          docker exec test-db pg_isready -h 127.0.0.1 -U postgres
+          echo "DB_TEST_PASS=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore MemoPal.slnx
+
+      - name: Build
+        run: dotnet build MemoPal.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: |
+          export MEMOPAL_CREDIT_TEST_CONNECTION="Host=127.0.0.1;Username=postgres;Password=$DB_TEST_PASS;Database=postgres"
+          dotnet test MemoPal.slnx --configuration Release --no-build --no-restore
+      - name: Remove temporary database
+        if: always()
+        run: docker rm -f test-db || true
+
+  verify-admin:
+    needs: target
+    name: Verify admin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --workspace=memopal-admin --include-workspace-root=false
+      - run: npm run check:admin
+
+  api:
+    needs: [target, verify-api, verify-admin]
+    if: ${{ needs.target.outputs.environment != '' }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy-api.yml
+    with:
+      target_env: ${{ needs.target.outputs.environment }}
+      confirm_production: ${{ inputs.confirm_production || '' }}
+    secrets: inherit
+
+  admin:
+    needs: [target, api]
+    if: ${{ needs.target.outputs.environment != '' }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy-admin.yml
+    with:
+      target_env: ${{ needs.target.outputs.environment }}
+      confirm_production: ${{ inputs.confirm_production || '' }}
+    secrets: inherit
