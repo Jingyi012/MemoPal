@@ -5,10 +5,10 @@ import { useUserState } from '@/contexts/UserStateContext';
 import { educationReadAloud } from '../services/educationReadAloud.service';
 import type { ReadingVoiceState } from '../utils/educationReadAloud';
 
-export function useLearningVoice(text: string, language: string, prompt: boolean, listeningQuestion = false) {
+export function useLearningVoice(text: string, language: string, prompt: boolean, requiredPrompt = false) {
   const focused = useIsFocused();
   const { userState } = useUserState();
-  const automatic = prompt && (listeningQuestion || userState.preferences.autoPlayWords);
+  const automatic = prompt && (requiredPrompt || userState.preferences.autoPlayWords);
   const [state, setState] = useState<ReadingVoiceState>('idle');
   const cancel = useRef<(() => void) | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -22,14 +22,20 @@ export function useLearningVoice(text: string, language: string, prompt: boolean
       cancel.current?.();
       cancel.current = undefined;
     };
-    const subscription = AppState.addEventListener('change', value => {
-      if (value !== 'active') { stop(); setState('idle'); }
-    });
-    if (automatic && AppState.currentState === 'active') {
+    let waiting = automatic;
+    const schedule = () => {
+      if (!waiting) return;
+      clearTimeout(timer.current);
       timer.current = setTimeout(() => {
+        waiting = false;
         cancel.current = educationReadAloud.play(text, language, setState);
-      }, 350);
-    }
+      }, 200);
+    };
+    const subscription = AppState.addEventListener('change', value => {
+      if (value === 'active') schedule();
+      else { stop(); setState('idle'); }
+    });
+    if (AppState.currentState === 'active') schedule();
     return () => { subscription.remove(); stop(); };
   }, [automatic, focused, language, text]);
 
