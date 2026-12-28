@@ -108,6 +108,11 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   useSpeechRecognitionEvent('speechend', waitForResult);
   useSpeechRecognitionEvent('result', event => {
     if (!speechRecognitionActive.current || !active.current) return;
+    if (!event.isFinal) {
+      const partial = event.results[0]?.transcript.trim();
+      if (partial && !finishing.current) setNotice(partial);
+      return;
+    }
     const result = spokenVerdict(event, word);
     if (!result) return;
     finish('');
@@ -117,7 +122,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     if (!speechRecognitionActive.current) return;
     const elapsed = Date.now() - started.current;
     // Android can emit nomatch before error. Retry a failed local engine with the system default.
-    if (offline.current && (elapsed < 900 || !['no-speech', 'speech-timeout'].includes(error))) offline.current = false;
+    if (offline.current) offline.current = false;
     if (!['not-allowed', 'service-not-allowed'].includes(error)) setOfferPlayback(true);
     if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
     const key = speechErrorKey(error, elapsed);
@@ -243,11 +248,11 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
           started.current = Date.now();
           timer.current = setTimeout(stop, 9000);
           ExpoSpeechRecognitionModule.start({
-            lang, interimResults: false, continuous: false, maxAlternatives: 1,
+            lang, interimResults: Platform.OS === 'android', continuous: false, maxAlternatives: 1,
             requiresOnDeviceRecognition: offline.current === true,
             androidIntentOptions: {
-              EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS: 1600,
-              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 1400,
+              EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS: 2400,
+              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 1800,
             },
             iosTaskHint: 'confirmation',
           });

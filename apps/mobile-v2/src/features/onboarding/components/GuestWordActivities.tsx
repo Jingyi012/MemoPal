@@ -1,3 +1,4 @@
+import { spokenPrompt } from '../utils/spokenWord';
 import { AnswerChoice } from './AnswerChoice';
 import { clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -74,7 +75,7 @@ export function GuestDiscovery({ word, language, index, total, onBack, onNext }:
           <Text accessibilityRole="header" style={styles.title}>{word.name}</Text>
           <Text style={styles.body}>{word.meaning}</Text>
         </View>
-        <LearningReadAloud text={word.name} language={language} autoPlay memo />
+        <LearningReadAloud key={word.id} text={spokenPrompt(word.name, language)} language={language} autoPlay requiredPrompt memo />
       </View>
     </View>
     <Text style={styles.exploreHint}>
@@ -86,7 +87,7 @@ export function GuestDiscovery({ word, language, index, total, onBack, onNext }:
 function ListenOrb({ word, language, autoPlay }: { autoPlay: boolean; word: Word; language: string }) {
   const { theme, styles } = useStyles();
   const { t } = useTranslation('onboarding');
-  const { state, playing: active, play } = useLearningVoice(word.name, language, autoPlay, true);
+  const { state, playing: active, play } = useLearningVoice(spokenPrompt(word.name, language), language, autoPlay, true);
   return <View style={styles.orbGroup}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('guestPlayWord')} accessibilityState={{ busy: state === 'loading' }} onPress={play} style={[styles.orb, active && { backgroundColor: theme.sunTint }]}>
       {[12, 24, 36, 18].map(height => <View key={height} style={[styles.wave, { height, opacity: active ? 1 : 0.4 }]} />)}
@@ -136,6 +137,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const { kind } = activity;
   const listen = kind === 'listen';
   const speak = kind === 'speak';
+  const promptWord = spokenPrompt(word.name, language);
   const letters = shuffledLetters;
   const spell = kind === 'spell' && letters.length > 0;
   const write = kind === 'write';
@@ -146,7 +148,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const illustratedOptions = listen && options.every(option =>
     !!vocabularyArtwork(option.id, option.languageCode ?? language) || !!vocabularyArtwork(option.name, option.languageCode ?? language)
     || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image])));
-  const title = listen ? t('guestListenFind') : speak ? t('guestSayWord', { word: word.name }) : spell ? t('guestBuildWord') : write ? t('guestWriteWord') : kind === 'picture' ? t('guestMatchPicture') : t('guestChooseMeaning');
+  const title = listen ? t('guestListenFind') : speak ? t('guestSayWord', { word: promptWord }) : spell ? t('guestBuildWord') : write ? t('guestWriteWord') : kind === 'picture' ? t('guestMatchPicture') : t('guestChooseMeaning');
   const label = listen ? t('guestListen') : speak ? t('guestSpeak') : t('guestWordPlay');
   // Keep Skip away from the previous screen's Next button to prevent double-tap skips.
   const skipLabel = write ? t('guestSkipWriting') : speak ? t('guestSkipSpeaking') : t('guestSkipListening');
@@ -235,9 +237,9 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && !word.meaning.toLocaleLowerCase().includes(word.name.trim().toLocaleLowerCase()) ? <Text style={styles.body}>{word.meaning}</Text> : null}
-      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={word.name} language={language} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
+      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={promptWord} language={language} requiredPrompt={speak} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
     </View>}
-    {speak && feedback === undefined ? <GuestSpeakingPractice word={word.name} language={language} onListening={onListening}
+    {speak && feedback === undefined ? <GuestSpeakingPractice word={promptWord} language={language} onListening={onListening}
       onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
     {spell ? <>
       <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} accessibilityRole="button"
