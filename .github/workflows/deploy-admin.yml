@@ -2,11 +2,22 @@ name: Deploy Admin
 
 on:
   push:
-    branches: [main]
+    branches: [uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
     paths:
       - "apps/admin/**"
       - "shared/**"
       - "deploy/**"
+      - "package-lock.json"
+      - "package.json"
+      - ".github/workflows/deploy-admin.yml"
+  pull_request:
+    branches: [uat, main]
+    paths:
+      - "apps/admin/**"
+      - "shared/**"
+      - "deploy/**"
+      - "package-lock.json"
+      - "package.json"
       - ".github/workflows/deploy-admin.yml"
   workflow_dispatch:
     inputs:
@@ -17,17 +28,42 @@ on:
         options:
           - uat
           - prod
+      confirm_production:
+        description: 'Production only — enter DEPLOY-PROD on main'
+        required: false
+        type: string
 
 permissions:
   contents: read
-  packages: write
+
 
 concurrency:
-  group: deploy-admin-${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
-  cancel-in-progress: true
+  group: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/uat' && github.ref || 'release' }}-deploy-admin-${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
+  cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify admin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --workspace=memopal-admin --include-workspace-root=false
+      - run: npm run check:admin
   deploy:
+    if: >-
+      (github.ref == 'refs/heads/uat' && (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'uat'))) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      inputs.target_env == 'prod' && inputs.confirm_production == 'DEPLOY-PROD')
+    permissions:
+      contents: read
+      packages: write
+    needs: verify
     runs-on: ubuntu-latest
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
     env:
@@ -85,7 +121,6 @@ jobs:
             VITE_MEDIA_BASE_URL=${{ env.VITE_MEDIA_BASE_URL }}
             VITE_GOOGLE_WEB_CLIENT_ID=${{ vars.MEMOPAL_ADMIN_GOOGLE_WEB_CLIENT_ID || vars.MEMOPAL_GOOGLE_WEB_CLIENT_ID || secrets.MEMOPAL_GOOGLE_WEB_CLIENT_ID }}
           tags: |
-            ghcr.io/${{ env.RESOLVED_IMAGE_OWNER }}/memopal-admin:latest
             ghcr.io/${{ env.RESOLVED_IMAGE_OWNER }}/memopal-admin:${{ github.sha }}
 
       - name: Configure SSH
@@ -109,7 +144,7 @@ jobs:
 
       - name: Deploy admin
         run: |
-          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" <<'EOF'
+          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" "${{ github.sha }}" <<'EOF'
           set -euo pipefail
           DEPLOY_PATH="$1"
           IMAGE_OWNER="$2"
@@ -117,6 +152,8 @@ jobs:
           test -f ./.env || { echo "Missing ${DEPLOY_PATH}/.env. Copy from .env.example and fill values."; exit 1; }
           sed -i 's/\r$//' ./.env
           set -a; . ./.env; set +a
+          export ADMIN_IMAGE_TAG="$3"
+          export IMAGE_OWNER="$2"
           for required_name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DATA_PATH MEMOPAL_UPLOADS_PATH Database__ApplyMigrationsOnStartup ASPNETCORE_ENVIRONMENT ASPNETCORE_URLS FileStorage__RootPath API_BIND_HOST API_HOST_PORT DB_BIND_HOST DB_HOST_PORT ADMIN_BIND_HOST ADMIN_HOST_PORT; do
             if [ -z "${!required_name:-}" ]; then
               echo "${required_name} is required in ${DEPLOY_PATH}/.env"
@@ -124,8 +161,8 @@ jobs:
             fi
           done
 
-          IMAGE_OWNER="${IMAGE_OWNER}" ADMIN_IMAGE_TAG=latest docker compose pull admin
-          IMAGE_OWNER="${IMAGE_OWNER}" ADMIN_IMAGE_TAG=latest docker compose up -d admin
+          docker compose pull admin
+          docker compose up -d admin
 
           admin_container_id="$(docker compose ps -q admin)"
           if [ -z "${admin_container_id}" ]; then
@@ -142,5 +179,8 @@ jobs:
             exit 1
           fi
 
+          test "$(docker inspect -f '{{.Config.Image}}' "${admin_container_id}")" = "ghcr.io/${IMAGE_OWNER}/memopal-admin:${ADMIN_IMAGE_TAG}"
+          curl -fsS --retry 10 --retry-connrefused --max-time 10 "http://127.0.0.1:${ADMIN_HOST_PORT}/login" -o /dev/null
+          echo "Verified admin image and HTTP response"
           docker compose ps
           EOF
