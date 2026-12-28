@@ -251,7 +251,7 @@ jobs:
               AND (SELECT COUNT(*) FROM \"PalaceLoci\"
                 WHERE \"PalaceSceneId\" = 'palace-guest-living-room' AND NOT \"IsDeleted\") = 10;"
             starter_content_ready="$(docker compose exec -T db psql -X -A -t -v ON_ERROR_STOP=1 \
-              -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c "${starter_check_sql}")"
+              -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c "${starter_check_sql}" </dev/null)"
             if [ "${starter_content_ready}" != "t" ]; then
               echo "UAT starter content check failed: expected all six V2 vocabulary courses and the ten-locus guest Palace scene."
               docker compose logs api --tail 200 || true
@@ -259,6 +259,7 @@ jobs:
             fi
           fi
 
+          echo "API health, Palace asset and applicable starter checks passed"
           test "$(docker inspect -f '{{.Config.Image}}' "${api_container_id}")" = "ghcr.io/${IMAGE_OWNER}/memopal-backend:${BACKEND_IMAGE_TAG}"
           echo "Verified API image and HTTP response"
           docker compose ps
