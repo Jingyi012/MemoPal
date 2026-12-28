@@ -24,7 +24,7 @@ export function DraftPracticePlayer({ games, objective, close }: Props) {
         objective, reading, onReadingChange: setReading, starterLesson: true,
         finishLabel: zh ? '开始试练' : 'Start practice', onFinish: () => setStep(0), onClose: close,
       }} game={step === null ? undefined : {
-        ...games, step, onBack: close, finishLabel: zh ? '结束试练' : 'End preview',
+        ...games, step, onRestart: () => { setReading({ position: 0, finished: false }); setStep(null); }, onBack: close, finishLabel: zh ? '结束试练' : 'End preview',
         onNext: () => step + 1 < games.activities.length ? setStep(step + 1) : close(),
       }} />
     </View>
