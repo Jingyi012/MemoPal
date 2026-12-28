@@ -39,3 +39,12 @@ export function speechErrorKey(error: string, elapsed: number) {
     default: return 'guestSpeechUnavailable';
   }
 }
+
+// Some imported cards put the translation in the same field as the phrase.
+export function spokenPrompt(label: string, language: string): string {
+  const text = label.trim();
+  const locale = speechLanguage(language);
+  if (locale !== 'en-US' && locale !== 'ms-MY') return text;
+  const prefix = text.split(/\p{Script=Han}/u, 1)[0].replace(/[\s(（【]+$/u, '');
+  return /\p{Script=Latin}/u.test(prefix) ? prefix : text;
+}
