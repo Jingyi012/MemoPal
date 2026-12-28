@@ -1,0 +1,131 @@
+name: Android share evidence
+on:
+  push:
+    branches: [review-capture-only]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_BUILD_ENV: uat
+      EXPO_PUBLIC_ADMIN_PORTAL_URL: https://memopal-admin-uat.cheehong.cloud
+      EXPO_PUBLIC_API_BASE_URL: https://memopal-api-uat.cheehong.cloud
+      EXPO_PUBLIC_MEDIA_BASE_URL: https://memopal-api-uat.cheehong.cloud
+      MEMOPAL_COMPACT_APK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 emulator system-images;android-33;google_apis;x86_64'
+      - run: npm ci
+      - name: Render the review with synthetic scores in an isolated test build
+        working-directory: apps/mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/app/_layout.tsx')
+          s=p.read_text()
+          a=s.index('<Stack\n')
+          b=s.index('</Stack>',a)+8
+          s=s[:a]+"""<Fixture/>"""+s[b:]
+          s+="""
+          import { MemoAchievementShareButton } from '@/features/gamification/shared/components/MemoAchievementShareButton';
+          function Fixture(){
+            const [course,setCourse]=ReactForTest.useState(false);
+            return <MemoAchievementShareButton key={String(course)} label="Share result"
+              lesson={{heading:'Scheduled review complete',xp:10,recall:true,
+                courseId:course?'f0f3b26c-fd19-4e93-b8e4-5114ce936bc5':undefined,
+                title:course?'上学路上 • On the way':undefined}}
+              result={{kind:'lesson',solved:2,total:3}} />;
+          }
+          import * as ReactForTest from 'react';
+          """
+          p.write_text(s.replace('const [course,setCourse]=ReactForTest.useState(false);','const [course,setCourse]=ReactForTest.useState(false); ReactForTest.useEffect(()=>{const t=setTimeout(()=>setCourse(true),30000);return ()=>clearTimeout(t)},[]);'))
+          p=Path('src/features/gamification/shared/components/MemoAchievementShareButton.tsx')
+          p.write_text(p.read_text().replace('[open, setOpen] = useState(false)','[open, setOpen] = useState(true)'))
+          PY
+          NODE_ENV=production npx --no-install expo prebuild --platform android --no-install
+          cd android
+          python3 - <<'PY'
+          from pathlib import Path
+          p=next(Path('app/src/main/java').rglob('MainApplication.kt'))
+          s=p.read_text()
+          assert 'activity.startActivity(android.content.Intent.createChooser(intent, title))' in s
+          p.write_text(s.replace('activity.startActivity(android.content.Intent.createChooser(intent, title))','''intent.setClass(activity, ShareReceiver::class.java)
+                  activity.startActivity(intent)''')+"""
+          class ShareReceiver : android.app.Activity() {
+            override fun onCreate(state: android.os.Bundle?) {
+              super.onCreate(state)
+              val stream = intent.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!
+              val image = android.graphics.BitmapFactory.decodeStream(contentResolver.openInputStream(stream))!!
+              val caption = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)!!
+              val view = android.widget.LinearLayout(this)
+              view.orientation=android.widget.LinearLayout.VERTICAL
+              view.setPadding(40,120,40,40)
+              view.setBackgroundColor(android.graphics.Color.WHITE)
+              view.addView(android.widget.TextView(this).apply {text="Android test receiver · "+intent.type; textSize=18f;setTextColor(android.graphics.Color.BLACK)})
+              view.addView(android.widget.ImageView(this).apply { setImageBitmap(image);adjustViewBounds=true })
+              view.addView(android.widget.TextView(this).apply {text=caption; textSize=18f;setTextColor(android.graphics.Color.BLACK);autoLinkMask=android.text.util.Linkify.WEB_URLS})
+              setContentView(view)
+            }
+          }
+          """)
+          p=Path('app/src/main/AndroidManifest.xml')
+          p.write_text(p.read_text().replace('</application>','<activity android:name=".ShareReceiver" android:exported="false"/></application>'))
+          PY
+          ./gradlew :app:assembleRelease "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
+      - name: Capture actual Android screens
+        run: |
+          mkdir evidence
+          sudo chown "$USER" /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          avdmanager create avd -n test -k 'system-images;android-33;google_apis;x86_64' -d pixel_5 --force < <(echo no)
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/boot.log 2>&1 &
+          adb wait-for-device
+          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          adb shell input keyevent 82
+          adb shell wm size 1080x2340
+          adb shell wm density 440
+          adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          adb shell am start -n com.memopal.v2/.MainActivity
+          cat >/tmp/tap.py <<'PY'
+          import sys,subprocess,re,xml.etree.ElementTree as ET
+          subprocess.run('adb shell uiautomator dump /sdcard/ui.xml',shell=True)
+          root=ET.fromstring(subprocess.check_output('adb exec-out cat /sdcard/ui.xml',shell=True))
+          for node in root.iter('node'):
+            if sys.argv[1] in (node.get('text'),node.get('content-desc')):
+              a,b,c,d=map(int,re.findall(r'\d+',node.get('bounds')))
+              subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)])
+              break
+          else: print([x.get('text') for x in root.iter('node') if x.get('text')])
+          PY
+          sleep 12
+          adb exec-out screencap -p >evidence/review.png
+          python /tmp/tap.py 'Share + link'
+          sleep 3
+          adb exec-out screencap -p >evidence/receiver.png
+          adb shell input keyevent 4
+          sleep 22
+          adb exec-out screencap -p >evidence/course.png
+          python /tmp/tap.py 'Share + link'
+          sleep 3
+          adb exec-out screencap -p >evidence/course-receiver.png
+          adb logcat -d ReactNativeJS:E AndroidRuntime:E '*:S' | tail -50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: evidence/*.png
+          retention-days: 1
