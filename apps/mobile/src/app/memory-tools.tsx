@@ -1,5 +1,1 @@
-import { PracticeScreen } from '@/features/memory-hub';
-
-export default function MemoryToolsRoute() {
-  return <PracticeScreen nested />;
-}
+export { default } from '@/features/education/components/LegacyMemoryCollectionRedirect';

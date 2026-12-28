@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PracticeResponseInput } from '@/features/practice-attempts';
+import { isValidPalaceSessionSnapshot } from '../utils/isValidPalaceSessionSnapshot';
 
 export type PalaceSessionMode = 'browse' | 'walk' | 'list' | 'recall';
 
@@ -30,14 +31,8 @@ export async function readPalaceSession(memorySetId: string, scope?: string): Pr
   if (!raw) return null;
 
   try {
-    const parsed = JSON.parse(raw) as PalaceSessionSnapshot;
-    if (
-      parsed.memorySetId !== memorySetId ||
-      !parsed.memorySetVersion ||
-      !parsed.mode ||
-      !Number.isInteger(parsed.activeIndex) ||
-      !Array.isArray(parsed.responses)
-    ) {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidPalaceSessionSnapshot(parsed, memorySetId)) {
       await clearPalaceSession(memorySetId, scope);
       return null;
     }

@@ -1,3 +1,3 @@
-import MemoryComposerScreen from '@/features/memory-composer/screens/MemoryComposerScreen';
+import LegacyCreationRoute from '@/features/memory-composer/screens/LegacyCreationRoute';
 
-export default MemoryComposerScreen;
+export default LegacyCreationRoute;

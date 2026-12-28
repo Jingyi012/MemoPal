@@ -3,16 +3,18 @@ import { DateTriggerInput, SchedulableTriggerInputTypes } from 'expo-notificatio
 import { Platform } from 'react-native';
 import { getLocalizedNotificationCopy } from '@/features/notifications/utils/localizedNotificationCopy';
 
-// Configure how notifications behave when the app is foregrounded
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+// Configure how notifications behave when the app is foregrounded.
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
 
 export const DAILY_LEARNING_NOTIFICATION_ID = 'daily-learning-reminder';
 export const REVIEW_NOTIFICATION_PREFIX = 'review-';
@@ -35,6 +37,7 @@ export const PushNotificationService = {
   // Settings can call this with the default prompt behavior when the user
   // explicitly enables a reminder.
   async requestPermissions({ prompt = true, language }: PermissionOptions = {}) {
+    if (Platform.OS === 'web') return false;
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
     if (prompt && existingStatus !== 'granted') {
@@ -64,6 +67,7 @@ export const PushNotificationService = {
     dueDate: string;
     language?: string | null;
   }) {
+    if (Platform.OS === 'web') return;
     const date = new Date(params.dueDate);
     if (date.getTime() <= Date.now()) return;
 
@@ -84,7 +88,7 @@ export const PushNotificationService = {
         body: copy.reviewBody(params.memorySetTitle),
         data: {
           memorySetId: params.memorySetId,
-          url: `/memory-review/${params.memorySetId}?scope=due`,
+          url: '/(tabs)/review',
         },
         badge: 1,
       },
@@ -93,10 +97,12 @@ export const PushNotificationService = {
   },
 
   async cancelReview(reviewId: string) {
+    if (Platform.OS === 'web') return;
     await Notifications.cancelScheduledNotificationAsync(`${REVIEW_NOTIFICATION_PREFIX}${reviewId}`);
   },
 
   async syncReviewNotifications(reviews: ReviewNotification[], language?: string | null) {
+    if (Platform.OS === 'web') return;
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(
       scheduled
@@ -119,6 +125,7 @@ export const PushNotificationService = {
   },
 
   async cancelAllReviewNotifications() {
+    if (Platform.OS === 'web') return;
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(
       scheduled
@@ -128,6 +135,7 @@ export const PushNotificationService = {
   },
 
   async scheduleDailyLearning(time: string, language?: string | null) {
+    if (Platform.OS === 'web') return;
     const [h, m] = time.split(':').map((x) => Number(x));
     if (Number.isNaN(h) || Number.isNaN(m)) return;
 
@@ -151,10 +159,12 @@ export const PushNotificationService = {
   },
 
   async cancelDailyLearning() {
+    if (Platform.OS === 'web') return;
     await Notifications.cancelScheduledNotificationAsync(DAILY_LEARNING_NOTIFICATION_ID).catch(() => undefined);
   },
 
   async cancelAll() {
+    if (Platform.OS === 'web') return;
     await Notifications.cancelAllScheduledNotificationsAsync();
   },
 };

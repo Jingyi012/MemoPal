@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Infrastructure.AI;
+using MemoPal.Infrastructure.Billing;
+using Microsoft.Extensions.Options;
 using MemoPal.IntegrationTests.Fixtures;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +18,35 @@ public sealed class AiCreditEndpointsTests : IClassFixture<AiCreditEndpointsTest
 {
     private readonly CreditFactory factory;
     public AiCreditEndpointsTests(CreditFactory factory) => this.factory = factory;
+
+    [Fact]
+    public async Task Recovery_catalog_requires_sign_in_and_advertises_delivery_protocol()
+    {
+        using var anonymous = factory.CreateClient();
+        const string path = "/v1/ai-credits/store";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path)).StatusCode);
+        var (client, _) = await Register();
+        using (client)
+        {
+            var catalog = await Data(await client.GetAsync(path));
+            Assert.True(catalog.GetProperty("serverDelivery").GetBoolean());
+            Assert.Equal(JsonValueKind.Array, catalog.GetProperty("plans").ValueKind);
+            Assert.Equal(JsonValueKind.Array, catalog.GetProperty("packs").ValueKind);
+        }
+    }
+
+    [Fact]
+    public async Task Apple_webhook_rejects_unsigned_notifications()
+    {
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddSingleton<IOptions<StoreOptions>>(Options.Create(new StoreOptions
+            {
+                AppleRootFile = typeof(CreditFactory).Assembly.Location
+            }))));
+        using var client = app.CreateClient();
+        var response = await client.PostAsJsonAsync("/billing/webhooks/apple", new { signedPayload = "unsigned" });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 
     [Fact]
     public async Task WalletAndGrantEndpointsRequireCorrectIdentity()

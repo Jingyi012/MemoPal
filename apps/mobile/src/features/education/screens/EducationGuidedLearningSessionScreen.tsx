@@ -1,11 +1,12 @@
+import { useActiveDraft } from '../hooks/useActiveDraft';
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
-import { useReducedMotion } from 'react-native-reanimated';
-import AnimatedPressable from '@/components/AnimatedPressable';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
-import { LearningThemeContext, LearningSkeleton, learningThemeFor } from '../components/LearningUi';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
+import { MemoButton } from '@/components/ui/MemoPage';
+import { CommonHeader } from '@/components/CommonHeader';
+import { LearningThemeContext, learningThemeFor } from '../components/LearningUi';
 import { EducationGuidedLearningPlayer } from '@/features/education/components/EducationGuidedLearningPlayer';
 import { EDUCATION_PRACTICE_KEYS, useEducationGuidedSession } from '@/features/education/hooks/useEducationPracticeItems';
 import { useEducationCopy } from '@/features/education/i18n';
@@ -16,9 +17,9 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 export default function EducationGuidedLearningSessionScreen() {
-  const { sessionId = '', classroomId } = useLocalSearchParams<{ sessionId: string; classroomId?: string }>();
+  const { sessionId = '', classroomId, source, replay } = useLocalSearchParams<{ sessionId: string; classroomId?: string; source?: string; replay?: string }>();
   const copy = useEducationCopy();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const { styles, theme } = useStyles();
   const { user } = useAuth();
   const router = useRouter();
@@ -27,6 +28,9 @@ export default function EducationGuidedLearningSessionScreen() {
   const [unavailableFor, setUnavailableFor] = useState('');
   const unavailable = unavailableFor === identity;
   const session = useEducationGuidedSession(sessionId, !unavailable, classroomId);
+
+  const keepPlayer = useActiveDraft(identity, session.isSuccess && session.isFetchedAfterMount, session.error);
+  const blocked = session.isError && !keepPlayer;
 
   useEffect(() => {
     const status = (session.error as { response?: { status?: number } } | null)?.response?.status;
@@ -38,35 +42,32 @@ export default function EducationGuidedLearningSessionScreen() {
 
   if (user?.accountMode === 'RestrictedLearner' && !classroomId) return <Redirect href="/education/assignments" />;
 
-  const showSessionPlayer = !!session.data && !session.isLoading && !session.isError && !unavailable && !!user?.id;
+  const awaitingAccess = !!classroomId && !session.isFetchedAfterMount;
+  const showSessionPlayer = !awaitingAccess && !!session.data && !session.isLoading && !blocked && !unavailable && !!user?.id;
   return <LearningThemeContext.Provider value={learningThemeFor(session.data?.courseTitle ?? '', theme)}><KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <Stack.Screen options={{ animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
-    {!showSessionPlayer ? <CommonHeader compact showAiCredits={false} title={session.data?.assessmentTitle ?? copy.publicPracticeTitle} leftComponent={<AnimatedPressable accessibilityLabel={copy.publicPracticeReturn} onPress={() => router.back()} style={{ minHeight: 44, width: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="close" size={26} color={theme.ink} /></AnimatedPressable>} /> : null}
+    {!showSessionPlayer ? <CommonHeader variant="hero" showAiCredits={false} title={classroomId ? copy.classroomLearning : session.data?.assessmentTitle ?? copy.publicPracticeTitle} backAccessibilityLabel={copy.publicPracticeReturn} /> : null}
     <View style={{ flex: 1 }}>
-      {session.isLoading ? <View style={styles.content}><LearningSkeleton /></View>
-        : unavailable || !user?.id ? <View style={styles.errorState}>
+      {unavailable || !user?.id ? <View style={styles.errorState}>
           <Text accessibilityRole="alert" style={styles.body}>{copy.guidedLessonUnavailable}</Text>
-          <AnimatedPressable accessibilityRole="button" onPress={() => router.back()} style={styles.action}><Text style={styles.actionText}>{copy.publicPracticeReturn}</Text></AnimatedPressable>
+          <MemoButton onPress={() => router.back()} label={copy.publicPracticeReturn} />
         </View>
-          : session.isError || !session.data ? <View style={styles.errorState}>
-            <Text accessibilityRole="alert" style={styles.body}>{copy.guidedLessonSessionError}</Text>
-            <AnimatedPressable accessibilityRole="button" onPress={() => void session.refetch()} style={styles.action}><Text style={styles.actionText}>{copy.retry}</Text></AnimatedPressable>
-            <AnimatedPressable accessibilityRole="button" onPress={() => router.back()} style={styles.secondaryAction}><Text style={styles.secondaryActionText}>{copy.publicPracticeReturn}</Text></AnimatedPressable>
+          : awaitingAccess || blocked || !session.data ? <View style={styles.content}>
+            <QueryNotice requireFresh={!!classroomId} sources={[session]} error={copy.guidedLessonSessionError} />
           </View>
-            : <EducationGuidedLearningPlayer key={`${user.id}:${classroomId ?? 'public'}:${session.data.sessionId}`} session={session.data} userId={user.id} classroomId={classroomId}
-              onExit={() => router.back()} onUnavailable={() => setUnavailableFor(identity)} />}
+            : <>
+              <QueryNotice sources={[session]} />
+              <EducationGuidedLearningPlayer key={`${user.id}:${classroomId ?? 'public'}:${session.data.sessionId}:${replay === '1' ? 'replay' : 'resume'}`} session={session.data} userId={user.id} classroomId={classroomId}
+              personalCourse={source === 'personal'} replay={replay === '1'}
+              onExit={() => router.back()} onUnavailable={() => setUnavailableFor(identity)} />
+            </>}
     </View>
   </KeyboardAvoidingView></LearningThemeContext.Provider>;
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { backgroundColor: theme.canvas, flex: 1 },
-  content: { gap: appSpacing.md, padding: 18, paddingBottom: 36 },
-  state: { minHeight: 140, justifyContent: 'center', overflow: 'hidden' },
-  errorState: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: 10, padding: 15 },
-  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.control, justifyContent: 'center', minHeight: 46, paddingHorizontal: appSpacing.lg },
-  actionText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  secondaryAction: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.paper, borderColor: theme.violetDeep, borderRadius: appRadii.control, borderWidth: 1, justifyContent: 'center', minHeight: 46, paddingHorizontal: appSpacing.lg },
-  secondaryActionText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
+  content: { gap: appSpacing.md, padding: appSpacing.lgPlus, paddingBottom: appSpacing.pageBottom },
+  errorState: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: appSpacing.compact, padding: appSpacing.lgTight },
+  body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
 }));

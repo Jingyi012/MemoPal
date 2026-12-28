@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppButton } from '@/components/ui/AppButton';
 import type { MemorySet } from '@/features/memory-sets';
@@ -35,7 +35,7 @@ export function MemoryMoveModal({ memorySet, folders, isLoading = false, onCance
             <MoveOption
               label={t('unfiled')}
               selected={memorySet?.memoryFolderId == null}
-              icon={<Inbox size={20} color={theme.violetDeep} />}
+              icon={<Inbox size={appIconSizes.xlarge} color={theme.violetDeep} />}
               disabled={isLoading || memorySet?.memoryFolderId == null}
               onPress={() => onSelect(null)}
             />
@@ -43,12 +43,12 @@ export function MemoryMoveModal({ memorySet, folders, isLoading = false, onCance
               <MoveOption
                 key={folder.id}
                 label={folder.name}
-                icon={<Layers size={20} color={theme.violetDeep} />}
+                icon={<Layers size={appIconSizes.xlarge} color={theme.violetDeep} />}
                 disabled={isLoading}
                 onPress={() => onSelect(folder.id)}
               />
             ))}
-            <MoveOption label={t('newFolder')} icon={<Layers size={20} color={theme.violetDeep} />} disabled={isLoading} onPress={onCreateFolder} />
+            <MoveOption label={t('newFolder')} icon={<Layers size={appIconSizes.xlarge} color={theme.violetDeep} />} disabled={isLoading} onPress={onCreateFolder} />
           </ScrollView>
           <AppButton disabled={isLoading} label={t('cancel')} onPress={onCancel} size="regular" style={styles.cancel} variant="secondary" />
         </View>
@@ -63,7 +63,7 @@ function MoveOption({ label, icon, selected = false, disabled, onPress }: { labe
     <AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled, selected }} disabled={disabled} onPress={onPress} style={[styles.option, disabled && styles.disabled]}>
       <View style={styles.optionIcon}>{icon}</View>
       <Text numberOfLines={1} style={styles.optionText}>{label}</Text>
-      {selected ? <Check size={18} color={theme.grass} /> : null}
+      {selected ? <Check size={appIconSizes.large} color={theme.grass} /> : null}
     </AnimatedPressable>
   );
 }
@@ -72,12 +72,12 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   backdrop: { alignItems: 'center', backgroundColor: 'rgba(30, 26, 48, 0.58)', flex: 1, justifyContent: 'center', padding: appSpacing.xxl },
   dialog: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 1, maxWidth: 380, padding: appSpacing.xl, width: '100%' },
   title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, textAlign: 'center' },
-  subject: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, marginTop: 5, textAlign: 'center' },
+  subject: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.fine, textAlign: 'center' },
   scroll: { marginTop: appSpacing.lg, maxHeight: 360 },
   options: { gap: appSpacing.sm },
   option: { alignItems: 'center', backgroundColor: theme.canvas, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1, flexDirection: 'row', minHeight: 52, paddingHorizontal: appSpacing.md },
   optionIcon: { alignItems: 'center', width: 32 },
-  optionText: { color: theme.ink, flex: 1, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, marginHorizontal: appSpacing.sm },
-  cancel: { marginTop: 14 },
+  optionText: { color: theme.ink, flex: 1, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, marginHorizontal: appSpacing.sm },
+  cancel: { marginTop: appSpacing.comfortable },
   disabled: { opacity: 0.55 },
 }));

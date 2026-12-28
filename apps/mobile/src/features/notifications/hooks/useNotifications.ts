@@ -1,5 +1,5 @@
 import { InAppNotificationService } from '@/features/notifications/services/notification.service';
-import { Notification } from '@/features/notifications/types/notification';
+import { Notification, type CreateInAppNotificationInput } from '@/features/notifications/types/notification';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const NOTIFICATION_KEYS = {
@@ -127,7 +127,7 @@ export const useNotificationMutations = () => {
   });
 
   const createNotification = useMutation({
-    mutationFn: (notification: any) =>
+    mutationFn: (notification: CreateInAppNotificationInput) =>
       InAppNotificationService.createInAppNotification(notification),
     onSuccess: (created) => {
       setNotificationList((list) => [created, ...list]);

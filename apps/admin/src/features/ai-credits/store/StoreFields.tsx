@@ -1,4 +1,4 @@
-import { Button, Col, Collapse, Form, Input, InputNumber, Popconfirm, Row, Space, Switch, Tag, Typography } from 'antd';
+import { Button, Col, Collapse, Form, Input, InputNumber, Popconfirm, Row, Select, Space, Switch, Tag, Typography } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import type { Catalog, Collection } from './catalog';
 
@@ -26,6 +26,15 @@ export function PageCopy({ zh }: { zh: boolean }) {
   </>;
 }
 
+function WebPrice({ name, zh }: { name: number; zh: boolean }) {
+  return <Form.Item name={[name, 'webCheckoutPriceMyrSen']} label={zh ? 'Stripe 网页价格' : 'Stripe web price'}
+    getValueProps={(sen?: number) => ({ value: sen == null ? null : sen / 100 })}
+    normalize={(rm: number | null) => rm == null ? null : Math.round(rm * 100)}
+    extra={zh ? '留空即可从网页商店隐藏。' : 'Leave blank to hide from the web shop.'}>
+    <InputNumber prefix="RM" min={2} max={999999.99} precision={2} style={{ width: '100%' }} />
+  </Form.Item>;
+}
+
 function ProductFields({ name, type, zh }: { name: number; type: Collection; zh: boolean }) {
   const path = [name];
   if (type === 'terms') return <>
@@ -51,6 +60,7 @@ function ProductFields({ name, type, zh }: { name: number; type: Collection; zh:
         <Col span={12}><Form.Item label={zh ? '展示价格' : 'Display price'} name={[name, 'price']} rules={[{ required: true }]}>
           <InputNumber min={0.01} max={1000000} precision={2} style={{ width: '100%' }} /></Form.Item></Col>
       </Row>
+      <WebPrice name={name} zh={zh} />
       <Pair path={path} field="label" max={80} label={zh ? '名称' : 'Name'} />
       <Pair path={path} field="badge" max={40} label={zh ? '标签' : 'Badge'} optional />
     </>}
@@ -62,6 +72,13 @@ function ProductFields({ name, type, zh }: { name: number; type: Collection; zh:
           <InputNumber min={0} max={365} precision={0} /></Form.Item></Col>
         <Col span={6}><Form.Item label={zh ? '推荐' : 'Best value'} name={[name, 'isBestValue']} valuePropName="checked"><Switch /></Form.Item></Col>
       </Row>
+      <Form.Item name={[name, 'webInterval']} label={zh ? '网页扣款周期' : 'Web billing period'}>
+        <Select placeholder={zh ? '选择周期' : 'Choose period'} options={[
+          { value: 'month', label: zh ? '月付' : 'Monthly' },
+          { value: 'year', label: zh ? '年付' : 'Yearly' },
+        ]} />
+      </Form.Item>
+      <WebPrice name={name} zh={zh} />
       <Row gutter={12}>
         <Col span={12}><Form.Item name={[name, 'androidBasePlanId']} label={zh ? 'Google 基础方案 ID' : 'Google base plan ID'}><Input /></Form.Item></Col>
         <Col span={12}><Form.Item name={[name, 'androidOfferId']} label={zh ? 'Google 优惠 ID' : 'Google offer ID'}><Input /></Form.Item></Col>

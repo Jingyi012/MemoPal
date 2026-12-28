@@ -1,0 +1,113 @@
+name: Build MemoPal iOS Simulator Preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-simulator
+  cancel-in-progress: false
+
+jobs:
+  build-simulator:
+    if: github.ref == 'refs/heads/uat'
+    runs-on: macos-15
+    environment: uat
+    timeout-minutes: 60
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_BUILD_ENV: uat
+      EXPO_PUBLIC_LOCAL_DEV_MODE: 'false'
+      EXPO_PUBLIC_STRICT_BASE_URL: 'true'
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_API_BASE_URL || vars.MEMOPAL_MOBILE_API_BASE_URL || secrets.MEMOPAL_MOBILE_API_BASE_URL }}
+      EXPO_PUBLIC_MEDIA_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_MEDIA_BASE_URL || vars.MEMOPAL_MOBILE_MEDIA_BASE_URL || secrets.MEMOPAL_MOBILE_MEDIA_BASE_URL }}
+      EXPO_PUBLIC_ADMIN_PORTAL_URL: https://memopal-admin-uat.cheehong.cloud
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID || secrets.MEMOPAL_GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID: ${{ vars.MEMOPAL_V2_GOOGLE_IOS_CLIENT_ID || secrets.MEMOPAL_GOOGLE_IOS_CLIENT_ID }}
+      COCOAPODS_DISABLE_STATS: 'true'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validate the UAT API URL
+        run: |
+          node --input-type=module <<'JS'
+          const value = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+          const url = value && URL.canParse(value) ? new URL(value) : null;
+          if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+            throw new Error('Configure an HTTPS API base URL in the uat environment.');
+          }
+          JS
+
+      - name: Install dependencies and check mobile
+        run: |
+          npm ci
+          npm run check:mobile
+
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+
+      - name: Build the iOS Simulator app
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          workspace=$(find ios -maxdepth 1 -type d -name '*.xcworkspace' -print -quit)
+          test -n "$workspace"
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/memopal-ios" CODE_SIGNING_ALLOWED=NO build \
+            2>&1 | tee "$RUNNER_TEMP/memopal-xcodebuild.log"
+
+      - name: Verify the app identity and launch it
+        shell: bash
+        run: |
+          products="$RUNNER_TEMP/memopal-ios/Build/Products/Release-iphonesimulator"
+          app=$(find "$products" -maxdepth 1 -type d -name '*.app' -print -quit)
+          test -n "$app"
+          plutil -convert json -o - "$app/Info.plist" | node .github/scripts/check-mobile-build.mjs ios
+          test -s "$app/main.jsbundle"
+          device=$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const phone = Object.entries(devices)
+              .filter(([runtime]) => runtime.includes(".iOS-"))
+              .sort(([a], [b]) => b.localeCompare(a, "en", { numeric: true }))
+              .flatMap(([, models]) => models)
+              .find(model => model.name.startsWith("iPhone"));
+            if (!phone) throw new Error("No available iPhone simulator found.");
+            process.stdout.write(phone.udid);
+          ')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/memopal-ios-simulator.zip"
+
+      - name: Upload iOS Simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: memopal-ios-simulator
+          path: ${{ runner.temp }}/memopal-ios-simulator.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Xcode log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memopal-ios-build-log
+          path: ${{ runner.temp }}/memopal-xcodebuild.log
+          if-no-files-found: ignore

@@ -8,7 +8,7 @@ import type {
   SingleChoiceQuestion,
 } from '@/features/education/types/question.types';
 import { View } from 'react-native';
-import { useCorrectAnswer, useQuestionInputStyles, useQuestionFeedback } from './questionInputStyles';
+import { useCorrectAnswer, useMemoQuestionStyle, useQuestionInputStyles, useQuestionFeedback } from './questionInputStyles';
 
 export type SingleChoiceInputProps = Readonly<{
   question: SingleChoiceQuestion;
@@ -26,6 +26,7 @@ export function SingleChoiceInput({
   const { styles, theme } = useQuestionInputStyles();
   const feedback = useQuestionFeedback();
   const correctAnswer = useCorrectAnswer();
+  const memoStyle = useMemoQuestionStyle();
 
   return (
     <View style={styles.container}>
@@ -48,8 +49,8 @@ export function SingleChoiceInput({
               disabled={disabled}
               onPress={() => onChange({ type: 'single-choice', optionId: option.id })}
               style={[styles.option, selected && styles.optionSelected, correct && styles.optionCorrect, incorrect && styles.optionIncorrect]}>
-              <View style={[styles.marker, (selected || correct || incorrect) && { backgroundColor: markerColor, borderColor: markerColor }]}><Text style={[styles.markerText, (selected || correct || incorrect) && { color: theme.onAccent }]}>{String.fromCharCode(65 + index)}</Text></View>
-              <Text style={styles.optionLabel}>{option.label}</Text>
+              {!memoStyle ? <View style={[styles.marker, (selected || correct || incorrect) && { backgroundColor: markerColor, borderColor: markerColor }]}><Text style={[styles.markerText, (selected || correct || incorrect) && { color: theme.onAccent }]}>{String.fromCharCode(65 + index)}</Text></View> : null}
+              <Text style={[styles.optionLabel, memoStyle && { textAlign: 'center' }]}>{option.label}</Text>
             </AnimatedPressable>
           );
         })}

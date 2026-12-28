@@ -30,3 +30,28 @@ export function groupMemoryReviews(reviews: DueMemoryReview[]): MemoryReviewGrou
     (left, right) => Date.parse(left.review.dueAt) - Date.parse(right.review.dueAt),
   );
 }
+
+type CourseQueue = {
+  key: string;
+  lessons: MemoryReviewGroup[];
+  dueCount: number;
+};
+
+// A lesson may have both due and future words. Offer it only once, as due.
+export function groupCourseReviews(due: MemoryReviewGroup[], upcoming: MemoryReviewGroup[]) {
+  const courses = new Map<string, CourseQueue>();
+  const seen = new Set<string>();
+  function add(lesson: MemoryReviewGroup, isDue: boolean) {
+    const { memorySetId, courseId, courseIsPublic } = lesson.review;
+    if (seen.has(memorySetId)) return;
+    seen.add(memorySetId);
+    const key = courseId ? `${courseIsPublic ? 'public' : 'personal'}:${courseId}` : `memory:${memorySetId}`;
+    const course: CourseQueue = courses.get(key) ?? { key, lessons: [], dueCount: 0 };
+    course.lessons.push(lesson);
+    if (isDue) course.dueCount += lesson.itemCount;
+    courses.set(key, course);
+  }
+  due.forEach(lesson => add(lesson, true));
+  upcoming.forEach(lesson => add(lesson, false));
+  return [...courses.values()];
+}

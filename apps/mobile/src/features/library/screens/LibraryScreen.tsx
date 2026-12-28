@@ -1,33 +1,31 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
-import { MemorySpaces } from '../components/MemorySpaces';
+import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { useAuth } from '@/contexts/AuthProvider';
 import { SpotlightTarget, usePageTour } from '@/features/onboarding/components/SpotlightTourProvider';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
+import { CommonHeader } from '@/components/CommonHeader';
 import { LearningChoiceMenu } from '@/features/education/components/LearningChoiceMenu';
 import { LearningWorkspaceActions } from '@/features/education/components/LearningWorkspaceActions';
 import { LearningIconButton } from '@/features/education/components/LearningIconButton';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { ModuleNoticeCard } from '@/components/ModuleNoticeCard';
 import { AppButton } from '@/components/ui/AppButton';
-import LoadingView from '@/components/LoadingView';
-import { useInfiniteMemorySets, useMemorySetMutations } from '@/features/memory-sets';
+import { QueryNotice } from '@/components/ui/QueryNotice';
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
+import { useInfiniteMemorySets } from '@/features/memory-sets';
 import { useMemoryFolderMutations, useMemoryFolders } from '../hooks/useMemoryFolders';
 import type { MemoryFolder, MemoryFolderCreateRequest } from '../types/memoryFolder.types';
-import type { MemorySet, MemoryTechniqueKey } from '@/features/memory-sets';
-import { MemoryLibraryItemCard } from '../components/MemoryLibraryItemCard';
+import type { MemorySet } from '@/features/memory-sets';
+import { MemoryLibraryExplorer, libraryFilters, type LibraryFilter, type LibraryViewMode } from '../components/MemoryLibraryExplorer';
 import { usePalaceScenes } from '@/features/palace-scenes';
 import { useDueMemoryReviews, useUpcomingMemoryReviews } from '@/features/practice-attempts';
 import type { DueMemoryReview } from '@/features/practice-attempts';
-import { InAppNotificationSync } from '@/features/notifications/services/inAppNotificationSync';
 import { useUserState } from '@/contexts/UserStateContext';
 import { typography } from '@/theme/typography';
-import { getNumberPegErrorMessage } from '@/features/number-peg/utils/numberPegErrors';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Href, useRouter } from 'expo-router';
-import { Globe2, LockKeyhole, Plus, RefreshCcw, Trash2 } from '@/core/icons';
+import { Globe2, LockKeyhole, Plus, Trash2 } from '@/core/icons';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -35,20 +33,15 @@ import { useNetworkStatus } from '@/core/hooks/useNetworkStatus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { MemoryActionsSheet } from '../components/MemoryActionsSheet';
-import { MemoryFolderCard } from '../components/MemoryFolderCard';
 import { MemoryFolderActionsSheet } from '../components/MemoryFolderActionsSheet';
 import { FolderNameModal } from '../components/FolderNameModal';
 import { MemoryMoveModal } from '../components/MemoryMoveModal';
+import { useMemorySetLibraryActions } from '../hooks/useMemorySetLibraryActions';
 
-type LibraryFilter = 'all' | MemoryTechniqueKey | 'archived';
-type LibraryViewMode = 'card' | 'list';
-
-const filters: { key: LibraryFilter }[] = [
-  { key: 'all' },
-  { key: 'palace' },
-  { key: 'number-peg' },
-  { key: 'archived' },
-];
+type PendingMemoryAction =
+  | Readonly<{ kind: 'delete'; memorySet: MemorySet }>
+  | Readonly<{ kind: 'visibility'; memorySet: MemorySet }>
+  | Readonly<{ kind: 'move'; memorySet: MemorySet }>;
 
 export default function LibraryScreen({ workspaceNavigation, memoryEntry = false }: { workspaceNavigation?: ReactNode; memoryEntry?: boolean } = {}) {
   const { styles, theme } = useStyles();
@@ -59,8 +52,8 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   const { user: authUser } = useAuth();
   const { t: tourT } = useTranslation('onboarding');
   const revealTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
-  const createMemory = () => router.push('/create-memory' as Href);
-  const { t, language } = useTranslation('library');
+  const createMemory = () => router.push('/education/word-list-import' as Href);
+  const { t } = useTranslation('library');
   const { userState, updateState } = useUserState();
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const pagedMemorySets = useInfiniteMemorySets(filter === 'archived' ? undefined : { unfiled: true });
@@ -68,7 +61,8 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   const palaceScenes = usePalaceScenes();
   const dueReviews = useDueMemoryReviews();
   const upcomingReviews = useUpcomingMemoryReviews(30);
-  const { duplicateMemorySet, setMemorySetArchived, setMemorySetVisibility, deleteMemorySet, moveMemorySet } = useMemorySetMutations();
+  const memoryActions = useMemorySetLibraryActions();
+  const { duplicateMemorySet, setMemorySetArchived, setMemorySetVisibility, deleteMemorySet, moveMemorySet } = memoryActions.mutations;
   const { createFolder, renameFolder, deleteFolder } = useMemoryFolderMutations();
   const memoryActionsRef = useRef<BottomSheetModal>(null);
   const collectionActionsRef = useRef<BottomSheetModal>(null);
@@ -85,9 +79,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   const [moveMemory, setMoveMemory] = useState<MemorySet>();
   const [folderNameModal, setFolderNameModal] = useState<{ folder?: MemoryFolder } | null>(null);
   const [deleteFolderConfirmation, setDeleteFolderConfirmation] = useState<MemoryFolder>();
-  const pendingDeleteRef = useRef<MemorySet | undefined>(undefined);
-  const pendingVisibilityRef = useRef<MemorySet | undefined>(undefined);
-  const pendingMovePickerRef = useRef<MemorySet | undefined>(undefined);
+  const pendingMemoryActionRef = useRef<PendingMemoryAction | null>(null);
   const pendingMoveMemoryRef = useRef<MemorySet | undefined>(undefined);
   const pendingCollectionActionRef = useRef<(() => void) | undefined>(undefined);
   const viewMode: LibraryViewMode = userState.ui.libraryViewMode ?? 'card';
@@ -115,6 +107,8 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   const folders = foldersQuery.data ?? [];
   const showFolders = filter === 'all';
   const hasExplorerEntries = (showFolders && folders.length > 0) || visibleSets.length > 0;
+  const paging = useScrollPaging(!isOffline && pagedMemorySets.hasNextPage && !pagedMemorySets.isFetching && !pagedMemorySets.isError
+    ? { cursor: filter + ':' + pagedMemorySets.data?.pages.length, next: () => void pagedMemorySets.fetchNextPage() } : undefined);
   const explorerHasError = canShowRequestErrors && (foldersQuery.isError || pagedMemorySets.isError);
   const explorerIsLoading = !hasExplorerEntries && !isOffline &&
     (foldersQuery.isLoading || pagedMemorySets.isLoading);
@@ -143,97 +137,43 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
     void updateState({ ui: { ...userState.ui, libraryViewMode: mode } });
   };
 
-  const renderFolderCard = (folder: MemoryFolder, variant: LibraryViewMode) => (
-    <MemoryFolderCard
-      key={`folder-${folder.id}`}
-      folder={folder}
-      variant={variant}
-      onOpen={() => router.push(`/memory-folders/${folder.id}` as Href)}
-      onLongPress={() => showCollectionActions(folder)}
-    />
-  );
-
-  const renderMemorySetCard = (memorySet: MemorySet, variant: LibraryViewMode) => (
-    <MemoryLibraryItemCard
-      key={memorySet.id}
-      memorySet={memorySet}
-      reviewAt={reviewByMemorySetId.get(memorySet.id)?.dueAt}
-      onOpen={() => openSet(router, memorySet)}
-      onActions={() => showActions(memorySet)}
-      layout={variant === 'card' ? 'grid' : 'row'}
-      coverImageUrl={getPalaceScene(memorySet, palaceSceneById)?.imageUrl}
-      coverImageSource={getPalaceScene(memorySet, palaceSceneById)?.imageSource}
-    />
-  );
-
   const requestDeleteMemory = (memorySet: MemorySet) => {
-    pendingDeleteRef.current = memorySet;
+    pendingMemoryActionRef.current = { kind: 'delete', memorySet };
     memoryActionsRef.current?.dismiss();
   };
 
   const handleMemoryActionsDismiss = () => {
     setActionMemorySet(undefined);
-    const pendingDelete = pendingDeleteRef.current;
-    pendingDeleteRef.current = undefined;
-    if (pendingDelete) setDeleteConfirmationMemory(pendingDelete);
-    const pendingVisibility = pendingVisibilityRef.current;
-    pendingVisibilityRef.current = undefined;
-    if (pendingVisibility) setVisibilityConfirmationMemory(pendingVisibility);
-    const pendingMove = pendingMovePickerRef.current;
-    pendingMovePickerRef.current = undefined;
-    if (pendingMove) setMoveMemory(pendingMove);
+    const pendingAction = pendingMemoryActionRef.current;
+    pendingMemoryActionRef.current = null;
+    if (!pendingAction) return;
+    if (pendingAction.kind === 'delete') setDeleteConfirmationMemory(pendingAction.memorySet);
+    else if (pendingAction.kind === 'visibility') setVisibilityConfirmationMemory(pendingAction.memorySet);
+    else setMoveMemory(pendingAction.memorySet);
   };
 
   const duplicateSelectedMemory = (memorySet: MemorySet) => {
-    duplicateMemorySet.mutate(memorySet.id, {
-      onSuccess: (copy) => {
-        memoryActionsRef.current?.dismiss();
-        Toast.show({ type: 'success', text1: `“${copy.title}” ${t('readyInLibrary')}` });
-      },
-      onError: (error) => {
-        memoryActionsRef.current?.dismiss();
-        Toast.show({ type: 'error', text1: t('duplicateError'), text2: getNumberPegErrorMessage(error, t('duplicateError')) });
-      },
-    });
+    memoryActions.duplicate(memorySet, () => memoryActionsRef.current?.dismiss());
   };
 
   const toggleSelectedMemoryArchived = (memorySet: MemorySet) => {
-    const isArchived = memorySet.status === 'archived';
-    setMemorySetArchived.mutate(
-      { memorySetId: memorySet.id, isArchived: !isArchived },
-      {
-        onSuccess: () => {
-          memoryActionsRef.current?.dismiss();
-          Toast.show({ type: 'success', text1: isArchived ? t('memoryRestored') : t('memoryArchived') });
-        },
-        onError: (error) => {
-          memoryActionsRef.current?.dismiss();
-          Toast.show({ type: 'error', text1: t('updateError'), text2: getNumberPegErrorMessage(error, t('updateError')) });
-        },
-      },
-    );
+    memoryActions.toggleArchived(memorySet, () => memoryActionsRef.current?.dismiss());
   };
 
   const deleteSelectedMemory = () => {
     if (!deleteConfirmationMemory) return;
-    deleteMemorySet.mutate(deleteConfirmationMemory.id, {
+    memoryActions.remove(deleteConfirmationMemory, {
       onSuccess: () => {
         setDeleteConfirmationMemory(undefined);
-        Toast.show({ type: 'success', text1: t('memoryDeleted') });
-        void InAppNotificationSync.syncAllUpcoming(
-          userState.notifications.reviewReminders,
-          userState.preferences.language,
-        );
       },
-      onError: (error) => {
+      onError: () => {
         setDeleteConfirmationMemory(undefined);
-        Toast.show({ type: 'error', text1: t('deleteError'), text2: getNumberPegErrorMessage(error, t('deleteError')) });
       },
     });
   };
 
   const requestVisibilityChange = (memorySet: MemorySet) => {
-    pendingVisibilityRef.current = memorySet;
+    pendingMemoryActionRef.current = { kind: 'visibility', memorySet };
     memoryActionsRef.current?.dismiss();
   };
 
@@ -282,7 +222,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   };
 
   const requestMoveMemory = (memorySet: MemorySet) => {
-    pendingMovePickerRef.current = memorySet;
+    pendingMemoryActionRef.current = { kind: 'move', memorySet };
     memoryActionsRef.current?.dismiss();
   };
 
@@ -290,14 +230,12 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
     if (!visibilityConfirmationMemory) return;
     const memorySet = visibilityConfirmationMemory;
     const visibility = memorySet.visibility === 'public' ? 'private' : 'public';
-    setMemorySetVisibility.mutate({ memorySetId: memorySet.id, visibility, confirmPrivateAssets }, {
+    memoryActions.changeVisibility(memorySet, visibility, confirmPrivateAssets, {
       onSuccess: () => {
         setVisibilityConfirmationMemory(undefined);
-        Toast.show({ type: 'success', text1: visibility === 'public' ? t('memoryPublished') : t('memoryPrivate') });
       },
-      onError: (error) => {
+      onError: () => {
         setVisibilityConfirmationMemory(undefined);
-        Toast.show({ type: 'error', text1: t('visibilityError'), text2: getNumberPegErrorMessage(error, t('visibilityError')) });
       },
     });
   };
@@ -309,17 +247,16 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
   return (
     <View style={styles.page}>
       <CommonHeader
-        eyebrow={t('eyebrow')}
-        title={memoryEntry ? (language === 'zh' ? '记忆' : 'Memory') : workspaceNavigation ? (language === 'zh' ? '资料库' : 'Library') : t('title')}
+        title={workspaceNavigation ? t('workspaceTitle') : t('title')}
         description={workspaceNavigation || memoryEntry ? undefined : t('description')}
         showAiCredits={false}
         actions={[{ component: <LearningWorkspaceActions /> }]}
-        titleAccessory={memoryEntry ? <LearningIconButton icon="help-circle-outline" variant="plain" label={language === 'zh' ? '了解记忆方法' : 'About memory methods'} onPress={() => router.push('/memory-tools')} /> : undefined}
         additionalContent={workspaceNavigation}
         hideBackButton
       />
 
       <ScrollView
+        {...paging}
         ref={scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -329,10 +266,9 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
             onRefresh={() => { void Promise.allSettled([pagedMemorySets.refetch(), foldersQuery.refetch(), palaceScenes.refetch(), dueReviews.refetch(), upcomingReviews.refetch()]); }}
           />
         }>
-        {memoryEntry ? <MemorySpaces /> : null}
         <SpotlightTarget id="libraryFilter" onReveal={revealTop}>
           <View style={styles.viewToolbar}>
-            <LearningChoiceMenu value={filter} onChange={value => setFilter(value as LibraryFilter)} title={language === 'zh' ? '筛选记忆练习' : 'Filter memory practice'} options={filters.map(item => ({ value: item.key,
+            <LearningChoiceMenu value={filter} onChange={value => setFilter(value as LibraryFilter)} title={t('filterMemoryPractice')} options={libraryFilters.map(item => ({ value: item.key,
               label: item.key === 'all' ? t('all') : item.key === 'palace' ? t('palaces') : item.key === 'number-peg' ? t('numberPeg') : t('archived') }))} />
             <View style={{ flex: 1 }} />
             <LearningIconButton variant="plain" icon={viewMode === 'card' ? 'list-outline' : 'grid-outline'} label={viewMode === 'card' ? t('listView') : t('cardView')} onPress={() => changeViewMode(viewMode === 'card' ? 'list' : 'card')} />
@@ -340,72 +276,30 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
         </SpotlightTarget>
 
         {!folders.length && filter !== 'archived' ? <AnimatedPressable accessibilityRole="button" onPress={() => setFolderNameModal({})} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={styles.filterText}>＋ {t('newFolder')}</Text></AnimatedPressable> : null}
-        {explorerHasError ? (
-          <View style={styles.noticeCard}>
-            <Text style={styles.noticeTitle}>{t('unavailable')}</Text>
-            <Text style={styles.noticeBody}>{t('connectionRetry')}</Text>
-            <AppButton
-              label={t('retry')}
-              size="compact"
-              icon={RefreshCcw}
-              onPress={() => { void Promise.allSettled([foldersQuery.refetch(), pagedMemorySets.refetch()]); }}
-              style={styles.retryButton}
-            />
-          </View>
-        ) : null}
-
-        {explorerIsLoading ? (
-          <View style={styles.loadingFrame}>
-            <LoadingView description={t('loading')} />
-          </View>
-        ) : hasExplorerEntries ? (
-          <View style={styles.librarySections}>
-            {showFolders && folders.length ? (
-              <View style={styles.librarySection}>
-                <View style={styles.sectionHeading}>
-                  <View style={styles.sectionTitleGroup}>
-                    <Text style={styles.sectionTitle}>{t('folders')}</Text>
-                    <View style={styles.sectionCount}><Text style={styles.sectionCountText}>{folders.length}</Text></View>
-                  </View>
-                  <AnimatedPressable accessibilityRole="button" onPress={() => setFolderNameModal({})} style={{ minHeight: 44, paddingHorizontal: appSpacing.sm, justifyContent: 'center' }}><Text style={styles.filterText}>＋ {t('newFolder')}</Text></AnimatedPressable>
-                </View>
-                <View style={viewMode === 'card' ? styles.cardGrid : [styles.cardList, styles.listCardList]}>
-                  {folders.map(folder => <View key={folder.id} style={viewMode === 'card' ? styles.cardGridCell : undefined}>{renderFolderCard(folder, viewMode)}</View>)}
-                </View>
-              </View>
-            ) : null}
-            {visibleSets.length ? (
-              <View style={styles.librarySection}>
-                <View style={styles.sectionHeading}>
-                  <View style={styles.sectionTitleGroup}>
-                    <Text style={styles.sectionTitle}>{filter === 'archived' ? t('archived') : t('myMemories')}</Text>
-                    <View style={styles.sectionCount}><Text style={styles.sectionCountText}>{visibleSets.length}</Text></View>
-                  </View>
-                </View>
-                {viewMode === 'card' ? (
-                  <View style={styles.cardGrid}>
-                    {visibleSets.map((memorySet) => (
-                      <View key={`memory-cell-${memorySet.id}`} style={styles.cardGridCell}>
-                        {renderMemorySetCard(memorySet, 'card')}
-                      </View>
-                    ))}
-                  </View>
-                ) : (
-                  <View style={[styles.cardList, styles.listCardList]}>
-                    {visibleSets.map((memorySet) => renderMemorySetCard(memorySet, 'list'))}
-                  </View>
-                )}
-              </View>
-            ) : null}
-          </View>
+        <QueryNotice sources={[foldersQuery, pagedMemorySets]} loading={t('loading')} />
+        {explorerIsLoading ? null : hasExplorerEntries ? (
+          <MemoryLibraryExplorer
+            folders={folders}
+            memorySets={visibleSets}
+            filter={filter}
+            viewMode={viewMode}
+            reviewByMemorySetId={reviewByMemorySetId}
+            palaceSceneById={palaceSceneById}
+            t={t}
+            onCreateFolder={() => setFolderNameModal({})}
+            onOpenFolder={folderId => router.push(`/memory-folders/${folderId}` as Href)}
+            onFolderLongPress={showCollectionActions}
+            onOpenMemorySet={memorySet => openSet(router, memorySet)}
+            onMemorySetActions={showActions}
+          />
         ) : !isOffline && !explorerHasError && filter === 'all' ? (
           <SpotlightTarget id="libraryStarter" onReveal={revealTop} onActivate={createMemory}>
             <ModuleNoticeCard
               icon={<Text style={styles.emptyIconEmoji}>✨</Text>}
-              title={t('newMemory')}
-              body={t('newMemoryBody')}
+              title={t('createWordList')}
+              body={t('wordListMemoryHint')}
               actionLabel={t('tapToStart')}
-              actionIcon={<Plus size={15} color={theme.onAccent} />}
+              actionIcon={<Plus size={appIconSizes.smallPlus} color={theme.onAccent} />}
               onAction={createMemory}
             />
           </SpotlightTarget>
@@ -413,27 +307,19 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
           <View style={styles.noticeCard}>
             <Text style={styles.emptyEmoji}>{filter === 'palace' ? '🏡' : filter === 'number-peg' ? '🦢' : '📦'}</Text>
             <Text style={styles.noticeTitle}>{filter === 'archived' ? t('archiveEmpty') : t('collectionEmpty')}</Text>
-            <Text style={styles.noticeBody}>{filter === 'archived' ? t('archiveBody') : t('buildFirstBody')}</Text>
-            {filter !== 'archived' ? <AppButton label={t('create')} icon={Plus} onPress={createMemory} style={styles.emptyButton} /> : null}
+            <Text style={styles.noticeBody}>{filter === 'archived' ? t('archiveBody') : filter === 'number-peg' ? t('emptyBody') : t('wordListMemoryHint')}</Text>
+            {filter !== 'archived' && filter !== 'number-peg' ? <AppButton label={t('createWordList')} icon={Plus} onPress={createMemory} style={styles.emptyButton} /> : null}
           </View>
         ) : null}
-        {!isOffline && pagedMemorySets.hasNextPage && !pagedMemorySets.isFetchingNextPage ? (
-          <AppButton
-            label={t('loadMore')}
-            variant="secondary"
-            size="compact"
-            onPress={() => void pagedMemorySets.fetchNextPage()}
-            style={styles.loadMoreButton}
-          />
-        ) : pagedMemorySets.isFetchingNextPage ? <Text style={styles.loadMoreText}>{t('loading')}</Text> : null}
+        {pagedMemorySets.isFetchingNextPage ? <Text style={styles.loadMoreText}>{t('loading')}</Text> : null}
         <AnimatedPressable accessibilityRole="button" onPress={() => setReplayRequested(true)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'center' }}><Text style={styles.noticeBody}>{tourT('guideEntry')}</Text></AnimatedPressable>
       </ScrollView>
       {!workspaceNavigation && !memoryEntry && showCreateFab ? (
         <View style={[styles.createFabAnchor, { bottom: Math.max(16, insets.bottom + 10) }]}>
           <SpotlightTarget id="libraryStarter" onReveal={revealTop} onActivate={createMemory}>
             <AppButton
-              accessibilityLabel={t('create')}
-              accessibilityHint={t('newMemoryBody')}
+              accessibilityLabel={t('createWordList')}
+              accessibilityHint={t('wordListMemoryHint')}
               variant="primary"
               icon={Plus}
               onPress={createMemory}
@@ -456,7 +342,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
       />
       <ConfirmModal
         visible={Boolean(visibilityConfirmationMemory)}
-        icon={visibilityConfirmationMemory?.visibility === 'public' ? <LockKeyhole size={28} color={theme.inkSoft} /> : <Globe2 size={28} color={theme.grass} />}
+        icon={visibilityConfirmationMemory?.visibility === 'public' ? <LockKeyhole size={appIconSizes.hero} color={theme.inkSoft} /> : <Globe2 size={appIconSizes.hero} color={theme.grass} />}
         title={visibilityConfirmationMemory?.visibility === 'public' ? t('makePrivateTitle') : t('makePublicTitle')}
         subject={visibilityConfirmationMemory?.title}
         description={visibilityConfirmationMemory?.visibility === 'public'
@@ -484,7 +370,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
       />
       <ConfirmModal
         visible={Boolean(deleteConfirmationMemory)}
-        icon={<Trash2 size={28} color={theme.berryDeep} />}
+        icon={<Trash2 size={appIconSizes.hero} color={theme.berryDeep} />}
         title={t('deleteTitle')}
         subject={deleteConfirmationMemory?.title}
         description={t('deleteDescription')}
@@ -504,7 +390,7 @@ export default function LibraryScreen({ workspaceNavigation, memoryEntry = false
       />
       <ConfirmModal
         visible={Boolean(deleteFolderConfirmation)}
-        icon={<Trash2 size={28} color={theme.berryDeep} />}
+        icon={<Trash2 size={appIconSizes.hero} color={theme.berryDeep} />}
         title={t('deleteFolderTitle')}
         subject={deleteFolderConfirmation?.name}
         description={t('deleteFolderDescription')}
@@ -541,14 +427,6 @@ function openSet(router: ReturnType<typeof useRouter>, memorySet: MemorySet) {
   router.push(`/memory-details/${memorySet.id}` as Href);
 }
 
-function getPalaceScene(
-  memorySet: MemorySet,
-  sceneById: Map<string, { imageUrl: string; imageSource?: number }>,
-) {
-  const sceneId = memorySet.techniquePlan?.palaceSceneId;
-  return sceneId ? sceneById.get(sceneId) : undefined;
-}
-
 function hasPrivateAssets(
   memorySet: MemorySet,
   sceneById: Map<string, { isTemplate?: boolean }>,
@@ -566,56 +444,21 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.canvas },
   content: { paddingHorizontal: appSpacing.lg, paddingTop: appSpacing.xs, paddingBottom: appSpacing.section },
   createFabAnchor: { alignItems: 'center', height: 60, justifyContent: 'center', position: 'absolute', right: 18, width: 60, zIndex: 5 },
-  createFab: { alignItems: 'center', borderRadius: 30, elevation: 6, height: 60, justifyContent: 'center', shadowColor: theme.ink, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, width: 60 },
-  filterRow: { alignItems: 'center', flexDirection: 'row', gap: 7, paddingVertical: appSpacing.md },
-  filterChip: {
-    minHeight: 44,
-    borderRadius: appRadii.pill,
-    borderWidth: 1,
-    borderColor: theme.line,
-    backgroundColor: theme.paper,
-    paddingHorizontal: appSpacing.md,
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 5,
-    justifyContent: 'center',
-  },
-  filterChipSelected: { borderColor: theme.violetLine, backgroundColor: theme.violetTint },
-  filterText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  filterTextSelected: { color: theme.violetDeep },
-  viewToolbar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, marginTop: 1 },
-  toolbarSpacer: { flex: 1 },
-  viewToggle: { alignItems: 'center', backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.control, borderWidth: 1, flexDirection: 'row', padding: 3 },
-  viewOption: { alignItems: 'center', borderRadius: 9, height: 44, justifyContent: 'center', width: 44 },
-  viewOptionSelected: { backgroundColor: theme.paper, boxShadow: '0px 2px 5px rgba(73,55,154,0.12)' },
-  librarySections: { gap: 22 },
-  librarySection: { gap: 11 },
-  sectionHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 28 },
-  sectionTitleGroup: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.sm },
-  sectionTitle: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
-  sectionCount: { alignItems: 'center', backgroundColor: theme.violetTint, borderRadius: appRadii.pill, minWidth: 24, paddingHorizontal: 7, paddingVertical: 3 },
-  sectionCountText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  cardList: { gap: 10 },
-  listCardList: { gap: 9 },
-  cardGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: appSpacing.md },
-  cardGridCell: { width: '48.5%' },
+  createFab: { alignItems: 'center', borderRadius: appRadii.r30, elevation: 6, height: 60, justifyContent: 'center', shadowColor: theme.ink, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, width: 60 },
+  filterText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  viewToolbar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: appSpacing.lgPlus, marginTop: appSpacing.microTight },
   noticeCard: {
     borderWidth: 2,
     borderColor: theme.line,
     backgroundColor: theme.paper,
     borderRadius: appRadii.card,
-    padding: 22,
+    padding: appSpacing.xlPlus,
     alignItems: 'center',
   },
-  noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.body.fontSize, textAlign: 'center' },
-  noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, textAlign: 'center', marginTop: 5 },
-  retryButton: { alignSelf: 'center', marginTop: 14 },
+  noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize, textAlign: 'center' },
+  noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, textAlign: 'center', marginTop: appSpacing.fine },
   emptyIconEmoji: { fontSize: appArtworkSizes.small },
-  emptyEmoji: { fontSize: appArtworkSizes.medium, marginBottom: 9 },
-  emptyButton: { alignSelf: 'center', marginTop: 15 },
-  loadMoreButton: { alignSelf: 'center', marginTop: appSpacing.lg },
-  lessonEntry: { alignItems: 'center', backgroundColor: theme.sunTint, borderColor: theme.sunLine, borderRadius: appRadii.pill, borderWidth: 1.5, flexDirection: 'row', gap: 5, paddingHorizontal: 9, paddingVertical: 6 },
-  lessonEntryTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize }, lessonEntryArrow: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.label.fontSize },
-  loadMoreText: { alignSelf: 'center', color: theme.inkMuted, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, marginTop: appSpacing.lg },
-  loadingFrame: { height: 180, overflow: 'hidden', borderRadius: appRadii.card },
+  emptyEmoji: { fontSize: appArtworkSizes.medium, marginBottom: appSpacing.smPlus },
+  emptyButton: { alignSelf: 'center', marginTop: appSpacing.lgTight },
+  loadMoreText: { alignSelf: 'center', color: theme.inkMuted, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.lg },
 }));

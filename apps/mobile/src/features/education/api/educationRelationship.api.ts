@@ -51,6 +51,11 @@ export const educationRelationshipApi = {
     const response = await api.get<GeneralResponse<EducationGuardianLink[]>>('/v1/education/guardian-links');
     return readGuardianLinks(response.data);
   },
+  async createGuardianLink(studentUserId: string) {
+    const response = await api.post<GeneralResponse<EducationGuardianLink>>('/v1/education/guardian-links', { studentUserId });
+    if (!response.data.success || !response.data.data) throw new Error(response.data.message ?? 'Could not send the guardian request.');
+    return response.data.data;
+  },
   async confirmGuardianLink(linkId: string) {
     const response = await api.post<GeneralResponse<EducationGuardianLink>>(
       `/v1/education/guardian-links/${encodeURIComponent(linkId)}/confirm`,

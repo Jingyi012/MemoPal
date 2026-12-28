@@ -1,74 +1,48 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshControl, View } from 'react-native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { AppText as Text } from '@/components/ui/AppText';
-import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
-import { appSpacing, appTextStyles, fontFamilies } from '@/theme/designSystem';
-import { referralApi } from '@/features/referral/api/referral';
-import { BaseCard } from '@/components/BaseCard';
-import { CommonHeader } from '@/components/CommonHeader';
+import { MemoButton, MemoPage } from '@/components/ui/MemoPage';
+import { MemoShortcut, MemoShortcutGroup } from '@/components/ui/MemoShortcut';
+import { MemoActionSheet } from '@/components/ui/MemoActionSheet';
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
+import { Gift, Ticket } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import LoadingView from '@/components/LoadingView';
-import { useColorScheme } from 'nativewind';
-import { memopalThemes } from '@/theme/memopalTheme';
+import { useAuth } from '@/contexts/AuthProvider';
 import { NotificationType } from '@/enums/notificationType';
 import { useNotificationMutations, useNotifications } from '@/features/notifications/hooks/useNotifications';
-import { syncEntitlementToLocal } from '@/features/subscription/services/subscription.service';
 import type { Notification } from '@/features/notifications/types/notification';
-import type { ReferralSummary } from '@/features/referral/types/referral';
-import * as Clipboard from 'expo-clipboard';
-import * as ExpoLinking from 'expo-linking';
-import { useRouter } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, MessageCircle, Share2 } from '@/core/icons';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, RefreshControl, ScrollView, Share, TouchableOpacity, View } from 'react-native';
-import Toast from 'react-native-toast-message';
+import { createThemedStyles } from '@/theme/createThemedStyles';
+import { appTextStyles } from '@/theme/designSystem';
+import { referralApi } from '../api/referral';
+import { InviteCard } from '../components/InviteCard';
+import { RedeemSheet } from '../components/RedeemSheet';
 import { MilestoneRow } from '../components/MilestoneRow';
 import { ReferralList } from '../components/ReferralList';
-import { ShareIconBtn } from '../components/ShareIconBtn';
-import { StatBox } from '../components/StatBox';
+import { rewardText } from '../utils/rewards';
 
-const ReferralScreen: React.FC = () => {
+export default function ReferralScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t, language } = useTranslation('referral');
-  const { colorScheme } = useColorScheme();
-  const theme = memopalThemes[colorScheme ?? 'light'];
+  const { theme } = useStyles();
+  const [sheet, setSheet] = useState<'redeem' | 'rules' | null>(null);
+  const close = () => setSheet(null);
   const { data: notifications = [] } = useNotifications();
   const { markAsRead } = useNotificationMutations();
-  const [summary, setSummary] = useState<ReferralSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [redeemCode, setRedeemCode] = useState('');
-  const [redeeming, setRedeeming] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const online = useOnline();
+  const referral = useQuery({
+    queryKey: ['referral', user?.id],
+    queryFn: () => referralApi.getMySummary(),
+    enabled: !!user,
+    networkMode: 'online',
+  });
+  const { data: summary, refetch: loadSummary } = referral;
+  const [visible, setVisible] = useState(10);
   const [rewardNotice, setRewardNotice] = useState<Notification | null>(null);
   const [lastShownRewardNoticeId, setLastShownRewardNoticeId] = useState<string | null>(null);
-
-  const loadSummary = useCallback(async (silent = false) => {
-    try {
-      if (silent) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      const data = await referralApi.getMySummary();
-      setSummary(data);
-      setLoadError(null);
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        'Could not load referral data. Check your connection and try again.';
-      setLoadError(message);
-    } finally {
-      setRefreshing(false);
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
 
   useEffect(() => {
     const latestUnreadReferralNotice = notifications.find(
@@ -78,7 +52,7 @@ const ReferralScreen: React.FC = () => {
           (item.referenceType ?? '').toLowerCase() === NotificationType.REFERRAL)
     );
 
-    if (!latestUnreadReferralNotice) {
+    if (sheet || !latestUnreadReferralNotice) {
       return;
     }
 
@@ -89,11 +63,11 @@ const ReferralScreen: React.FC = () => {
     setRewardNotice(latestUnreadReferralNotice);
     setLastShownRewardNoticeId(latestUnreadReferralNotice.id);
     void queryClient.invalidateQueries({ queryKey: ['ai-credits'] });
-    void loadSummary(true);
-  }, [lastShownRewardNoticeId, loadSummary, notifications, queryClient]);
+    void loadSummary();
+  }, [sheet, lastShownRewardNoticeId, loadSummary, notifications, queryClient]);
 
   const onRefresh = useCallback(() => {
-    void loadSummary(true);
+    void loadSummary();
   }, [loadSummary]);
 
   const closeRewardPopup = useCallback(async () => {
@@ -117,280 +91,66 @@ const ReferralScreen: React.FC = () => {
     [summary?.milestones]
   );
 
-  const handleCopy = async () => {
-    if (!summary) return;
-    await Clipboard.setStringAsync(summary.referralCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleShare = async (platform: 'whatsapp' | 'native') => {
-    if (!summary) return;
-
-    const referralUrl = ExpoLinking.createURL('register', { queryParams: { referralCode: summary.referralCode } });
-    const message = `Join me on MemoPal and use my referral code ${summary.referralCode} to unlock rewards. Open in MemoPal: ${referralUrl}`;
-    if (platform === 'whatsapp') {
-      const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
-      Linking.openURL(url).catch(() =>
-        Toast.show({
-          type: 'error',
-          text1: 'Error',
-          text2: 'WhatsApp is not installed on this device',
-        })
-      );
-      return;
-    }
-
-    try {
-      await Share.share({
-        message,
-        title: 'Join MemoPal',
-      });
-    } catch {
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'Unable to open share options.',
-      });
-    }
-  };
-
-  const handleRedeem = async () => {
-    if (!summary) return;
-    const normalized = redeemCode.trim().toUpperCase();
-    if (!normalized) {
-      Toast.show({
-        type: 'error',
-        text1: 'Referral code required',
-        text2: 'Enter a referral code before redeeming.',
-      });
-      return;
-    }
-
-    try {
-      setRedeeming(true);
-      const result = await referralApi.redeem(normalized);
-      await queryClient.invalidateQueries({ queryKey: ['ai-credits'] });
-      setRedeemCode('');
-      await syncEntitlementToLocal();
-      await loadSummary(true);
-
-      const milestoneBonus = result.newlyAwardedMilestones.reduce(
-        (acc, item) => acc + item.rewardPremiumDays,
-        0
-      );
-
-      Toast.show({
-        type: 'success',
-        text1: 'Referral redeemed',
-        text2: `${t('redeemSuccess', { credits: result.inviteeAwardedAiCredits, days: result.inviteeAwardedPremiumDays })}${milestoneBonus > 0 ? ' Your friend also unlocked milestone bonus rewards.' : ''}`,
-      });
-    } catch (error: any) {
-      const message = error?.response?.data?.message || 'Failed to redeem referral code.';
-      Toast.show({
-        type: 'error',
-        text1: 'Redeem failed',
-        text2: message,
-      });
-    } finally {
-      setRedeeming(false);
-    }
-  };
-
-  if (loading) {
-    return <LoadingView description={t('description')} />;
-  }
-
-  if (!summary) {
-    return (
-      <View className="flex-1 bg-canvas">
-        <CommonHeader showAiCredits={false}
-          title={t('title')}
-          description={t('description')}
-          backAction={() => router.back()}
-        />
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-2 text-center text-ink" style={[appTextStyles.body, { fontFamily: fontFamilies.bodySemibold }]}>
-            Referral data is unavailable right now.
-          </Text>
-          <Text className="mb-4 text-center text-ink-soft" style={appTextStyles.label}>
-            {loadError ?? 'Please try again in a moment.'}
-          </Text>
-          <TouchableOpacity
-            className="rounded-xl bg-primary px-4 py-3"
-            onPress={() => void loadSummary()}>
-            <Text className="text-white" style={{ fontFamily: fontFamilies.bodySemibold }}>{t('retry')}</Text>
-          </TouchableOpacity>
+  const config = summary?.config;
+  const zh = language === 'zh';
+  const earned = summary && rewardText(summary.totalAiCreditsEarned, summary.totalPremiumDaysEarned, zh);
+  return <MemoPage title={t('title')} onBack={() => router.back()}
+    paging={summary && visible < summary.referrals.length
+      ? { cursor: visible, next: () => setVisible(value => value + 10) } : undefined}
+    refreshControl={<RefreshControl refreshing={referral.isRefetching} enabled={online} onRefresh={onRefresh} />}>
+    <QueryNotice sources={[referral]} />
+    {summary && config && <>
+      {config.isEnabled ? <>
+        <InviteCard summary={summary} />
+        <MemoShortcutGroup>
+          {!summary.hasRedeemedCode && <MemoShortcut icon={Ticket} tone={theme.mintTint}
+            title={t('enter')} onPress={() => setSheet('redeem')} />}
+          <MemoShortcut icon={Gift} tone={theme.sunTint} title={t('rules')} onPress={() => setSheet('rules')} />
+        </MemoShortcutGroup>
+        {sheet === 'redeem' && <RedeemSheet summary={summary} close={close} />}
+        {sheet === 'rules' && <MemoActionSheet title={t('rules')} onClose={close}>
+          <Text>{t(config.requireCompletedRecall ? 'recall' : 'simple')}</Text>
+          {config.requireCompletedRecall && <Text>{t('recallRule')}</Text>}
+          <Text>{t('hint')}</Text>
+          {config.monthlyInviterLimit > 0 && <Text>{t('monthly', { count: config.monthlyInviterLimit })}</Text>}
+          {config.maxSuccessfulReferralsPerUser > 0 && <Text>{t('limit', { count: config.maxSuccessfulReferralsPerUser })}</Text>}
+        </MemoActionSheet>}
+      </> : <Text>{t('paused')}</Text>}
+      {summary.hasRedeemedCode && <Text>{t('invitedBy', { name: summary.referredByDisplayName || t('another') })}</Text>}
+      {(!!earned || summary.successfulReferrals > 0) && <MemoShortcutGroup>
+        <View className="p-4 gap-2">
+          <Text style={appTextStyles.figmaLabel}>{t('joined')} · {summary.successfulReferrals}</Text>
+          {!!earned && <Text>{t('earned')} · {earned}</Text>}
         </View>
-      </View>
-    );
-  }
-
-  return (
-    <View className="flex-1 bg-canvas">
-      <CommonHeader showAiCredits={false}
-        title={t('title')}
-        description={t('description')}
-        backAction={() => router.back()}
-      />
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ padding: appSpacing.lg, paddingBottom: appSpacing.section }}>
-        {loadError ? (
-          <View className="mb-5 rounded-2xl border-2 border-line-berry bg-tint-berry px-4 py-3">
-            <Text className="text-accent-berry" style={[appTextStyles.label, { fontFamily: fontFamilies.bodySemibold }]}>
-              Unable to refresh referral data
-            </Text>
-            <Text className="mt-1 text-accent-berry" style={appTextStyles.label}>{loadError}</Text>
-          </View>
-        ) : null}
-
-        <BaseCard className="mb-8 rounded-[32px] p-6">
-          <Text className="text-center uppercase tracking-widest text-ink-soft" style={[appTextStyles.caption, { fontFamily: fontFamilies.bodyBold }]}>
-            {language === 'zh' ? '你的邀请代码' : 'Your invite code'}
-          </Text>
-          <Text className="mt-3 text-center text-ink-soft" style={appTextStyles.label}>
-            {t('baseCredits', { credits: summary.config.inviterRewardAiCredits, friendCredits: summary.config.inviteeRewardAiCredits })}
-          </Text>
-          <TouchableOpacity
-            onPress={handleCopy} accessibilityRole="button" accessibilityLabel={language === 'zh' ? '复制邀请代码' : 'Copy invitation code'}
-            className="my-4 flex-row items-center justify-center rounded-2xl border-2 border-dashed border-line-sky bg-tint-sky py-4">
-            <Text className="mr-3 tracking-[4px] text-primary" style={[appTextStyles.display, { fontFamily: fontFamilies.displayExtraBold }]}>
-              {summary.referralCode}
-            </Text>
-            {copied ? (
-              <Check size={20} color={theme.grass} />
-            ) : (
-              <Copy size={20} color={theme.violetDeep} />
-            )}
-          </TouchableOpacity>
-
-          <View className="flex-row justify-between gap-3">
-            <ShareIconBtn
-              icon={<MessageCircle size={20} color={theme.grass} />}
-              label="WhatsApp"
-              onPress={() => void handleShare('whatsapp')}
-            />
-            <ShareIconBtn
-              icon={<Share2 size={20} color={theme.violetDeep} />}
-              label={language === 'zh' ? '分享链接' : 'Share link'}
-              onPress={() => void handleShare('native')}
-            />
-          </View>
-        </BaseCard>
-
-        <View className="mb-8 flex-row gap-3">
-          <StatBox
-            icon={<Text style={appTextStyles.screenTitle}>👥</Text>}
-            value={summary.successfulReferrals}
-            label={language === 'zh' ? '已加入好友' : 'Friends joined'}
-          />
-          <StatBox
-            icon={<Text style={appTextStyles.screenTitle}>✨</Text>}
-            value={summary.totalAiCreditsEarned}
-            label={t('creditsEarned')}
-          />
-          <StatBox
-            icon={<Text style={appTextStyles.screenTitle}>👑</Text>}
-            value={summary.totalPremiumDaysEarned}
-            label={language === 'zh' ? '会员天数' : 'Premium days'}
-          />
-        </View>
-
-        <BaseCard className="mb-8 overflow-hidden rounded-3xl p-2">
-          <View className="flex-row p-4">
-            <Text style={appTextStyles.screenTitle}>👑</Text>
-            <Text className="ml-1 text-ink" style={[appTextStyles.sectionTitle, { fontFamily: fontFamilies.bodySemibold }]}>{t('milestones')}</Text>
-          </View>
-          {milestones.map((milestone, index) => {
-            const fallbackReward = t('rewardSummary', { credits: milestone.rewardAiCredits, days: milestone.rewardPremiumDays });
+      </MemoShortcutGroup>}
+      {milestones.length > 0 && <View>
+        <Text style={appTextStyles.figmaHeading}>{t('milestones')}</Text>
+        <MemoShortcutGroup>
+          {milestones.map((milestone) => {
+            const fallbackReward = rewardText(milestone.rewardAiCredits, milestone.rewardPremiumDays, zh);
             return (
               <MilestoneRow
                 key={milestone.key}
-                title={milestone.title}
+                title={milestone.title === 'First Invite' ? t('first') : milestone.title === 'Community Starter' ? t('starter')
+                  : milestone.title === 'Memory Ambassador' ? t('ambassador') : milestone.title === 'Master Connector' ? t('master') : milestone.title}
                 refs={milestone.referralsRequired}
                 rewardLabel={milestone.isAwarded && (milestone.rewardXp ?? 0) > 0
-                  ? t('previousReward', { xp: milestone.rewardXp ?? 0, days: milestone.rewardPremiumDays })
-                  : milestone.rewardLabel || fallbackReward}
+                  ? rewardText(0, milestone.rewardPremiumDays, zh, milestone.rewardXp)
+                  : fallbackReward || milestone.rewardLabel || ''}
                 current={summary.successfulReferrals}
                 isAwarded={milestone.isAwarded}
-                isLast={index === milestones.length - 1}
               />
             );
           })}
-        </BaseCard>
+        </MemoShortcutGroup>
+      </View>}
+      <ReferralList referrals={summary.referrals.slice(0, visible)} zh={zh} />
+    </>}
+    {rewardNotice && <MemoActionSheet title={rewardNotice.title || t('reward')} onClose={closeRewardPopup}>
+      <Text>{rewardNotice.body}</Text>
+      <MemoButton label={t('gotIt')} onPress={closeRewardPopup} />
+    </MemoActionSheet>}
+  </MemoPage>;
+}
 
-        <BaseCard className="mb-8 p-5">
-          {summary.hasRedeemedCode ? (
-            <View>
-              <Text className="text-ink" style={[appTextStyles.label, { fontFamily: fontFamilies.bodySemibold }]}>
-                Referral code already used
-              </Text>
-              <Text className="mt-1 text-ink-soft" style={appTextStyles.label}>
-                You joined using {summary.referredByDisplayName || 'another user'}&apos;s referral
-                code.
-              </Text>
-            </View>
-          ) : (
-            <View>
-              <Text className="text-ink" style={[appTextStyles.label, { fontFamily: fontFamilies.bodySemibold }]}>
-                {language === 'zh' ? '有朋友的邀请代码？' : 'Have a friend’s code?'}
-              </Text>
-              <Text className="mt-1 text-ink-soft" style={appTextStyles.label}>
-                {t('redeemHint')}
-              </Text>
-              <TextInput accessibilityLabel={t('referralCode')} placeholderTextColor={theme.inkSoft}
-                autoCapitalize="characters"
-                placeholder={t('referralCode')}
-                value={redeemCode}
-                onChangeText={setRedeemCode}
-                className="mt-4 rounded-xl border-2 border-line bg-surface px-4 py-3 text-base text-ink"
-              />
-              <TouchableOpacity
-                className={`mt-3 rounded-xl px-4 py-3 ${redeeming ? 'bg-line' : 'bg-primary'}`}
-                disabled={redeeming}
-                onPress={() => void handleRedeem()}>
-                <Text style={{ color: redeeming ? theme.inkSoft : theme.onAccent }} className={`text-center font-semibold ${redeeming ? 'text-ink-soft' : ''}`}>
-                  {redeeming ? (language === 'zh' ? '正在兑换…' : 'Redeeming…') : (language === 'zh' ? '兑换代码' : 'Redeem code')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </BaseCard>
-
-        {summary.referrals.length > 0 ? (
-          <ReferralList referrals={summary.referrals} pageSize={10} />
-        ) : null}
-      </ScrollView>
-
-      <Modal
-        visible={Boolean(rewardNotice)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => void closeRewardPopup()}>
-        <View className="flex-1 items-center justify-center bg-[#2B2A3D]/60 px-6">
-          <BaseCard className="w-full max-w-md p-6" radius="3xl" shadow="md" bordered={false}>
-            <Text className="uppercase tracking-widest text-primary" style={[appTextStyles.caption, { fontFamily: fontFamilies.bodyBold }]}>
-              Referral Reward
-            </Text>
-            <Text className="mt-2 text-ink" style={[appTextStyles.screenTitle, { fontFamily: fontFamilies.bodyBold }]}>
-              {rewardNotice?.title ?? 'New referral activity'}
-            </Text>
-            <Text className="mt-3 leading-6 text-ink-soft" style={appTextStyles.body}>
-              {rewardNotice?.body}
-            </Text>
-            <TouchableOpacity
-              className="mt-6 rounded-xl bg-primary px-4 py-3"
-              onPress={() => void closeRewardPopup()}>
-              <Text className="text-center text-white" style={{ fontFamily: fontFamilies.bodySemibold }}>{t('gotIt')}</Text>
-            </TouchableOpacity>
-          </BaseCard>
-        </View>
-      </Modal>
-    </View>
-  );
-};
-
-export default ReferralScreen;
+const useStyles = createThemedStyles(() => ({}));

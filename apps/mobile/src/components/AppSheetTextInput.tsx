@@ -16,7 +16,7 @@ export const AppSheetTextInput = forwardRef<AppTextInputRef, TextInputProps>(fun
     if (typeof ref === 'function') ref(instance ?? null);
     else if (ref) ref.current = instance ?? null;
   }} {...props} placeholderTextColor={placeholderTextColor ?? theme.inkSoft}
-    style={[{ fontFamily: appTextStyles.body.fontFamily, fontSize: appTextStyles.body.fontSize, color: theme.ink }, style]} />;
+    style={[{ fontFamily: appTextStyles.figmaBody.fontFamily, fontSize: appTextStyles.figmaBody.fontSize, color: theme.ink }, style]} />;
 });
 
 cssInterop(AppSheetTextInput, { className: 'style' });

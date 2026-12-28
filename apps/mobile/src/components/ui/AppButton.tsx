@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appLayout, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import { appLayout, appRadii, appShadows, appSpacing, appTextStyles } from '@/theme/designSystem';
 import type { LucideIcon } from '@/core/icons';
 import { createMemopalColorRoles } from '@/theme/memopalTheme';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -13,17 +13,18 @@ type ButtonSize = 'compact' | 'regular' | 'large';
 
 type SharedProps = {
   accessibilityHint?: string;
-  disabled?: boolean;
   fullWidth?: boolean;
   lively?: boolean;
   loading?: boolean;
-  onPress: () => void;
   pressOnIn?: boolean;
   size?: ButtonSize;
   style?: StyleProp<ViewStyle>;
   variant?: ButtonVariant;
   labelStyle?: StyleProp<TextStyle>;
-};
+} & (
+  | { disabled: true; onPress?: never }
+  | { disabled?: boolean; onPress: () => void }
+);
 
 type LabeledButtonProps = SharedProps & {
   accessibilityLabel?: string;
@@ -83,13 +84,14 @@ export function AppButton({
       disabled={isDisabled}
       pressOnIn={pressOnIn}
       onPress={onPress}
+      pressedStyle={buttonVariant === 'primary' ? styles.primaryPressed : buttonVariant === 'secondary' ? styles.secondaryPressed : undefined}
       style={[
         styles.button,
         styles[size],
         styles[buttonVariant],
         fullWidth && styles.fullWidth,
-        isDisabled && styles.disabled,
         style,
+        isDisabled && styles.disabled,
       ]}>
       {loading ? (
         <ActivityIndicator size="small" color={iconColor} />
@@ -99,7 +101,7 @@ export function AppButton({
         <Icon size={variant === 'icon' ? 19 : buttonIconSize} color={iconColor} />
       ) : null}
       {label ? (
-        <Text numberOfLines={2} style={[styles.label, styles[`${buttonVariant}Label`], styles[`${size}Label`], isDisabled && styles.disabledLabel, labelStyle]}>
+        <Text numberOfLines={2} style={[styles.label, styles[`${buttonVariant}Label`], styles[`${size}Label`], labelStyle, isDisabled && styles.disabledLabel]}>
           {label}
         </Text>
       ) : null}
@@ -117,12 +119,14 @@ const useStyles = createThemedStyles((theme) => {
         alignItems: 'center',
         justifyContent: 'center',
         gap: appSpacing.sm,
-        borderRadius: appRadii.control,
+        borderRadius: appRadii.button,
         paddingHorizontal: appSpacing.lg,
         paddingVertical: appSpacing.sm,
       },
-      primary: { backgroundColor: roles.action, borderBottomWidth: appLayout.buttonDepth, borderColor: roles.actionOutline },
-      secondary: { backgroundColor: theme.paper, borderColor: roles.actionOutline, borderWidth: appLayout.borderWidth },
+      primary: { backgroundColor: roles.action, ...appShadows.primaryButton },
+      primaryPressed: { transform: [{ translateY: 1 }], ...appShadows.primaryButtonPressed },
+      secondary: { backgroundColor: theme.paper, borderColor: roles.actionOutline, borderWidth: appLayout.borderWidth, ...appShadows.menu },
+      secondaryPressed: { backgroundColor: theme.controlPressed, boxShadow: 'none' },
       tertiary: { backgroundColor: 'transparent' },
       destructive: { backgroundColor: roles.destructive },
       icon: {
@@ -135,12 +139,12 @@ const useStyles = createThemedStyles((theme) => {
         borderColor: roles.actionOutline,
         borderWidth: 1.5,
       },
-      compact: { minHeight: appLayout.compactControlHeight, paddingHorizontal: appSpacing.md },
+      compact: { borderRadius: appRadii.control, minHeight: appLayout.compactControlHeight, paddingHorizontal: appSpacing.md },
       regular: { minHeight: appLayout.controlHeight, paddingHorizontal: appSpacing.lg },
       large: { minHeight: appLayout.controlHeight, paddingHorizontal: appSpacing.xl },
       fullWidth: { alignSelf: 'stretch' },
-      disabled: { backgroundColor: roles.actionDisabled, borderColor: roles.border },
-      label: { ...appTextStyles.button, flexShrink: 1, textAlign: 'center' },
+      disabled: { backgroundColor: roles.actionDisabled, borderColor: roles.border, boxShadow: 'none' },
+      label: { ...appTextStyles.button, includeFontPadding: false, flexShrink: 1, textAlign: 'center' },
       primaryLabel: { color: roles.actionOn },
       secondaryLabel: { color: roles.actionOnSurface },
       tertiaryLabel: { color: roles.actionOnSurface },

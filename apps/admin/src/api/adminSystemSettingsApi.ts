@@ -7,7 +7,19 @@ import type {
 
 export type MonetizationKey = "ai.credits" | "ai.rewards" | "premium.subscription" | "growth.referral.program_config";
 
+export interface WebShopStatus {
+  configured: boolean;
+  liveMode: boolean;
+  shopUrl: string | null;
+  offers: Array<{ sku: string; title: string; titleZh?: string; amount: number; credits: number; interval: 'month' | 'year' | null }>;
+}
+
 export const adminSystemSettingsApi = {
+  async webShop() {
+    const response = await apiClient.get<ApiResponse<WebShopStatus>>('/admin/system-settings/billing/web-shop');
+    if (!response.data.data) throw new Error('Missing web shop status');
+    return response.data.data;
+  },
   async getDefault(key: MonetizationKey) {
     const response = await apiClient.get<ApiResponse<Record<string, unknown>>>(
       `/admin/system-settings/defaults/${encodeURIComponent(key)}`,

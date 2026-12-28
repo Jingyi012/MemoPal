@@ -30,7 +30,7 @@ export function MemoryVisibilityBadge({ visibility, label, compact = false }: Me
 }
 
 const createStyles = (theme: MemoPalTheme) => StyleSheet.create({
-  badge: { alignItems: 'center', alignSelf: 'flex-start', borderRadius: appRadii.pill, flexDirection: 'row', gap: 5, maxWidth: '100%', paddingHorizontal: 9, paddingVertical: 5 },
-  badgeCompact: { gap: appSpacing.xs, paddingHorizontal: 7, paddingVertical: appSpacing.xs },
-  label: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  badge: { alignItems: 'center', alignSelf: 'flex-start', borderRadius: appRadii.pill, flexDirection: 'row', gap: appSpacing.fine, maxWidth: '100%', paddingHorizontal: appSpacing.smPlus, paddingVertical: appSpacing.fine },
+  badgeCompact: { gap: appSpacing.xs, paddingHorizontal: appSpacing.smTight, paddingVertical: appSpacing.xs },
+  label: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
 });

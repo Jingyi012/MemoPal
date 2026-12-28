@@ -38,9 +38,7 @@ export function PalaceFocusCard({
           <Text style={styles.eyebrow}>{localizedLocusName}</Text>
         </View>
         <Text style={styles.answer}>{answer}</Text>
-        {association ? (
-          <Text style={styles.association}>{association}</Text>
-        ) : null}
+        {association ? <Text style={styles.association}>{association}</Text> : null}
       </View>
       {onPrevious || onNext ? (
         <View style={styles.navigationRow}>
@@ -68,34 +66,47 @@ export function PalaceFocusCard({
   );
 }
 
-const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  card: {
-    backgroundColor: theme.paper,
-    borderColor: theme.violetLine,
-    borderRadius: appRadii.card,
-    borderWidth: 1.5,
-    marginBottom: appSpacing.md,
-    overflow: 'hidden',
-  },
-  copy: { paddingHorizontal: appSpacing.lg, paddingTop: 14, paddingBottom: appSpacing.md },
-  eyebrowRow: { alignItems: 'center', flexDirection: 'row', gap: 7 },
-  eyebrow: {
-    color: theme.violetDeep,
-    flexShrink: 1,
-    fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.caption.fontSize,
-  },
-  focusSparkleEmoji: { fontSize: appTextStyles.label.fontSize },
-  answer: { color: theme.ink, fontFamily: typography.display, fontSize: appTextStyles.stat.fontSize, marginTop: 5 },
-  association: {
-    color: theme.inkSoft,
-    fontFamily: typography.bodySemibold,
-    fontSize: appTextStyles.caption.fontSize,
-    lineHeight: appTextStyles.caption.lineHeight,
-    marginTop: 5,
-  },
-  navigationRow: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingBottom: 14 },
-  previousButton: { borderRadius: appRadii.control, height: 46, width: 46 },
-  nextButton: { flex: 1, minHeight: 46 },
-  disabledButton: { opacity: 0.35 },
-}));
+const useStyles = createThemedStyles((theme) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.paper,
+      borderColor: theme.violetLine,
+      borderRadius: appRadii.card,
+      borderWidth: 1.5,
+      marginBottom: appSpacing.md,
+      overflow: 'hidden',
+    },
+    copy: { paddingHorizontal: appSpacing.lg, paddingTop: appSpacing.comfortable, paddingBottom: appSpacing.md },
+    eyebrowRow: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.smTight },
+    eyebrow: {
+      color: theme.violetDeep,
+      flexShrink: 1,
+      fontFamily: typography.bodyExtraBold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+    },
+    focusSparkleEmoji: { fontSize: appTextStyles.figmaLabel.fontSize },
+    answer: {
+      color: theme.ink,
+      fontFamily: typography.display,
+      fontSize: appTextStyles.stat.fontSize,
+      marginTop: appSpacing.fine,
+    },
+    association: {
+      color: theme.inkSoft,
+      fontFamily: typography.bodySemibold,
+      fontSize: appTextStyles.figmaCaption.fontSize,
+      lineHeight: appTextStyles.figmaCaption.lineHeight,
+      marginTop: appSpacing.fine,
+    },
+    navigationRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: appSpacing.compact,
+      paddingHorizontal: appSpacing.comfortable,
+      paddingBottom: appSpacing.comfortable,
+    },
+    previousButton: { borderRadius: appRadii.control, height: 46, width: 46 },
+    nextButton: { flex: 1, minHeight: 46 },
+    disabledButton: { opacity: 0.35 },
+  })
+);

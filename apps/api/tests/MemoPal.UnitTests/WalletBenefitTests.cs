@@ -31,8 +31,31 @@ public class WalletBenefitTests
     {
         var pack = new { key = "p", label = "Small", labelZh = "小包", badgeZh = "推荐", credits = 10, price = 2 };
         AiSettings.Validate(AiSettings.Credits, JsonSerializer.Serialize(new { purchasePacks = new[] { pack } }));
+        AiSettings.Validate(AiSettings.Credits, JsonSerializer.Serialize(new { purchasePacks = new[]
+            { new { pack.key, pack.label, pack.labelZh, pack.badgeZh, pack.credits, pack.price, webCheckoutPriceMyrSen = 390 } } }));
         Assert.Throws<ArgumentException>(() => AiSettings.Validate(AiSettings.Credits,
             JsonSerializer.Serialize(new { purchasePacks = new[] { pack with { badgeZh = new string('a', 41) } } })));
+        Assert.Throws<ArgumentException>(() => AiSettings.Validate(AiSettings.Credits,
+            JsonSerializer.Serialize(new { purchasePacks = new[]
+                { new { pack.key, pack.label, pack.labelZh, pack.badgeZh, pack.credits, pack.price, webCheckoutPriceMyrSen = 199 } } })));
+        var premium = """{"monthlyAiCredits":10,"plans":[{"key":"monthly","webInterval":"month","name":"Monthly","price":"RM 14.90","label":"/month","webCheckoutPriceMyrSen":1490}]}""";
+        Assert.Null(PremiumOffers.Validate(premium));
+        Assert.NotNull(PremiumOffers.Validate(premium.Replace("\"month\"", "\"day\"")));
+        Assert.NotNull(PremiumOffers.Validate(premium.Replace("1490", "199")));
+    }
+
+    [Fact]
+    public void Web_checkout_setting_is_strict_and_defaults_closed()
+    {
+        Assert.False(WebCheckoutSettings.IsEnabled(null));
+        Assert.False(WebCheckoutSettings.IsEnabled("not-json"));
+        Assert.False(WebCheckoutSettings.IsValid("{}"));
+        Assert.False(WebCheckoutSettings.IsValid("""{"enabled":"true"}"""));
+        Assert.True(WebCheckoutSettings.IsValid("""{"enabled":false}"""));
+        Assert.False(WebCheckoutSettings.IsEnabled("""{"enabled":false}"""));
+        Assert.False(WebCheckoutSettings.IsValid("""{"enabled":true,"unexpected":1}"""));
+        Assert.True(WebCheckoutSettings.IsValid("""{"enabled":true}"""));
+        Assert.True(WebCheckoutSettings.IsEnabled("""{"enabled":true}"""));
     }
 
     private static SystemSetting Rewards() => new()

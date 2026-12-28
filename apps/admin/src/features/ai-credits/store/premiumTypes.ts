@@ -3,6 +3,8 @@ export interface PremiumPlanConfig {
   name: string;
   nameZh?: string;
   price: string;
+  webInterval?: 'month' | 'year';
+  webCheckoutPriceMyrSen?: number | null;
   trialDays?: number;
   androidBasePlanId?: string;
   androidOfferId?: string;

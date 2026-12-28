@@ -4,10 +4,7 @@ import type {
   LevelTitleConfig,
   LevelProgressConfig,
 } from '@/features/gamification/shared/types/levelConfigs';
-import {
-  DEFAULT_LEVEL_TITLES,
-  getLevelTitleForLevel,
-} from '../utils/levelTitles';
+import { DEFAULT_LEVEL_TITLES, getLevelTitleForLevel } from '../utils/levelTitles';
 
 const DEFAULT_XP_PER_LEVEL = 100;
 

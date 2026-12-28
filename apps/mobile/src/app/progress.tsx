@@ -1,5 +1,1 @@
-import { AchievementsScreen } from '@/features/gamification';
-
-export default function ProgressRoute() {
-  return <AchievementsScreen />;
-}
+export { default } from '@/features/gamification/achievements/screens/MemoProgressScreen';

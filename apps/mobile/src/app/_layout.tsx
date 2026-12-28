@@ -1,6 +1,9 @@
 import { SpotlightTourProvider } from '@/features/onboarding/components/SpotlightTourProvider';
-import { AuthProvider } from '@/contexts/AuthProvider';
+import { MomoLevelProvider } from '@/components/ui/Momo';
+import { AuthProvider, useAuth } from '@/contexts/AuthProvider';
+import { StoreProvider } from '@/features/ai-credits/hooks/StoreProvider';
 import { NetworkStatusBanner } from '@/components/NetworkStatusBanner';
+import LoadingView from '@/components/LoadingView';
 import { UserStateProvider, useUserState } from '@/contexts/UserStateContext';
 import { useNotificationObserver } from '@/features/notifications/hooks/useNotificationObserver';
 import { useSubscriptionEntitlementSync } from '@/features/subscription/hooks/useSubscriptionEntitlementSync';
@@ -15,20 +18,24 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import '../../global.css';
 
 function AppLayout() {
+  const { isAuthenticated } = useAuth();
   const { userState } = useUserState();
   const { colorScheme, setColorScheme } = useColorScheme();
   const preferredTheme = userState.preferences.theme ?? 'light';
+  const reduceMotion = userState.preferences.reduceMotion;
   const themeMode = colorScheme ?? 'light';
   const activeTheme = memopalThemes[themeMode];
-  useFonts(fontAssets);
+  const [fontsReady, fontError] = useFonts(fontAssets);
 
   useEffect(() => {
     setColorScheme(preferredTheme === 'auto' ? 'system' : preferredTheme);
@@ -37,13 +44,17 @@ function AppLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferredTheme]);
 
-  useNotificationObserver(true);
-  useGamificationBootstrap(true);
+  useNotificationObserver(isAuthenticated);
+  useGamificationBootstrap(isAuthenticated);
   useSubscriptionGuard(true);
-  useSubscriptionEntitlementSync(true);
+  useSubscriptionEntitlementSync();
+
+  if (!fontsReady && !fontError) return <LoadingView />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} />
+      <ReducedMotionConfig mode={reduceMotion ? ReduceMotion.Always : ReduceMotion.System} />
       <BottomSheetModalProvider>
         <SafeAreaView
           edges={['left', 'right', 'bottom']}
@@ -55,6 +66,7 @@ function AppLayout() {
             initialRouteName="index"
             screenOptions={{
               headerShown: false,
+              animation: reduceMotion ? 'none' : 'default',
               contentStyle: {
                 backgroundColor: activeTheme.canvas,
               },
@@ -82,12 +94,12 @@ export default function RootLayout() {
           maxAge: 1000 * 60 * 60 * 24,
           dehydrateOptions: {
             shouldDehydrateQuery: (query) => query.state.status === 'success' &&
-              !['ai-image', 'ai-credits'].includes(String(query.queryKey[0])),
+              !['ai-image', 'ai-credits', 'guest-lesson-save', 'education-family-reports', 'education-guardian-links', 'education-public-vocabulary', 'education-starter-room-result', 'learning-activity'].includes(String(query.queryKey[0])),
           },
         }}>
         <AuthProvider>
           <UserStateProvider>
-            <AppLayout />
+            <StoreProvider><MomoLevelProvider><AppLayout /></MomoLevelProvider></StoreProvider>
           </UserStateProvider>
         </AuthProvider>
         <Toast config={toastConfig} topOffset={60} />

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PracticeResponseInput } from '@/features/practice-attempts';
+import { isValidNumberPegSessionSnapshot } from '../utils/isValidNumberPegSessionSnapshot';
 
 const SESSION_KEY_PREFIX = 'memopal:number-peg-session:';
 
@@ -29,13 +30,9 @@ export async function readNumberPegSession(memorySetId: string, scope?: string):
   if (!raw) return null;
 
   try {
-    const parsed = JSON.parse(raw) as NumberPegSessionSnapshot;
-    if (
-      parsed.memorySetId !== memorySetId ||
-      !Number.isInteger(parsed.questionIndex) ||
-      !Array.isArray(parsed.responses) ||
-      !parsed.clientAttemptId
-    ) {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidNumberPegSessionSnapshot(parsed, memorySetId)) {
+      await clearNumberPegSession(memorySetId, scope);
       return null;
     }
     return parsed;

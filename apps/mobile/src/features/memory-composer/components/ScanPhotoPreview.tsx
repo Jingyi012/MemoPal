@@ -1,13 +1,8 @@
-import { appRadii, appSpacing } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing} from '@/theme/designSystem';
 import { Image } from 'expo-image';
 import { Maximize2, X } from '@/core/icons';
 import { useState } from 'react';
-import {
-  Modal,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 
@@ -34,7 +29,7 @@ export function ScanPhotoPreview({
           style={styles.thumbnailButton}>
           <Image source={{ uri: imageUri }} contentFit="contain" style={styles.previewImage} />
           <View pointerEvents="none" style={styles.openBadge}>
-            <Maximize2 size={13} color="white" strokeWidth={2.4} />
+            <Maximize2 size={appIconSizes.tinyPlus} color="white" strokeWidth={2.4} />
           </View>
         </TouchableOpacity>
       </View>
@@ -54,7 +49,7 @@ export function ScanPhotoPreview({
               activeOpacity={0.72}
               onPress={() => setIsOpen(false)}
               style={styles.closeButton}>
-              <X size={24} color="white" strokeWidth={2.5} />
+              <X size={appIconSizes.display} color="white" strokeWidth={2.5} />
             </TouchableOpacity>
           </View>
           <Image

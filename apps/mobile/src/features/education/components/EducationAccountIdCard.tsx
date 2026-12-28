@@ -1,7 +1,7 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appTextStyles } from '@/theme/designSystem';
+import {appSpacing, appRadii, appTextStyles} from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
-import AnimatedPressable from '@/components/AnimatedPressable';
+import { MemoButton } from '@/components/ui/MemoPage';
 import { useEducationCopy } from '@/features/education/i18n';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
@@ -30,19 +30,15 @@ export function EducationAccountIdCard({ accountId }: Readonly<{ accountId: stri
       <Text style={styles.description}>{copy.accountIdDescription}</Text>
       {copyState === 'error' ? <Text accessibilityRole="alert" style={styles.error}>{copy.accountIdCopyError}</Text> : null}
     </View>
-    <AnimatedPressable accessibilityRole="button" onPress={() => { void copyAccountId(); }} style={styles.action}>
-      <Text style={styles.actionText}>{copyState === 'copied' ? copy.accountIdCopied : copy.copyAccountId}</Text>
-    </AnimatedPressable>
+    <MemoButton secondary onPress={() => void copyAccountId()} label={copyState === 'copied' ? copy.accountIdCopied : copy.copyAccountId} />
   </View>;
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  card: { backgroundColor: theme.violetTint, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 2, gap: 10, padding: 14 },
-  content: { gap: 5 },
-  title: { color: theme.link, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize },
-  accountId: { color: theme.ink, fontFamily: typography.bodyBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  description: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.control, borderBottomWidth: 4, borderColor: theme.primaryShadow, paddingVertical: 10, justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },
-  actionText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  error: { color: theme.berryDeep, fontFamily: typography.bodyBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
+  card: { backgroundColor: theme.mintTint, borderRadius: appRadii.card, gap: appSpacing.compact, padding: appSpacing.comfortable },
+  content: { gap: appSpacing.fine },
+  title: { color: theme.link, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
+  accountId: { color: theme.ink, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  description: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  error: { color: theme.berryDeep, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
 }));

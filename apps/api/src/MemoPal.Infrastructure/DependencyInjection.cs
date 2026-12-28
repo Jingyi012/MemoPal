@@ -8,6 +8,7 @@ using MemoPal.Infrastructure.Security;
 using MemoPal.Infrastructure.Storage;
 using MemoPal.Application.Features.Education.MemoryBridge;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,8 @@ namespace MemoPal.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration,
+        bool productionEnvironment = false)
     {
         var useInMemoryDatabase = configuration.GetValue<bool>("UseInMemoryDatabase");
 
@@ -45,11 +47,30 @@ public static class DependencyInjection
             .Validate(x => x.TextCost is > 0 and <= 10000 && x.ImageCost is > 0 and <= 10000, "AI credit costs must be between 1 and 10000.")
             .ValidateOnStart();
         services.AddScoped<AiCreditService>();
-        services.AddDataProtection();
+        var protection = services.AddDataProtection();
+        if (configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keys)
+            protection.PersistKeysToFileSystem(new DirectoryInfo(keys));
         services.AddScoped<Billing.StoreBilling>();
+        services.AddOptions<Billing.StripeOptions>()
+            .Bind(configuration.GetSection("Stripe"))
+            .Validate(options => !options.HasCredentials || options.ReadyFor(productionEnvironment),
+                productionEnvironment
+                    ? "Production Stripe requires a live-mode secret, webhook signing secret, and valid HTTPS origin."
+                    : "Non-production Stripe requires a test-mode secret, webhook signing secret, and valid origin.")
+            .ValidateOnStart();
+        services.AddHttpClient("StripeCheckout", client => client.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
+        services.AddScoped<Billing.IStripeGateway, Billing.StripeGateway>();
+        services.AddScoped<IWebBilling, Billing.WebBilling>();
         services.AddScoped<IStoreBilling>(sp => sp.GetRequiredService<Billing.StoreBilling>());
         services.Configure<Billing.StoreOptions>(configuration.GetSection("Store"));
-        services.AddHttpClient<IStoreVerifier, Billing.StoreVerifier>(client => client.Timeout = TimeSpan.FromSeconds(15))
+        services.AddScoped<Billing.StoreDelivery>();
+        services.AddScoped<IAppleNotifications, Billing.AppleNotifications>();
+        services.AddHostedService<Billing.StoreDeliveryWorker>();
+        services.AddScoped<IStoreVerifier>(sp => sp.GetRequiredService<Billing.StoreVerifier>());
+        services.AddScoped<Billing.IPlayPublisher>(sp => sp.GetRequiredService<Billing.StoreVerifier>());
+        services.AddHttpClient<Billing.StoreVerifier>(client => client.Timeout = TimeSpan.FromSeconds(15))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
             .RemoveAllLoggers();
         services.AddScoped<DatabaseAiSettings>();

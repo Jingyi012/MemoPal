@@ -63,7 +63,7 @@ for source in candidates:
     )
 # Change only literal local require paths, never server URLs containing the same filename.
 pattern = re.compile(r"require\(\s*(['\"])([^'\"]+)\1\s*\)")
-roots = [project / "assets", *(project.parent / "apps" / app / "src" for app in ("mobile", "mobile-v2"))]
+roots = [project / "assets", project.parent / "apps" / "mobile" / "src"]
 for file in (path for root in roots for path in root.rglob("*")):
     if file.suffix not in {".ts", ".tsx", ".js", ".jsx"}:
         continue

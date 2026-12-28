@@ -1,1 +1,1 @@
-export { default } from '@/features/education/screens/LearningDashboardScreen';
+export { default } from '@/features/education/screens/MemoLearnScreen';

@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { ChevronRight, Image as ImageIcon, Sparkles } from '@/core/icons';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -15,22 +15,22 @@ export function AiCreditBalanceLink({ compact = false }: { compact?: boolean }) 
   const router = useRouter();
   const { styles, theme } = useStyles();
   const data = balance.data;
-  const { language } = useTranslation('numberPeg'); const zh = language === 'zh';
+  const { t } = useTranslation('numberPeg');
   return (
-    <AnimatedPressable accessibilityRole="button" accessibilityLabel={zh ? '打开 AI 点数钱包' : 'Open AI credit wallet'}
+    <AnimatedPressable accessibilityRole="button" accessibilityLabel={t('aiCreditsOpenWallet')}
       onPress={() => router.push('/ai-credits')} style={[styles.card, compact && styles.compactCard]}>
       <AiCreditToken size={compact ? 36 : 46} />
       <View style={styles.copy}>
-        <View style={styles.titleRow}><Text style={styles.title}>{zh ? 'AI 点数' : 'AI credits'}</Text>
-          {data?.nextExpiry && <View style={styles.expiringPill}><Text style={styles.expiringText}>{zh ? '即将到期' : 'EXPIRING'}</Text></View>}
+        <View style={styles.titleRow}><Text style={styles.title}>{t('aiCreditsTitle')}</Text>
+          {data?.nextExpiry && <View style={styles.expiringPill}><Text style={styles.expiringText}>{t('aiCreditsExpiring')}</Text></View>}
         </View>
-        <Text style={styles.balance}>{balance.isPending ? '…' : data?.available ?? '—'} <Text style={styles.unit}>{zh ? '可用' : 'available'}</Text></Text>
+        <Text style={styles.balance}>{balance.isPending ? '…' : data?.available ?? '—'} <Text style={styles.unit}>{t('aiCreditsAvailableShort')}</Text></Text>
         {!compact && <View style={styles.metaRow}>
-          <View style={styles.meta}><Sparkles size={12} color={theme.inkSoft} /><Text style={styles.metaText}>{data?.textCost ?? '—'} / {zh ? '故事' : 'story'}</Text></View>
-          <View style={styles.meta}><ImageIcon size={12} color={theme.inkSoft} /><Text style={styles.metaText}>{data?.imageCost ?? '—'} / {zh ? '图片' : 'image'}</Text></View>
+          <View style={styles.meta}><Sparkles size={appIconSizes.tiny} color={theme.inkSoft} /><Text style={styles.metaText}>{data?.textCost ?? '—'} / {t('aiCreditsStory')}</Text></View>
+          <View style={styles.meta}><ImageIcon size={appIconSizes.tiny} color={theme.inkSoft} /><Text style={styles.metaText}>{data?.imageCost ?? '—'} / {t('aiCreditsImage')}</Text></View>
         </View>}
       </View>
-      <ChevronRight size={20} color={theme.inkSoft} />
+      <ChevronRight size={appIconSizes.xlarge} color={theme.inkSoft} />
     </AnimatedPressable>
   );
 }
@@ -40,14 +40,14 @@ export function AiCreditCoinButton() {
   const balance = useAiCredits();
   const router = useRouter();
   const { styles, theme } = useStyles();
-  const { language } = useTranslation('numberPeg'); const zh = language === 'zh';
+  const { t } = useTranslation('numberPeg');
   const available = balance.data?.available;
   const displayBalance = balance.isPending ? '…' : available == null ? '—' : formatCompactCredits(available);
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={zh ? `打开 AI 点数钱包，可用 ${available ?? '…'} 点` : `Open AI credit wallet. ${available ?? '…'} credits available`}
+      accessibilityLabel={t('aiCreditsWalletAccessibility', { available: available ?? '…' })}
       onPress={() => router.push('/ai-credits')}
       pressedStyle={{ backgroundColor: theme.controlPressed }} style={styles.coinButton}>
       <AiCreditToken size={26} />
@@ -66,14 +66,14 @@ function formatCompactCredits(value: number) {
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   coinButton: { minWidth: 78, height: 44, paddingHorizontal: appSpacing.sm, borderRadius: appRadii.control, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: appSpacing.xs, backgroundColor: 'transparent' },
-  coinType: { color: theme.violetDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.caption.fontSize },
-  coinBalance: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize },
-  card: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.md, minHeight: 76, padding: 14, borderRadius: appRadii.card, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.paper },
-  compactCard: { minHeight: 58, paddingVertical: 10 },
-  copy: { flex: 1, minWidth: 0 }, titleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  coinType: { color: theme.violetDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  coinBalance: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
+  card: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.md, minHeight: 76, padding: appSpacing.comfortable, borderRadius: appRadii.card, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.paper },
+  compactCard: { minHeight: 58, paddingVertical: appSpacing.compact },
+  copy: { flex: 1, minWidth: 0 }, titleRow: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.smTight },
   title: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  balance: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, lineHeight: appTextStyles.prompt.lineHeight, marginTop: 1 },
-  unit: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize }, metaRow: { flexDirection: 'row', gap: appSpacing.md, marginTop: 5 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs }, metaText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  expiringPill: { borderRadius: appRadii.pill, paddingHorizontal: 6, paddingVertical: 3, backgroundColor: theme.sunTint }, expiringText: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, letterSpacing: 0.4 },
+  balance: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, lineHeight: appTextStyles.prompt.lineHeight, marginTop: appSpacing.microTight },
+  unit: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize }, metaRow: { flexDirection: 'row', gap: appSpacing.md, marginTop: appSpacing.fine },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs }, metaText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
+  expiringPill: { borderRadius: appRadii.pill, paddingHorizontal: appSpacing.tight, paddingVertical: appSpacing.microPlus, backgroundColor: theme.sunTint }, expiringText: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, letterSpacing: 0.4 },
 }));

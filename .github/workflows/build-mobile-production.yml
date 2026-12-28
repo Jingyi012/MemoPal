@@ -1,4 +1,4 @@
-name: Build MemoPal Android Production
+name: Build MemoPal Android Production (EAS)
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       version:
-        description: Product version in semantic version format, for example 1.1.0
+        description: Product version in semantic version format, for example 1.0.0
         required: true
         type: string
 
@@ -32,8 +32,8 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       MEMOPAL_APP_VERSION: ${{ inputs.version }}
-      EXPO_PUBLIC_API_BASE_URL: ${{ secrets.MEMOPAL_MOBILE_API_BASE_URL }}
-      EXPO_PUBLIC_MEDIA_BASE_URL: ${{ secrets.MEMOPAL_MOBILE_MEDIA_BASE_URL }}
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.MEMOPAL_MOBILE_API_BASE_URL || secrets.MEMOPAL_MOBILE_API_BASE_URL }}
+      EXPO_PUBLIC_MEDIA_BASE_URL: ${{ vars.MEMOPAL_MOBILE_MEDIA_BASE_URL || secrets.MEMOPAL_MOBILE_MEDIA_BASE_URL }}
       EXPO_PUBLIC_ADMIN_PORTAL_URL: https://memopal-admin.cheehong.cloud
       EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ secrets.MEMOPAL_GOOGLE_WEB_CLIENT_ID }}
       EXPO_PUBLIC_GOOGLE_OAUTH_ANDROID_CLIENT_ID: ${{ secrets.MEMOPAL_GOOGLE_ANDROID_CLIENT_ID }}
@@ -131,6 +131,16 @@ jobs:
             fs.writeFileSync("apk-url.txt", url);
           '
           curl --fail --location --retry 3 "$(cat apk-url.txt)" --output "memopal-${MEMOPAL_APP_VERSION}.apk"
+
+      - name: Verify production APK before publishing
+        shell: bash
+        run: |
+          apk="memopal-${MEMOPAL_APP_VERSION}.apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/aapt" dump badging "$apk" | node "$GITHUB_WORKSPACE/.github/scripts/check-mobile-build.mjs" android
+          "$tools/apksigner" verify "$apk"
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/index.android.bundle"
+          test -s "$RUNNER_TEMP/index.android.bundle"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

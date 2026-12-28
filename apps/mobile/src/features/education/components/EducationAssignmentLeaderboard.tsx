@@ -48,11 +48,11 @@ export function EducationAssignmentLeaderboard({ assignmentId, resultsPublishedA
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  card: { backgroundColor: theme.skyTint, borderColor: theme.skyLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: 6, padding: 14 },
-  title: { color: theme.link, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize },
+  card: { backgroundColor: theme.skyTint, borderColor: theme.skyLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: appSpacing.tight, padding: appSpacing.comfortable },
+  title: { color: theme.link, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
   rank: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize },
   body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
-  entries: { borderTopColor: theme.skyLine, borderTopWidth: 1, gap: 5, marginTop: 5, paddingTop: appSpacing.sm },
-  entry: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
+  entries: { borderTopColor: theme.skyLine, borderTopWidth: 1, gap: appSpacing.fine, marginTop: appSpacing.fine, paddingTop: appSpacing.sm },
+  entry: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
   myEntry: { color: theme.ink, fontFamily: typography.bodyExtraBold },
 }));

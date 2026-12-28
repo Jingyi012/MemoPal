@@ -1,23 +1,19 @@
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetModalProps,
-  useBottomSheetTimingConfigs,
-} from '@gorhom/bottom-sheet';
+import { BottomSheetBackdrop, BottomSheetModal, type BottomSheetBackdropProps, BottomSheetModalProps, useBottomSheetTimingConfigs } from '@gorhom/bottom-sheet';
 import React, { forwardRef, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { BackHandler, Platform, StyleSheet } from 'react-native';
-import { memopalTheme as theme, memopalThemes } from '@/theme/memopalTheme';
+import { memopalThemes } from '@/theme/memopalTheme';
 import { useColorScheme } from 'nativewind';
 
 interface Props extends Partial<BottomSheetModalProps> {
   children?: ReactNode;
   snapPoints?: string[] | number[];
+  backdropAccessible?: boolean;
 }
 
 type Ref = BottomSheetModal;
 
 const CustomBottomSheetModal = forwardRef<Ref, Props>(
-  ({ children, snapPoints, enableDynamicSizing, onChange, onDismiss, ...restProps }, ref) => {
+  ({ children, snapPoints, enableDynamicSizing, onChange, onDismiss, backdropAccessible = true, ...restProps }, ref) => {
     const { colorScheme } = useColorScheme();
     const activeTheme = memopalThemes[colorScheme ?? 'light'];
     const defaultSnapPoints = useMemo(() => ['75%', '95%'], []);
@@ -48,16 +44,20 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(
     }, [ref]);
 
     const renderBackdrop = useCallback(
-      (backdropProps: any) => (
+      (backdropProps: BottomSheetBackdropProps) => (
         <BottomSheetBackdrop
           {...backdropProps}
           appearsOnIndex={0}
           disappearsOnIndex={-1}
           opacity={0.38}
           pressBehavior="close"
+          accessible={backdropAccessible}
+          accessibilityRole={backdropAccessible ? undefined : null}
+          accessibilityLabel={backdropAccessible ? undefined : null}
+          accessibilityHint={backdropAccessible ? undefined : null}
         />
       ),
-      []
+      [backdropAccessible]
     );
 
     return (
@@ -75,7 +75,7 @@ const CustomBottomSheetModal = forwardRef<Ref, Props>(
         }}
         backdropComponent={renderBackdrop}
         animationConfigs={animationConfigs}
-        backgroundStyle={[styles.background, { backgroundColor: activeTheme.paper }]}
+        backgroundStyle={{ backgroundColor: activeTheme.paper }}
         handleIndicatorStyle={[styles.handleIndicator, { backgroundColor: activeTheme.violetLine }]}
         enablePanDownToClose
         {...restProps}>
@@ -90,6 +90,5 @@ CustomBottomSheetModal.displayName = 'CustomBottomSheetModal';
 export default CustomBottomSheetModal;
 
 const styles = StyleSheet.create({
-  background: { backgroundColor: theme.paper },
-  handleIndicator: { backgroundColor: theme.violetLine, width: 42 },
+  handleIndicator: { width: 42 },
 });

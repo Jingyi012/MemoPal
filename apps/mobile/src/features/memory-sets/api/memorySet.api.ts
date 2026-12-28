@@ -2,6 +2,8 @@ import api from '@/core/api/apiClient';
 import type { GeneralResponse, PagedResponse } from '@/core/types/general';
 import type { MemorySet, MemorySetUpsertRequest } from '../types/memorySet.types';
 
+export type PalaceRoomSummary = { sceneId: string; memoryCount: number; wordCount: number; latestMemoryId: string; latestTitle: string; latestUpdatedAt: string };
+
 function unwrap<T>(response: GeneralResponse<T>, fallbackMessage: string): T {
   if (!response.success || response.data == null) {
     throw new Error(response.message ?? fallbackMessage);
@@ -10,11 +12,15 @@ function unwrap<T>(response: GeneralResponse<T>, fallbackMessage: string): T {
 }
 
 export const memorySetApi = {
+  async getPalaceRoomSummaries(includeDrafts = true): Promise<PalaceRoomSummary[]> {
+    const response = await api.get<GeneralResponse<PalaceRoomSummary[]>>('/v1/memory-sets/palace-room-summaries', { params: { includeDrafts } });
+    return unwrap(response.data, 'Could not load your room summaries.');
+  },
   async getAll(): Promise<MemorySet[]> {
     const response = await api.get<PagedResponse<MemorySet[]>>('/v1/memory-sets', { params: { pageNumber: 1, pageSize: 50 } });
     return unwrap(response.data, 'Could not load your memory sets.');
   },
-  async getPage(pageNumber = 1, pageSize = 20, filters?: { folderId?: string; unfiled?: boolean }) {
+  async getPage(pageNumber = 1, pageSize = 20, filters?: { folderId?: string; unfiled?: boolean; sceneId?: string; excludeArchived?: boolean }) {
     const response = await api.get<PagedResponse<MemorySet[]>>('/v1/memory-sets', { params: { pageNumber, pageSize, ...filters } });
     return { items: unwrap(response.data, 'Could not load your memory sets.'), pageNumber: response.data.pagination.pageNumber, pageSize: response.data.pagination.pageSize, totalCount: response.data.pagination.totalCount };
   },

@@ -1,14 +1,14 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appTextStyles } from '@/theme/designSystem';
-import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
+import { createThemedStyles } from '@/theme/createThemedStyles';
+import {appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import type { EducationFamilyAssignmentProgress } from '@/features/education/api/educationFamilyReport.api';
 import { useEducationCopy } from '@/features/education/i18n';
 import { StyleSheet, View } from 'react-native';
 import { EducationResponseTypeSummary } from './EducationResponseTypeSummary';
 
 export function EducationFamilyReportCard({ assignment }: { assignment: EducationFamilyAssignmentProgress }) {
+  const { styles, theme } = useStyles();
   const copy = useEducationCopy();
-  const { styles } = useStyles();
   const locale = copy.locale;
   const dueAt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(assignment.dueAt));
   const status = assignment.status === 'in-progress' ? copy.familyInProgressStatus
@@ -18,7 +18,7 @@ export function EducationFamilyReportCard({ assignment }: { assignment: Educatio
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
-        <Text style={styles.status}>{status}</Text>
+        <Text style={[styles.status, { backgroundColor: assignment.status === 'submitted' ? theme.mintTint : assignment.status === 'in-progress' ? theme.sunTint : theme.skyTint, color: theme.ink }]}>{status}</Text>
         <Text accessibilityRole="header" style={styles.title}>{assignment.title}</Text>
       </View>
       <Text style={styles.meta}>{copy.familyDue}: {dueAt}</Text>
@@ -31,17 +31,17 @@ export function EducationFamilyReportCard({ assignment }: { assignment: Educatio
           />
         </>
       ) : assignment.status === 'submitted' ? (
-        <Text style={styles.meta}>{copy.submittedBody}</Text>
+        <Text style={styles.meta}>{copy.familySubmittedPending}</Text>
       ) : null}
     </View>
   );
 }
 
-const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  card: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.hero, borderWidth: 1, borderBottomWidth: 2, gap: 14, padding: 18 },
-  heading: { alignItems: 'flex-start', gap: 10 },
-  title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize, lineHeight: appTextStyles.screenTitle.lineHeight },
-  status: { color: theme.violetDeep, backgroundColor: theme.violetTint, borderRadius: appRadii.control, paddingVertical: 6, paddingHorizontal: 10, overflow: 'hidden', fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  meta: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  score: { color: theme.successText, backgroundColor: theme.mintTint, padding: 14, borderRadius: appRadii.control, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize, lineHeight: appTextStyles.screenTitle.lineHeight },
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  card: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.button, borderWidth: 1, gap: appSpacing.sm, padding: appSpacing.mdPlus },
+  heading: { alignItems: 'flex-start', gap: appSpacing.fine },
+  title: { ...appTextStyles.figmaLabel, color: theme.ink },
+  status: { ...appTextStyles.figmaCaption, color: theme.ink, backgroundColor: theme.skyTint, borderRadius: appRadii.compact, paddingVertical: appSpacing.xs, paddingHorizontal: appSpacing.sm, overflow: 'hidden' },
+  meta: { ...appTextStyles.figmaCaption, color: theme.inkSoft },
+  score: { ...appTextStyles.figmaLabel, color: theme.ink, backgroundColor: theme.mintTint, padding: appSpacing.compact, borderRadius: appRadii.filterChip, overflow: 'hidden' },
 }));

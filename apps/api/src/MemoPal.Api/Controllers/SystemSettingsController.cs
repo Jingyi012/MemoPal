@@ -34,6 +34,12 @@ public sealed class SystemSettingsController : ApiControllerBase
         return Ok(await Sender.Send(new GetTrialRulesQuery(), cancellationToken));
     }
 
+    [AllowAnonymous]
+    [HttpGet("speech-rules")]
+    [RestrictedLearner(RestrictedLearnerAccess.Allow)]
+    public async Task<IActionResult> GetSpeechRules(CancellationToken cancellationToken)
+        => Ok(await Sender.Send(new GetSpeechRulesQuery(), cancellationToken));
+
     [HttpGet("practice-rules")]
     [RestrictedLearner(RestrictedLearnerAccess.Allow)]
     public async Task<IActionResult> GetPracticeRules(CancellationToken cancellationToken)

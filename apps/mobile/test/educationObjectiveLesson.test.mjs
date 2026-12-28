@@ -25,7 +25,7 @@ test('new practice teaches only its associated published content in course order
 test('finishing one study point does not repeat it before teaching the other related points', () => {
   assert.deepEqual(studyObjectivesForLesson(objectives, newLesson, 'a'), ['b']);
 });
-test('resumed practice and unknown progress do not invent a new reading requirement', () => {
-  assert.deepEqual(studyObjectivesForLesson(objectives, { ...newLesson, isStarted: true }), []);
+test('resumed practice keeps its study items available for replay', () => {
+  assert.deepEqual(studyObjectivesForLesson(objectives, { ...newLesson, isStarted: true }), ['a', 'b']);
   assert.deepEqual(studyObjectivesForLesson(objectives, undefined), []);
 });

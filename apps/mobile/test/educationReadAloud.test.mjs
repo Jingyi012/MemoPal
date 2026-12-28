@@ -60,3 +60,15 @@ test('missing native module and oversize text fail without crashing the course',
   assert.deepEqual(oversized, ['loading', 'error']);
   assert.equal(spoken.length, 0);
 });
+
+test('microphone handoff cancels queued prompts and ignores stale callbacks', async () => {
+  const { player, spoken } = fixture();
+  const states = [];
+  player.play('pencil', 'en', state => states.push(state));
+  await flush();
+  player.play('eraser', 'en', state => states.push(state));
+  await player.stop();
+  spoken[0].options.onStart();
+  assert.deepEqual(states, ['loading', 'loading']);
+  assert.equal(spoken.length, 1);
+});

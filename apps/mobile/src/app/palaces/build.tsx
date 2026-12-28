@@ -1,3 +1,1 @@
-import PalaceMemoryComposerScreen from '@/features/palace-scenes/screens/PalaceMemoryComposerScreen';
-
-export default PalaceMemoryComposerScreen;
+export { default } from '@/features/memory-composer/screens/LegacyCreationRoute';

@@ -27,13 +27,13 @@ const useStyles = createThemedStyles((theme) =>
     position: {
       color: theme.inkSoft,
       fontFamily: typography.bodyExtraBold,
-      fontSize: appTextStyles.label.fontSize,
+      fontSize: appTextStyles.figmaLabel.fontSize,
     },
     error: {
       color: theme.berryDeep,
       fontFamily: typography.bodyBold,
-      fontSize: appTextStyles.label.fontSize,
-      lineHeight: appTextStyles.label.lineHeight,
+      fontSize: appTextStyles.figmaLabel.fontSize,
+      lineHeight: appTextStyles.figmaLabel.lineHeight,
     },
   }),
 );

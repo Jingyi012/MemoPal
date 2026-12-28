@@ -196,12 +196,12 @@ export function SpotlightTourProvider({ children }: { children: ReactNode }) {
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   root: { flex: 1 },
   card: { position: 'absolute', left: 20, right: 20, justifyContent: 'flex-end' },
-  copy: { backgroundColor: theme.paper, padding: appSpacing.xl, borderRadius: appRadii.hero, gap: 14 },
+  copy: { backgroundColor: theme.paper, padding: appSpacing.xl, borderRadius: appRadii.hero, gap: appSpacing.comfortable },
   counter: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize },
   emoji: { fontSize: appArtworkSizes.medium },
   title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.stat.fontSize },
   body: { color: theme.ink, fontFamily: typography.bodySemibold, fontSize: appTextStyles.cardTitle.fontSize, lineHeight: appTextStyles.cardTitle.lineHeight },
-  hint: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
+  hint: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
   dismiss: { position: 'absolute', right: 12, width: 44, height: 44, borderRadius: appRadii.card, backgroundColor: '#262336', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   dismissText: { color: 'white', fontSize: appTextStyles.pageTitle.fontSize },
 }));

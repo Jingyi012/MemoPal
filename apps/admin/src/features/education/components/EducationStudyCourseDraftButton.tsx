@@ -1,3 +1,4 @@
+import { CourseWorkbook } from './CourseWorkbook';
 import { CourseCoverField, CourseThumbnail } from './CourseCoverField';
 import { useState } from 'react';
 import { Alert, Button, Card, Form, Input, Modal, Select, Space, Typography } from 'antd';
@@ -14,7 +15,7 @@ import { parseStudyList } from '../utils/parseStudyList';
 export function EducationStudyCourseDraftButton() {
   const { language } = useEducationText();
   const zh = language === 'zh-Hans';
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const client = useQueryClient();
   const navigate = useNavigate();
   const [uploading, setUploading] = useState(false);
@@ -35,6 +36,7 @@ export function EducationStudyCourseDraftButton() {
   const units = groupSize ? Math.ceil(entries.length / groupSize) : 1;
   const meaningCount = entries.filter(entry => entry.meaning).length;
   return <>
+    {isAdmin && <CourseWorkbook zh={zh} onCreated={async id=>{await client.invalidateQueries({queryKey:educationAuthoringKeys.courses(user?.id??"")});navigate(adminPaths.educationCourse(id));}}/>}
     <Button type="primary" onClick={() => { mutation.reset(); setOpen(true); }}>{zh ? '新建词汇课程' : 'New word course'}</Button>
     <Modal width={680} title={zh ? '新建听说读写课程' : 'Create a word course'} open={open} footer={null}
       centered styles={{ body: { maxHeight: '78vh', overflowY: 'auto', paddingRight: 8 } }}

@@ -49,7 +49,7 @@ function Editor({ premium, zh, onDirty, editor }: Props & { editor: ReturnType<t
         <Card title={premium ? (zh ? '周期订阅' : 'Recurring subscriptions') : (zh ? '一次性购买' : 'One-time purchases')}>
           <Row gutter={16}>
             <Col><Form.Item name={premium ? ['subscribeButton', 'enabled'] : 'purchasesEnabled'}
-              label={zh ? '开放购买' : 'Checkout'} valuePropName="checked"><Switch /></Form.Item></Col>
+              label={zh ? '允许购买（移动端和网页）' : 'Allow purchases on mobile and web'} valuePropName="checked"><Switch /></Form.Item></Col>
             {premium ? <Col><Form.Item name="monthlyAiCredits" label={zh ? '每月 AI 积分' : 'Monthly AI credits'} rules={[{ required: true }]}>
               <InputNumber min={0} max={1000000} precision={0} style={{ width: 150 }} /></Form.Item></Col> : <>
               <Col span={8}><Form.Item name="currencyCode" label={zh ? '币种' : 'Currency'} rules={[{ required: true, pattern: /^[A-Z]{3}$/ }]}>
@@ -74,8 +74,8 @@ function Editor({ premium, zh, onDirty, editor }: Props & { editor: ReturnType<t
           {editor.error && <Alert type="error" showIcon message={editor.error} />}
           <StorePreview data={draft} premium={premium} zh={zh} tab={tab} />
           <Typography.Text type="secondary">{zh
-            ? '中文留空时使用英文。价格为展示值，实际收费和试用资格由商店确认。请在商店后台同步商品 ID 和优惠。'
-            : 'Blank Chinese fields use English. Match product IDs and offers in the store. The store determines actual prices and trial eligibility.'}</Typography.Text>
+            ? '中文留空时使用英文。商店展示价格用于移动端，网页价格用于 Stripe。试用天数仅适用于移动商店。'
+            : 'Blank Chinese fields use English. Store display prices are for mobile. Web prices apply to Stripe. Trials apply only to mobile stores.'}</Typography.Text>
         </Space>
       </Col>
     </Row>

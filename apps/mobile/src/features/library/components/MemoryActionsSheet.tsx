@@ -1,14 +1,14 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
-import AnimatedPressable from '@/components/AnimatedPressable';
 import CustomBottomSheetModal from '@/components/CustomBottomSheetModal';
 import { useTranslation } from '@/core/i18n/useTranslation';
+import { MemoryActionRow } from './MemoryActionRow';
 import type { MemorySet } from '@/features/memory-sets';
 import { typography } from '@/theme/typography';
 import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { Archive, ArchiveRestore, Copy, Layers, Globe2, LockKeyhole, Trash2 } from '@/core/icons';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -42,39 +42,39 @@ export const MemoryActionsSheet = forwardRef<BottomSheetModal, MemoryActionsShee
           <Text style={styles.description}>{t('actionsDescription')}</Text>
 
           <View style={styles.actions}>
-            {onDuplicate ? <ActionRow
+            {onDuplicate ? <MemoryActionRow
               label={t('duplicate')}
-              icon={<Copy size={20} color={theme.violetDeep} />}
+              icon={<Copy size={appIconSizes.xlarge} color={theme.violetDeep} />}
               iconBackground={theme.violetTint}
               disabled={!memorySet || isBusy}
               onPress={() => memorySet && onDuplicate(memorySet)}
             /> : null}
-            {onRequestVisibility ? <ActionRow
+            {onRequestVisibility ? <MemoryActionRow
               label={memorySet?.visibility === 'public' ? t('makePrivate') : t('makePublic')}
-              icon={memorySet?.visibility === 'public' ? <LockKeyhole size={20} color={theme.inkSoft} /> : <Globe2 size={20} color={theme.grass} />}
+              icon={memorySet?.visibility === 'public' ? <LockKeyhole size={appIconSizes.xlarge} color={theme.inkSoft} /> : <Globe2 size={appIconSizes.xlarge} color={theme.grass} />}
               iconBackground={memorySet?.visibility === 'public' ? theme.canvas : theme.mintTint}
               disabled={!memorySet || isBusy}
               onPress={() => memorySet && onRequestVisibility(memorySet)}
             /> : null}
-            {onToggleArchived ? <ActionRow
+            {onToggleArchived ? <MemoryActionRow
               label={isArchived ? t('restore') : t('archive')}
               icon={isArchived
-                ? <ArchiveRestore size={20} color={theme.grass} />
-                : <Archive size={20} color={theme.inkSoft} />}
+                ? <ArchiveRestore size={appIconSizes.xlarge} color={theme.grass} />
+                : <Archive size={appIconSizes.xlarge} color={theme.inkSoft} />}
               iconBackground={isArchived ? theme.mintTint : theme.canvas}
               disabled={!memorySet || isBusy}
               onPress={() => memorySet && onToggleArchived(memorySet)}
             /> : null}
-            {onMove ? <ActionRow
+            {onMove ? <MemoryActionRow
               label={t('moveToFolder')}
-              icon={<Layers size={20} color={theme.violetDeep} />}
+              icon={<Layers size={appIconSizes.xlarge} color={theme.violetDeep} />}
               iconBackground={theme.violetTint}
               disabled={!memorySet || isBusy}
               onPress={() => memorySet && onMove(memorySet)}
             /> : null}
-            {onDelete ? <ActionRow
+            {onDelete ? <MemoryActionRow
               label={t('delete')}
-              icon={<Trash2 size={20} color={theme.berryDeep} />}
+              icon={<Trash2 size={appIconSizes.xlarge} color={theme.berryDeep} />}
               iconBackground={theme.berryTint}
               destructive
               disabled={!memorySet || isBusy}
@@ -96,36 +96,8 @@ export const MemoryActionsSheet = forwardRef<BottomSheetModal, MemoryActionsShee
 
 MemoryActionsSheet.displayName = 'MemoryActionsSheet';
 
-function ActionRow({
-  label,
-  icon,
-  iconBackground,
-  destructive = false,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  icon: ReactNode;
-  iconBackground: string;
-  destructive?: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const { styles } = useStyles();
-  return (
-    <AnimatedPressable
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.actionRow, disabled && styles.disabled]}>
-      <View style={[styles.actionIcon, { backgroundColor: iconBackground }]}>{icon}</View>
-      <Text style={[styles.actionLabel, destructive && styles.destructiveLabel]}>{label}</Text>
-    </AnimatedPressable>
-  );
-}
-
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  sheetBackground: { backgroundColor: theme.paper, borderRadius: 30 },
+  sheetBackground: { backgroundColor: theme.paper, borderRadius: appRadii.r30 },
   content: { paddingHorizontal: appSpacing.xl, paddingTop: appSpacing.md },
   title: {
     color: theme.ink,
@@ -136,48 +108,25 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     color: theme.inkSoft,
     fontSize: appTextStyles.small.fontSize,
     lineHeight: appTextStyles.small.lineHeight,
-    marginTop: 5,
+    marginTop: appSpacing.fine,
   },
   actions: {
     backgroundColor: theme.canvas,
     borderColor: theme.line,
     borderRadius: appRadii.card,
     borderWidth: 1.5,
-    gap: 3,
-    marginTop: 18,
+    gap: appSpacing.microPlus,
+    marginTop: appSpacing.lgPlus,
     overflow: 'hidden',
     padding: appSpacing.xs,
   },
-  actionRow: {
-    alignItems: 'center',
-    backgroundColor: theme.paper,
-    flexDirection: 'row',
-    minHeight: 64,
-    paddingHorizontal: 14,
-    borderRadius: appRadii.control,
-  },
-  actionIcon: {
-    alignItems: 'center',
-    borderRadius: appRadii.control,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  actionLabel: {
-    color: theme.ink,
-    fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.body.fontSize,
-    marginLeft: appSpacing.md,
-  },
-  destructiveLabel: { color: theme.berryDeep },
-  disabled: { opacity: 0.55 },
   busyRow: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: appSpacing.sm,
     justifyContent: 'center',
     minHeight: 36,
-    paddingTop: 10,
+    paddingTop: appSpacing.compact,
   },
-  busyText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
+  busyText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
 }));

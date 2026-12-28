@@ -6,3 +6,4 @@
 **/obj
 **/TestResults
 tests/
+**/appsettings.Stripe.local.json

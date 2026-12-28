@@ -1,13 +1,14 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appLayout, appSpacing, appTextStyles } from '@/theme/designSystem';
-import { ChevronLeft, LucideIcon } from '@/core/icons';
+import {appRadii, appLayout, appSpacing, appTextStyles} from '@/theme/designSystem';
+import { LucideIcon } from '@/core/icons';
 import React, { ReactNode } from 'react';
 import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HeaderIconButton } from './ui/HeaderIconButton';
+import { BackButton, HeaderIconButton } from './ui/HeaderIconButton';
 import HomeButton from './HomeButton';
 import { NotificationBell } from './NotificationBell';
-import { memopalTheme as theme, memopalThemes } from '@/theme/memopalTheme';
+import { memopalThemes } from '@/theme/memopalTheme';
 import { useColorScheme } from 'nativewind';
 import { useRouter } from 'expo-router';
 import { AiCreditCoinButton } from '@/features/ai-credits/components/AiCreditBalanceLink';
@@ -23,15 +24,16 @@ interface HeaderProps {
   title: string;
   titleAccessory?: ReactNode;
   description?: ReactNode;
-  /** @deprecated Kept temporarily for call-site compatibility; page headers no longer render eyebrow labels. */
-  eyebrow?: string;
   actions?: Actions[];
   additionalContent?: ReactNode;
   /** Optional override for the back button slot */
   leftComponent?: ReactNode;
   /** Disable back button entirely */
   hideBackButton?: boolean;
+  /** Keep the back button visible while an operation runs, but make it inactive. */
+  backDisabled?: boolean;
   backAction?: () => void;
+  backAccessibilityLabel?: string;
   showNotification?: boolean;
   showHomeButton?: boolean;
   /** Opt in only where credits support the current action; the wallet is in Me. */
@@ -40,6 +42,7 @@ interface HeaderProps {
   compact?: boolean;
   /** Let the parent screen's background show through the header. */
   backgroundMode?: 'solid' | 'transparent';
+  variant?: 'standard' | 'hero';
 }
 
 export const CommonHeader: React.FC<HeaderProps> = ({
@@ -50,17 +53,95 @@ export const CommonHeader: React.FC<HeaderProps> = ({
   additionalContent,
   leftComponent,
   hideBackButton = false,
+  backDisabled = false,
   backAction,
+  backAccessibilityLabel,
   showNotification = false,
   showHomeButton = false,
   showAiCredits = false,
   compact = false,
   backgroundMode = 'solid',
+  variant = 'standard',
 }) => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
   const activeTheme = memopalThemes[colorScheme ?? 'light'];
+  const backButton = hideBackButton ? null : leftComponent ?? (
+    <BackButton
+      accessibilityLabel={backAccessibilityLabel}
+      disabled={backDisabled}
+      onPress={backAction ?? (() => router.back())}
+    />
+  );
+  const titleBlock = (
+    <View style={[styles.titleBlock, variant === 'hero' && styles.heroTitleBlock]}>
+      {variant === 'hero' && !!description && (
+        <Text style={[styles.heroEyebrow, { color: activeTheme.violetDeep }]} numberOfLines={1}>
+          {description}
+        </Text>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs }}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            variant === 'hero'
+              ? [appTextStyles.pageTitle, { flex: 1 }]
+              : [styles.title, hideBackButton ? appTextStyles.pageTitle : appTextStyles.screenTitle, compact && appTextStyles.compactTitle],
+            { color: activeTheme.ink },
+          ]}
+          numberOfLines={variant === 'hero' ? 2 : 1}>
+          {title}
+        </Text>
+        {titleAccessory}
+      </View>
+      {variant !== 'hero' && !!description && (
+        <Text
+          style={[
+            styles.description,
+            compact && styles.compactDescription,
+            { color: activeTheme.inkSoft },
+          ]}
+          numberOfLines={compact ? 1 : 2}>
+          {description}
+        </Text>
+      )}
+    </View>
+  );
+  const actionItems = (
+    <View style={[styles.actions, variant === 'hero' && styles.heroActions]}>
+      {actions.map((action, index) => {
+        if (action.component) return <View key={index}>{action.component}</View>;
+        if (!action.icon) return null;
+        const Icon = action.icon;
+        return (
+          <HeaderIconButton
+            icon={Icon}
+            accessibilityLabel={action.accessibilityLabel ?? title}
+            key={index}
+            onPress={action.onPress}
+          />
+        );
+      })}
+      {showNotification && <NotificationBell />}
+      {showHomeButton && <HomeButton />}
+      {showAiCredits && <AiCreditCoinButton />}
+    </View>
+  );
+
+  if (variant === 'hero') {
+    return (
+      <LinearGradient
+        colors={[activeTheme.pageHeaderGradientStart, activeTheme.pageHeaderGradientEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.heroHeader, { paddingTop: insets.top + appSpacing.sm }]}>
+        {backButton}
+        {titleBlock}
+        {actionItems}
+      </LinearGradient>
+    );
+  }
 
   return (
     <View
@@ -78,66 +159,9 @@ export const CommonHeader: React.FC<HeaderProps> = ({
           { paddingTop: insets.top + (compact ? 4 : 8) },
         ]}>
         <View style={[styles.row, compact && styles.compactRow]}>
-          {/* Back button slot */}
-          {!hideBackButton ? (
-            leftComponent ? (
-              leftComponent
-            ) : (
-              <HeaderIconButton
-                icon={ChevronLeft}
-                accessibilityLabel="Go back"
-                onPress={backAction ?? (() => router.back())}
-              />
-            )
-          ) : (
-            null
-          )}
-
-          {/* Title + description */}
-          <View style={styles.titleBlock}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs }}>
-            <Text accessibilityRole="header"
-              style={[styles.title, hideBackButton ? appTextStyles.pageTitle : appTextStyles.screenTitle, compact && appTextStyles.compactTitle, { color: activeTheme.ink }]}
-              numberOfLines={1}>
-              {title}
-            </Text>
-            {titleAccessory}</View>
-            {!!description && (
-              <Text
-                style={[
-                  styles.description,
-                  compact && styles.compactDescription,
-                  { color: activeTheme.inkSoft },
-                ]}
-                numberOfLines={compact ? 1 : 2}>
-                {description}
-              </Text>
-            )}
-          </View>
-
-          {/* Actions */}
-          <View style={styles.actions}>
-            {actions.length > 0 &&
-              actions.map((action, index) => {
-                if (action.component) {
-                  return <View key={index}>{action.component}</View>;
-                }
-                if (action.icon) {
-                  const Icon = action.icon;
-                  return (
-                    <HeaderIconButton
-                      icon={Icon}
-                      accessibilityLabel={action.accessibilityLabel ?? title}
-                      key={index}
-                      onPress={action.onPress}
-                    />
-                  );
-                }
-              })}
-            {showNotification && <NotificationBell />}
-            {showHomeButton && <HomeButton />}
-            {showAiCredits && <AiCreditCoinButton />}
-          </View>
+          {backButton}
+          {titleBlock}
+          {actionItems}
         </View>
 
         {/* Additional Content */}
@@ -149,9 +173,7 @@ export const CommonHeader: React.FC<HeaderProps> = ({
 
 const styles = {
   header: {
-    backgroundColor: '#FFFFFF',
     borderBottomWidth: 0,
-    borderBottomColor: theme.line,
   },
   headerInner: {
     paddingHorizontal: appLayout.pagePadding,
@@ -161,10 +183,19 @@ const styles = {
     paddingHorizontal: appLayout.pagePadding,
     paddingBottom: appSpacing.sm,
   },
+  heroHeader: {
+    paddingHorizontal: appLayout.pageGutter,
+    paddingBottom: appSpacing.lg,
+    borderBottomLeftRadius: appRadii.r28,
+    borderBottomRightRadius: appRadii.r28,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: appSpacing.md,
+  },
   row: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 10,
+    gap: appSpacing.compact,
     minHeight: appLayout.touchTarget,
   },
   compactRow: {
@@ -175,27 +206,28 @@ const styles = {
     flex: 1,
     minWidth: 0,
   },
+  heroTitleBlock: { minWidth: 0, flex: 1, paddingTop: appSpacing.microPlus },
+  heroEyebrow: { ...appTextStyles.eyebrow, marginBottom: appSpacing.microPlus },
   title: {
-    color: theme.ink,
     ...appTextStyles.pageTitle,
     flexShrink: 1,
     letterSpacing: -0.2,
   },
   compactTitle: { letterSpacing: -0.1 },
   description: {
-    color: theme.inkSoft,
-    ...appTextStyles.label,
-    marginTop: 2,
+    ...appTextStyles.figmaLabel,
+    marginTop: appSpacing.micro,
   },
   compactDescription: {
-    ...appTextStyles.label,
+    ...appTextStyles.figmaLabel,
     marginTop: 0,
   },
   actions: {
     flexDirection: 'row' as const,
     gap: appSpacing.xs,
   },
+  heroActions: { gap: appSpacing.xs },
   additionalContent: {
-    marginTop: 10,
+    marginTop: appSpacing.compact,
   },
 };

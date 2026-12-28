@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLearningPreferences, recommendFirstCourse } from '../src/features/education/utils/educationLearningPreferences.ts';
+import { isCurrentLearningCourse, parseLearningPreferences, recommendFirstCourse } from '../src/features/education/utils/educationLearningPreferences.ts';
 
 const preference = { subject: 'chinese', stage: 'early-primary', language: 'zh-Hans' };
+test('retired system concept courses are excluded without excluding other courses', () => {
+  assert.equal(isCurrentLearningCourse('system-learn-patterns-v1'), false);
+  assert.equal(isCurrentLearningCourse('system-v2-school-science'), false);
+  assert.equal(isCurrentLearningCourse('system-learn-campus-v1'), false);
+  assert.equal(isCurrentLearningCourse('system-v2-everyday-english'), true);
+  assert.equal(isCurrentLearningCourse('community-course'), true);
+});
 const courses = [
   { id: 'legacy', isMemoPalStarter: true, title: 'Chinese' },
   { id: 'english', isMemoPalStarter: true, subjectCode: 'english', learningStage: 'early-primary', languageCode: 'en' },
@@ -29,4 +36,16 @@ test('missing metadata cannot masquerade as a matching course, and fallback is e
 test('skipping personalization keeps the catalog starter and all remains unrestricted', () => {
   assert.equal(recommendFirstCourse(courses, null).course.id, 'legacy');
   assert.equal(recommendFirstCourse(courses, { subject: 'all', stage: 'all', language: 'all' }).isFallback, false);
+});
+
+test('keep the preferred language when the selected stage has no exact match', () => {
+  const result = recommendFirstCourse(courses, { ...preference, stage: 'secondary', subject: 'all' });
+  assert.equal(result.course.id, 'official');
+  assert.equal(result.isFallback, true);
+});
+
+test('Everyday English is featured when it matches the learner or the selected catalog filter', () => {
+  const everyday = { id: 'system-v2-everyday-english', isMemoPalStarter: true, subjectCode: 'english', learningStage: 'general', languageCode: 'en' };
+  assert.equal(recommendFirstCourse([...courses, everyday], null).course.id, everyday.id);
+  assert.equal(recommendFirstCourse([...courses, everyday], preference).course.id, 'official');
 });

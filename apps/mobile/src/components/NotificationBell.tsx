@@ -17,7 +17,7 @@ export function NotificationBell() {
       accessibilityLabel="View notifications">
       {unreadCount > 0 && (
         <View className="absolute -right-1 -top-1 min-h-6 min-w-6 px-1 items-center justify-center rounded-full border-2 border-white bg-red-500">
-          <Text className="text-white" style={[appTextStyles.caption, { fontFamily: fontFamilies.bodyBold }]}>
+          <Text className="text-white" style={[appTextStyles.figmaCaption, { fontFamily: fontFamilies.bodyBold }]}>
             {unreadCount > 99 ? '99+' : unreadCount}
           </Text>
         </View>

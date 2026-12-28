@@ -1,9 +1,9 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput as TextInput } from '@/components/ui/AppTextInput';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { CommonHeader } from '@/components/CommonHeader';
-import { MemoryLearningCard } from '@/components/MemoryLearningCard';
-import { ModuleNoticeCard } from '@/components/ModuleNoticeCard';
+import { MemoryLearningCard } from '@/features/memory-hub/components/MemoryLearningCard';
 import { AppButton } from '@/components/ui/AppButton';
 import { useNetworkStatus } from '@/core/hooks/useNetworkStatus';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -11,15 +11,17 @@ import { usePredefinedMemoryLessons, type PredefinedMemoryLesson } from '@/featu
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
-import { RefreshCcw, Search, Sparkles } from '@/core/icons';
+import { Search, Sparkles } from '@/core/icons';
 import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useMemoryCollections, useDownloadMemoryCollection } from '@/features/predefined-memory-lessons/hooks/useMemoryCollections';
 import Toast from 'react-native-toast-message';
 import { predefinedLessonRoute } from '@/features/predefined-memory-lessons/utils/predefinedLessonRoute';
+import { resolvePredefinedLessons } from '@/features/predefined-memory-lessons/utils/resolvePredefinedLessons';
 
 export default function PredefinedLessonCategoryScreen() {
   const { styles, theme } = useStyles();
+  const { width, fontScale } = useWindowDimensions();
   const router = useRouter();
   const { categoryId, collection: collectionParam } = useLocalSearchParams<{ categoryId?: string; collection?: string }>();
   const { language, t } = useTranslation('practice');
@@ -31,9 +33,7 @@ export default function PredefinedLessonCategoryScreen() {
   const [search, setSearch] = useState('');
 
   const categoryLessons = useMemo(
-    () => collectionParam === '1' ? collection?.lessons ?? [] : (lessonsQuery.data ?? [])
-      .filter((lesson) => lesson.categoryId === categoryId)
-      .sort((left, right) => left.sortOrder - right.sortOrder),
+    () => collectionParam === '1' ? collection?.lessons ?? [] : resolvePredefinedLessons(lessonsQuery.data ?? [], categoryId),
     [categoryId, lessonsQuery.data, collectionParam, collection],
   );
   const category = collectionParam === '1' ? collection && { nameZh: collection.titleZh, nameEn: collection.titleEn,
@@ -49,7 +49,7 @@ export default function PredefinedLessonCategoryScreen() {
       lesson.descriptionZh,
     ].some((value) => value.toLocaleLowerCase().includes(query)));
   }, [categoryLessons, search]);
-  const columns = [
+  const columns = width / fontScale < 340 ? [visibleLessons] : [
     visibleLessons.filter((_, index) => index % 2 === 0),
     visibleLessons.filter((_, index) => index % 2 === 1),
   ];
@@ -64,7 +64,7 @@ export default function PredefinedLessonCategoryScreen() {
 
   return (
     <View style={styles.page}>
-      <CommonHeader eyebrow={t('courseCollection')} title={title} description={description}
+      <CommonHeader title={title} description={description}
         backAction={() => router.canGoBack() ? router.back() : router.replace('/lessons' as Href)} />
       <ScrollView
         contentContainerStyle={styles.content}
@@ -80,7 +80,7 @@ export default function PredefinedLessonCategoryScreen() {
         {category ? (
           <View style={styles.collectionHero}>
             <View style={styles.heroArtwork}>
-              <View style={styles.heroSparkle}><Sparkles size={16} color={theme.berryDeep} /></View>
+              <View style={styles.heroSparkle}><Sparkles size={appIconSizes.medium} color={theme.berryDeep} /></View>
               <Text style={styles.heroEmoji}>{category.emoji}</Text>
             </View>
             <View style={styles.heroCopy}>
@@ -93,20 +93,20 @@ export default function PredefinedLessonCategoryScreen() {
         ) : null}
 
         {collectionParam === '1' && collection ? <AppButton
-          label={download.isPending ? (language === 'zh' ? '正在加入…' : 'Adding…') : (language === 'zh' ? '加入我的记忆库' : 'Add to my library')}
+          label={download.isPending ? t('addingCollection') : t('addCollectionToLibrary')}
           variant="primary"
           loading={download.isPending}
           disabled={isOffline}
           fullWidth
           onPress={() => download.mutate({ id: collection.id, language }, {
             onSuccess: (result) => router.push(`/memory-folders/${result.folderId}` as Href),
-            onError: () => { if (canShowRequestErrors) Toast.show({ type: 'error', text1: language === 'zh' ? '合集下载失败，请重试' : 'Could not download collection. Try again.' }); },
+            onError: () => { if (canShowRequestErrors) Toast.show({ type: 'error', text1: t('collectionDownloadError') }); },
           })}
           style={styles.downloadButton}
         /> : null}
 
         <View style={styles.search}>
-          <Search size={18} color={theme.inkSoft} />
+          <Search size={appIconSizes.large} color={theme.inkSoft} />
           <TextInput
             accessibilityLabel={t('searchCourses')}
             value={search}
@@ -117,17 +117,8 @@ export default function PredefinedLessonCategoryScreen() {
           />
         </View>
 
-        {!isOffline && activeQuery.isLoading ? (
-          <View style={styles.stateCard}><Text style={styles.stateText}>{t('loadingLessons')}</Text></View>
-        ) : canShowRequestErrors && activeQuery.isError ? (
-          <ModuleNoticeCard
-            icon={<RefreshCcw size={22} color={theme.inkSoft} />}
-            title={t('lessonsUnavailable')}
-            body={t('lessonsUnavailableBody')}
-            actionLabel={t('tryAgain')}
-            onAction={() => activeQuery.refetch()}
-          />
-        ) : isOffline && !activeQuery.data ? null : visibleLessons.length ? (
+        <QueryNotice sources={[activeQuery]} loading={t('loadingLessons')} error={t('lessonsUnavailableBody')} />
+        {!activeQuery.data ? null : visibleLessons.length ? (
           <View style={styles.grid}>
             {columns.map((column, columnIndex) => (
               <View key={columnIndex} style={styles.gridColumn}>
@@ -175,19 +166,19 @@ function openLesson(router: ReturnType<typeof useRouter>, lesson: PredefinedMemo
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: 'transparent' },
   downloadButton: { alignSelf: 'stretch' },
-  content: { padding: appSpacing.lg, paddingBottom: 36, gap: appSpacing.lg },
-  collectionHero: { minHeight: 112, borderRadius: appRadii.hero, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, padding: appSpacing.lg, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  heroArtwork: { width: 76, height: 76, borderRadius: 27, backgroundColor: theme.paper, borderWidth: 1.5, borderColor: theme.line, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-3deg' }] },
+  content: { padding: appSpacing.lg, paddingBottom: appSpacing.pageBottom, gap: appSpacing.lg },
+  collectionHero: { minHeight: 112, borderRadius: appRadii.hero, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, padding: appSpacing.lg, flexDirection: 'row', alignItems: 'center', gap: appSpacing.comfortable },
+  heroArtwork: { width: 76, height: 76, borderRadius: appRadii.r27, backgroundColor: theme.paper, borderWidth: 1.5, borderColor: theme.line, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-3deg' }] },
   heroSparkle: { position: 'absolute', right: -7, top: -7, width: 28, height: 28, borderRadius: appRadii.control, backgroundColor: theme.berryTint, alignItems: 'center', justifyContent: 'center' },
   heroEmoji: { fontSize: appArtworkSizes.large },
   heroCopy: { flex: 1 },
-  heroLabel: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, textTransform: 'uppercase', letterSpacing: 0.5 },
-  heroCount: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, lineHeight: appTextStyles.sectionTitle.lineHeight, marginTop: 5 },
-  search: { height: 48, borderRadius: appRadii.control, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: appSpacing.sm },
-  searchInput: { flex: 1, color: theme.ink, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize },
+  heroLabel: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, textTransform: 'uppercase', letterSpacing: 0.5 },
+  heroCount: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize, lineHeight: appTextStyles.sectionTitle.lineHeight, marginTop: appSpacing.fine },
+  search: { height: 48, borderRadius: appRadii.control, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, flexDirection: 'row', alignItems: 'center', paddingHorizontal: appSpacing.comfortable, gap: appSpacing.sm },
+  searchInput: { flex: 1, color: theme.ink, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize },
   grid: { flexDirection: 'row', gap: appSpacing.md, alignItems: 'flex-start' },
   gridColumn: { flex: 1, gap: appSpacing.md },
   lessonEmoji: { fontSize: appArtworkSizes.medium },
   stateCard: { minHeight: 120, borderRadius: appRadii.card, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, alignItems: 'center', justifyContent: 'center', padding: appSpacing.xl },
-  stateText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, textAlign: 'center' },
+  stateText: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, textAlign: 'center' },
 }));

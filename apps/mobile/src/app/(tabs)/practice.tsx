@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
 
 export default function PracticeRoute() {
-  return <Redirect href="/memory-tools" />;
+  return <Redirect href="/(tabs)/review" />;
 }

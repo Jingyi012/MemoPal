@@ -13,8 +13,9 @@ export function useEducationFamilyChildren() {
   return useQuery({
     queryKey: EDUCATION_FAMILY_REPORT_KEYS.children(user?.id),
     queryFn: educationFamilyReportApi.getChildren,
-    enabled: Boolean(user?.id),
+    enabled: Boolean(user?.id && user.accountMode !== 'RestrictedLearner'),
     staleTime: 30_000,
+    refetchOnMount: 'always',
   });
 }
 
@@ -23,8 +24,10 @@ export function useEducationFamilyReport(studentUserId?: string) {
   return useQuery({
     queryKey: EDUCATION_FAMILY_REPORT_KEYS.report(user?.id, studentUserId),
     queryFn: () => educationFamilyReportApi.getReport(studentUserId!),
-    enabled: Boolean(user?.id && studentUserId),
-    staleTime: 30_000,
+    enabled: Boolean(user?.id && user.accountMode !== 'RestrictedLearner' && studentUserId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
     refetchInterval: studentUserId ? 60_000 : false,
     refetchIntervalInBackground: false,
   });

@@ -4,9 +4,11 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { AppState, Platform } from 'react-native';
 
 import { subscribeToOnlineState } from '@/core/network/networkStatus';
+import { isLocalPreviewEnabled } from '@/core/dev/localPreviewMode';
 
 export const QUERY_CACHE_KEY = 'memopal-query-cache-v1';
-export const QUERY_CACHE_BUSTER = 'memopal-query-cache-v1';
+// Preview fixtures must not be restored into a real account after changing modes.
+export const QUERY_CACHE_BUSTER = `memopal-query-cache-v2-${isLocalPreviewEnabled ? 'preview' : 'live'}`;
 
 onlineManager.setEventListener((setOnline) => subscribeToOnlineState(setOnline));
 if (Platform.OS !== 'web') {

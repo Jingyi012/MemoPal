@@ -1,71 +1,26 @@
-name: Deploy Admin
-
+name: Publish admin
 on:
-  push:
-    branches: [uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
-    paths:
-      - "apps/admin/**"
-      - "shared/**"
-      - "deploy/**"
-      - "package-lock.json"
-      - "package.json"
-      - ".github/workflows/deploy-admin.yml"
-  pull_request:
-    branches: [uat, main]
-    paths:
-      - "apps/admin/**"
-      - "shared/**"
-      - "deploy/**"
-      - "package-lock.json"
-      - "package.json"
-      - ".github/workflows/deploy-admin.yml"
-  workflow_dispatch:
+  workflow_call:
     inputs:
       target_env:
-        description: Target environment
         required: true
-        type: choice
-        options:
-          - uat
-          - prod
+        type: string
       confirm_production:
-        description: 'Production only — enter DEPLOY-PROD on main'
         required: false
         type: string
 
-permissions:
-  contents: read
-
-
-concurrency:
-  group: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/uat' && github.ref || 'release' }}-deploy-admin-${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
-  cancel-in-progress: false
-
 jobs:
-  verify:
-    name: Verify admin
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --workspace=memopal-admin --include-workspace-root=false
-      - run: npm run check:admin
   deploy:
     if: >-
-      (github.ref == 'refs/heads/uat' && (github.event_name == 'push' ||
-      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'uat'))) ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      inputs.target_env == 'prod' && inputs.confirm_production == 'DEPLOY-PROD')
+      (github.ref == 'refs/heads/uat' && inputs.target_env == 'uat' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+      (github.ref == 'refs/heads/main' && inputs.target_env == 'prod' &&
+      github.event_name == 'workflow_dispatch' && inputs.confirm_production == 'DEPLOY-PROD')
     permissions:
       contents: read
       packages: write
-    needs: verify
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
+    environment: ${{ inputs.target_env }}
     env:
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || secrets.DEPLOY_PATH }}
       IMAGE_OWNER: ${{ vars.IMAGE_OWNER || secrets.IMAGE_OWNER }}
@@ -121,30 +76,16 @@ jobs:
             VITE_MEDIA_BASE_URL=${{ env.VITE_MEDIA_BASE_URL }}
             VITE_GOOGLE_WEB_CLIENT_ID=${{ vars.MEMOPAL_ADMIN_GOOGLE_WEB_CLIENT_ID || vars.MEMOPAL_GOOGLE_WEB_CLIENT_ID || secrets.MEMOPAL_GOOGLE_WEB_CLIENT_ID }}
           tags: |
-            ghcr.io/${{ env.RESOLVED_IMAGE_OWNER }}/memopal-admin:${{ github.sha }}
+            ghcr.io/${{ env.RESOLVED_IMAGE_OWNER }}/memopal-admin:${{ inputs.target_env }}-${{ github.sha }}
 
       - name: Configure SSH
-        run: |
-          if [ -z "${VPS_HOST}" ] || [ -z "${VPS_USER}" ] || [ -z "${{ secrets.VPS_SSH_KEY }}" ]; then
-            echo "Missing one or more required VPS secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY"
-            exit 1
-          fi
-          if ! [[ "${VPS_PORT}" =~ ^[0-9]+$ ]] || [ "${VPS_PORT}" -lt 1 ] || [ "${VPS_PORT}" -gt 65535 ]; then
-            echo "VPS_PORT must be a valid TCP port (default: 22)."
-            exit 1
-          fi
-          mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" | tr -d '\r' > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          if ! ssh-keyscan -T 10 -p "${VPS_PORT}" -H "${VPS_HOST}" >> ~/.ssh/known_hosts 2>/tmp/ssh-keyscan.err; then
-            echo "ssh-keyscan failed for host=${VPS_HOST} port=${VPS_PORT}"
-            cat /tmp/ssh-keyscan.err || true
-            exit 1
-          fi
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: bash .github/scripts/configure-deploy-ssh.sh
 
       - name: Deploy admin
         run: |
-          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" "${{ github.sha }}" <<'EOF'
+          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" "${{ inputs.target_env }}-${{ github.sha }}" <<'EOF'
           set -euo pipefail
           DEPLOY_PATH="$1"
           IMAGE_OWNER="$2"
@@ -179,6 +120,21 @@ jobs:
             exit 1
           fi
 
+          # A running nginx container can still serve an incomplete Vite build.
+          docker compose exec -T admin sh -eu <<'CHECK_ADMIN'
+          cd /usr/share/nginx/html
+          attempts=0
+          until wget -qO- http://127.0.0.1/ | grep -q 'id="root"'; do
+            attempts=$((attempts + 1))
+            if [ "$attempts" -ge 10 ]; then echo "Admin homepage unavailable"; exit 1; fi
+            sleep 1
+          done
+          assets=$(grep -Eo '/assets/[a-zA-Z0-9_.-]+\.(js|css)"' index.html | tr -d '"')
+          echo "$assets" | grep -q '\.js$' || { echo "Missing admin entry script"; exit 1; }
+          for asset in $assets; do
+            test -s ".$asset" || { echo "Missing admin asset $asset"; exit 1; }
+          done
+          CHECK_ADMIN
           test "$(docker inspect -f '{{.Config.Image}}' "${admin_container_id}")" = "ghcr.io/${IMAGE_OWNER}/memopal-admin:${ADMIN_IMAGE_TAG}"
           curl -fsS --retry 10 --retry-connrefused --max-time 10 "http://127.0.0.1:${ADMIN_HOST_PORT}/login" -o /dev/null
           echo "Verified admin image and HTTP response"

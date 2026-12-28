@@ -37,6 +37,8 @@ public sealed class GetSystemSettingsByKeyQueryHandler
             return ApiResponse<SystemSettingDto>.Fail($"Setting with key '{request.Key}' not found.");
         }
 
+        if (setting.Key == SystemSettingKeys.PremiumSubscription)
+            setting = setting with { Value = PremiumOffers.WithLegacyIntervals(setting.Value) };
         return ApiResponse<SystemSettingDto>.Ok(setting);
     }
 }

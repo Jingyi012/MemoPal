@@ -63,7 +63,6 @@ export function MemoryAvatar({ avatar, size = 72, level, showLevelBadge = false,
               ) : <Image source={momoPortrait} resizeMode="contain" style={[styles.image, { transform: [{ scale: .55 + .45 * momoGrowthScaleForLevel(stageLevel) }] }]} />}
             </View>
           ) : null}
-          {appearance?.outfit ? <AppearanceLayer item={appearance.outfit} style={styles.outfitLayer} /> : null}
         </View>
         {appearance?.frame ? <AppearanceLayer item={appearance.frame} style={[styles.frameLayer, { transform: [{ translateX: frameOffsetX }, { scale: 1.24 }] }]} /> : null}
         {appearance?.decoration ? <AppearanceLayer item={appearance.decoration} style={styles.decorationLayer} /> : null}
@@ -71,7 +70,7 @@ export function MemoryAvatar({ avatar, size = 72, level, showLevelBadge = false,
       </View>
       {showLevelBadge && level ? (
         <View style={[styles.levelBadge, { backgroundColor: borderColor, borderColor: theme.paper, height: badgeSize, minWidth: badgeSize, borderRadius: badgeSize / 2 }]}>
-          <Text style={[styles.levelBadgeText, { fontSize: Math.max(appTextStyles.caption.fontSize, Math.round(size * 0.13)) }]}>{level}</Text>
+          <Text style={[styles.levelBadgeText, { fontSize: Math.max(appTextStyles.figmaCaption.fontSize, Math.round(size * 0.13)) }]}>{level}</Text>
         </View>
       ) : null}
     </View>
@@ -104,7 +103,6 @@ const styles = StyleSheet.create({
   frame: { height: '100%', width: '100%', borderWidth: 2, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' },
   avatarImageSlot: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   image: { width: '100%', height: '100%', backgroundColor: 'transparent' },
-  outfitLayer: { ...StyleSheet.absoluteFillObject, zIndex: 2, backgroundColor: 'transparent' },
   // Scale from the center so the frame surrounds the avatar without relying
   // on per-asset left/top offsets that make different frames drift.
   frameLayer: { ...StyleSheet.absoluteFillObject, zIndex: 3, backgroundColor: 'transparent' },

@@ -69,6 +69,7 @@ export type MemorySet = {
   version: number;
   items: MemoryItem[];
   techniquePlan?: TechniquePlan | null;
+  courseLink?: { courseId: string; isPublic: boolean } | null;
   createdAt: string;
   createdBy?: string | null;
   updatedAt: string;
@@ -120,6 +121,7 @@ export type PalaceBindingInput = {
 };
 
 export type MemorySetUpsertRequest = {
+  clientCreateId?: string;
   memoryFolderId?: string | null;
   title: string;
   description?: string | null;

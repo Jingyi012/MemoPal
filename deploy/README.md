@@ -6,6 +6,16 @@ bind mounts so database data, public uploads, and private education attachments
 survive container replacement. Private attachments are stored outside the API's
 static-file root and must not be exposed by a CDN or web-server alias.
 
+## GitHub Actions
+
+1. Push to `uat`. [Deploy MemoPal](../.github/workflows/deploy.yml) verifies the API against PostgreSQL and checks Admin. It deploys the API first and checks its health and assets before publishing Admin from the same commit. You can rerun the workflow on `uat` with the confirmation field empty.
+2. Test UAT and open a pull request from `uat` to `main`. The production candidate checks also allow an emergency `hotfix/*` branch in this repository. Pull requests never deploy.
+3. After merging, run **Deploy MemoPal** from `main` and enter `DEPLOY-PROD`. A push to `main` alone does not release. Mobile binaries have [separate workflows](../apps/mobile/README.md#releases).
+
+The first UAT push runs automatically. New manual workflows may only appear in the Actions menu once their workflow files are present on the default branch.
+
+Use separate GitHub environments `uat` and `prod`. Restrict them to the corresponding deployment branches and configure their host, SSH credentials, deployment directory and Admin build variables independently. Keep the server .env files and persistent folders separate. Protect `main` with required pull requests and the production candidate check.
+
 ## Persistent folders
 
 Copy `.env.example` to `.env` on the server and set the three absolute host
@@ -40,15 +50,30 @@ does not migrate existing data; copy the existing folder (or use `pg_dump` and
 4. Ensure the VPS can pull the GHCR images (authenticate to GHCR first when
    the packages are private).
 
-The GitHub Actions workflows upload the compose manifest and pull/restart the
-API and admin images. They deliberately do not overwrite the server's private
-`.env` file.
+Pushes to `uat` deploy the affected services after verification. Pull requests
+to `main` must come from `uat` or a same-repository `hotfix/*` branch.
+Production deployment requires a manual run on `main` with target `prod` and
+confirmation `DEPLOY-PROD`. The API workflow uploads the Compose manifest.
+Both workflows use the image tagged with the triggering commit and check
+the running container. Keep the server's private `.env` outside Git.
 
 The API deploy workflow enables `AdminBootstrap__SeedStarterContent` and
-`EducationStarterCatalog__Enabled` for UAT deployments so missing V2 starter
+`EducationStarterCatalog__Enabled` for UAT deployments so missing starter
 courses, Palace templates, and their packaged assets are seeded by the
 idempotent startup seeders. Production deployments continue to use the values
 in the server's `.env` file.
+
+Web Stripe routes are enabled when valid Stripe credentials are configured for
+the environment. UAT needs test-mode `Stripe__SecretKey=sk_test_…`,
+`Stripe__WebhookSecret=whsec_…`, and its exact public `Stripe__Origin` in the
+server's private `.env`. Production can use the same settings with a live
+`sk_live_…` key and its live webhook signing secret. No separate
+`Stripe__Enabled` setting is needed. The deploy workflow runs UAT as
+`ASPNETCORE_ENVIRONMENT=UAT`. The Admin Monetization page controls new web
+purchases; turning it off keeps existing order checks, billing portal access,
+refunds, and Stripe webhook processing active. The AI credit pack and Premium
+plan web prices are entered in Admin in RM and stored in sen; existing database settings
+are not overwritten by updated seed defaults.
 
 ## GitHub Actions setup
 
@@ -72,9 +97,10 @@ run Docker Compose.
 ## Database migrations
 
 `Database__ApplyMigrationsOnStartup=true` is enabled in the example so a new
-deployment can bring the schema up to the latest migration automatically. Set
-it to `false` when migrations are managed separately, then enable it for an
-intentional migration release.
+deployment can bring the schema up to the latest migration automatically. The
+API checks for pending migrations, applies them before serving traffic, and
+checks again afterward. The deploy workflow rejects a false value and only
+passes its health checks once the API has started with the migrated schema.
 
 ## Starter courses in production
 

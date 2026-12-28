@@ -4,7 +4,8 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
@@ -148,7 +149,7 @@ function CoralPad({ index, lit, enabled, label, onPress }: {
   index: number; lit: boolean; enabled: boolean; label: string; onPress: () => void;
 }) {
   const { styles, theme } = useStyles();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const glow = useSharedValue(0);
   useEffect(() => { glow.value = withTiming(lit ? 1 : 0, { duration: reduceMotion ? 0 : 180 }); }, [lit, reduceMotion, glow]);
   const motion = useAnimatedStyle(() => ({ transform: [{ scale: 1 + glow.value * .15 }],
@@ -173,20 +174,20 @@ function CoralPad({ index, lit, enabled, label, onPress }: {
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
   root: { flex: 1, paddingHorizontal: appSpacing.md, paddingBottom: appSpacing.md },
-  hud: { flexDirection: 'row', justifyContent: 'space-between', gap: 6, paddingHorizontal: appSpacing.xs, paddingVertical: 10 },
+  hud: { flexDirection: 'row', justifyContent: 'space-between', gap: appSpacing.tight, paddingHorizontal: appSpacing.xs, paddingVertical: appSpacing.compact },
   hudValue: { flex: 1, minHeight: 44, textAlign: 'center', textAlignVertical: 'center', overflow: 'hidden',
     backgroundColor: theme.paper, color: theme.violetDeep, borderRadius: appRadii.card, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
-  arena: { flex: 1, minHeight: 300, borderRadius: 30, overflow: 'hidden', borderWidth: 2,
+  arena: { flex: 1, minHeight: 300, borderRadius: appRadii.r30, overflow: 'hidden', borderWidth: 2,
     borderColor: theme.skyLine },
-  glow: { ...StyleSheet.absoluteFillObject, borderWidth: 7, borderRadius: 28, borderColor: theme.skyLine, opacity: .4 },
-  padShell: { position: 'absolute', zIndex: 2, width: 110, height: 115, alignItems: 'center', justifyContent: 'flex-start', borderRadius: 100 },
+  glow: { ...StyleSheet.absoluteFillObject, borderWidth: 7, borderRadius: appRadii.r28, borderColor: theme.skyLine, opacity: .4 },
+  padShell: { position: 'absolute', zIndex: 2, width: 110, height: 115, alignItems: 'center', justifyContent: 'flex-start', borderRadius: appRadii.pill },
   padLeft: { left: '11%' }, padRight: { right: '11%' },
   padTop: { top: '18%' }, padBottom: { bottom: '16%' },
-  pad: { width: 110, height: 110, borderRadius: 100, overflow: 'hidden', borderWidth: 3, borderColor: theme.paper },
-  padGradient: { width: 104, height: 104, borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
+  pad: { width: 110, height: 110, borderRadius: appRadii.pill, overflow: 'hidden', borderWidth: 3, borderColor: theme.paper },
+  padGradient: { width: 104, height: 104, borderRadius: appRadii.pill, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ translateY: 4 }, { scale: .96 }] },
   coralSymbol: { fontSize: appArtworkSizes.hero },
   instruction: { position: 'absolute', top: 14, alignSelf: 'center', backgroundColor: theme.paper,
-    paddingHorizontal: appSpacing.lg, paddingVertical: 7, borderRadius: appRadii.card },
-  instructionText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.body.fontSize },
+    paddingHorizontal: appSpacing.lg, paddingVertical: appSpacing.smTight, borderRadius: appRadii.card },
+  instructionText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize },
 }));

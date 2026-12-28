@@ -1,6 +1,1 @@
-import { ProfileScreen } from '@/features/profile';
-import React from 'react';
-
-export default function Profile() {
-  return <ProfileScreen />;
-}
+export { default } from '@/features/profile/screens/MemoProfileScreen';

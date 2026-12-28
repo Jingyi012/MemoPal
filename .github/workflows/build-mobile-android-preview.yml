@@ -1,0 +1,148 @@
+name: Build MemoPal Android UAT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [uat]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-android-uat
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    if: >-
+      github.ref == 'refs/heads/uat' &&
+      (github.event_name == 'workflow_dispatch' ||
+       contains(github.event.head_commit.message, '[uat-apk]'))
+    runs-on: ubuntu-latest
+    environment: uat
+    timeout-minutes: 90
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_BUILD_ENV: uat
+      EXPO_PUBLIC_LOCAL_DEV_MODE: 'false'
+      EXPO_PUBLIC_STRICT_BASE_URL: 'true'
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_API_BASE_URL || vars.MEMOPAL_MOBILE_API_BASE_URL || secrets.MEMOPAL_MOBILE_API_BASE_URL }}
+      EXPO_PUBLIC_MEDIA_BASE_URL: ${{ vars.MEMOPAL_V2_UAT_MEDIA_BASE_URL || vars.MEMOPAL_MOBILE_MEDIA_BASE_URL || secrets.MEMOPAL_MOBILE_MEDIA_BASE_URL }}
+      EXPO_PUBLIC_ADMIN_PORTAL_URL: https://memopal-admin-uat.cheehong.cloud
+      EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ vars.MEMOPAL_V2_GOOGLE_WEB_CLIENT_ID || secrets.MEMOPAL_GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_OAUTH_HOSTED_DOMAIN: ${{ secrets.MEMOPAL_GOOGLE_HOSTED_DOMAIN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Validate the UAT API URL and Google client
+        run: |
+          node --input-type=module <<'JS'
+          const value = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+          const url = value && URL.canParse(value) ? new URL(value) : null;
+          if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+            throw new Error('Configure an HTTPS API base URL in the uat environment.');
+          }
+          if (!/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(process.env.EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID ?? '')) {
+            throw new Error('Configure a valid Google Web client ID in the uat environment.');
+          }
+          JS
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: 'false'
+          packages: 'platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the mobile workspace
+        run: npm run check:mobile
+
+      - name: Build UAT on the standard Linux runner
+        working-directory: apps/mobile
+        env:
+          MEMOPAL_COMPACT_APK: '1'
+          NODE_ENV: production
+        run: |
+          set -euo pipefail
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          # A renamed workflow restarts its run counter. Keep previous UAT APKs upgradeable.
+          version_code=$((100000 + GITHUB_RUN_NUMBER))
+          sed -i -E "s/versionCode [0-9]+/versionCode $version_code/" app/build.gradle
+          grep -F "versionCode $version_code" app/build.gradle
+          ./gradlew :app:assembleRelease \
+            "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -PreactNativeArchitectures=arm64-v8a,x86_64 --max-workers=2 --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/unsigned-preview.apk"
+
+      - name: Sign the APK with the UAT certificate
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          keystore="$RUNNER_TEMP/uat.p12"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$RUNNER_TEMP/memopal-uat.apk" "$RUNNER_TEMP/unsigned-preview.apk"
+
+      - name: Verify APK identity, signature, and bundle
+        run: |
+          apk="$RUNNER_TEMP/memopal-uat.apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/aapt" dump badging "$apk" | node .github/scripts/check-mobile-build.mjs android
+          # Include the JAR signature in verification even though the app requires API 24.
+          "$tools/apksigner" verify --min-sdk-version 23 --verbose --print-certs "$apk" > "$RUNNER_TEMP/signatures.txt"
+          for scheme in v1 v2 v3; do
+            grep -E "^Verified using $scheme scheme .*: true$" "$RUNNER_TEMP/signatures.txt"
+          done
+          grep -Fx "Signer #1 certificate SHA-256 digest: faec3a49626747148301236251086e639b7dd7e447e85cb7f532d86f64f60805" "$RUNNER_TEMP/signatures.txt"
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/index.android.bundle"
+          grep -aFq "$EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID" "$RUNNER_TEMP/index.android.bundle" || {
+            echo "Google Web client ID missing from Android bundle."
+            exit 1
+          }
+          unzip -p "$apk" lib/arm64-v8a/libhermes.so > /dev/null
+          unzip -p "$apk" lib/x86_64/libhermes.so > /dev/null
+
+      - name: Upload UAT APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: memopal-android-uat
+          path: ${{ runner.temp }}/memopal-uat.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: memopal-android-uat-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: MemoPal Android UAT build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: ${{ runner.temp }}/memopal-uat.apk

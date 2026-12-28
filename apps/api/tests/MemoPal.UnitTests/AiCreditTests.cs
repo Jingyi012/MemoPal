@@ -11,6 +11,22 @@ namespace MemoPal.UnitTests;
 
 public sealed class AiCreditTests
 {
+    [Fact]
+    public void Refund_recovers_only_available_credits_and_later_returns_from_the_same_grant()
+    {
+        var grant = new AiCreditGrant { Amount = 50, Remaining = 8 };
+        Assert.Equal(8, grant.RecoverRefund(12));
+        Assert.Equal(0, grant.RecoverRefund(12));
+        Assert.Equal(4, grant.RefundOutstanding);
+        grant.Remaining += 10;
+        Assert.Equal(4, grant.RecoverRefund(grant.RefundTarget));
+        Assert.Equal(6, grant.Remaining);
+        Assert.Equal(0, grant.RecoverRefund(5));
+        Assert.Equal(6, grant.RecoverRefund(25));
+        Assert.Equal(0, grant.Remaining);
+        Assert.Throws<ArgumentOutOfRangeException>(() => grant.RecoverRefund(51));
+    }
+
     [Theory]
     [InlineData("active", 1, false)]
     [InlineData("canceled", 1, false)]

@@ -1,20 +1,23 @@
+import { useScrollPaging } from '@/components/ui/useScrollPaging';
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { CommonHeader } from '@/components/CommonHeader';
-import LoadingView from '@/components/LoadingView';
 import { MemoryLibraryItemCard } from '../components/MemoryLibraryItemCard';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { LearningIconButton } from '@/features/education/components/LearningIconButton';
 import { usePalaceScenes } from '@/features/palace-scenes';
 import { useDueMemoryReviews, useUpcomingMemoryReviews } from '@/features/practice-attempts';
 import { AppButton } from '@/components/ui/AppButton';
+import { MemoMenuRow } from '@/components/ui/MemoPage';
+import { BookOpen } from '@/core/icons/lucide';
+import { usePersonalStudyCourses } from '@/features/education/hooks/usePersonalStudy';
 import { useMemoryFolderMutations, useMemoryFolders } from '../hooks/useMemoryFolders';
-import { useInfiniteMemorySets, useMemorySetMutations } from '@/features/memory-sets';
-import { getNumberPegErrorMessage } from '@/features/number-peg/utils/numberPegErrors';
+import { useInfiniteMemorySets } from '@/features/memory-sets';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
-import { Pencil, Plus, RefreshCcw } from '@/core/icons';
+import { Pencil, Plus } from '@/core/icons';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -26,27 +29,31 @@ import { FolderNameModal } from '../components/FolderNameModal';
 import { MemoryMoveModal } from '../components/MemoryMoveModal';
 import type { MemoryFolder, MemoryFolderCreateRequest } from '../types/memoryFolder.types';
 import { useUserState } from '@/contexts/UserStateContext';
-import { InAppNotificationSync } from '@/features/notifications/services/inAppNotificationSync';
 import { useNetworkStatus } from '@/core/hooks/useNetworkStatus';
+import { useMemorySetLibraryActions } from '../hooks/useMemorySetLibraryActions';
 
 export default function MemoryFolderDetailScreen() {
   const { styles } = useStyles();
   const { t } = useTranslation('library');
   const router = useRouter();
   const { userState, updateState } = useUserState();
-  const { isOffline, canShowRequestErrors } = useNetworkStatus();
+  const { isOffline } = useNetworkStatus();
   const params = useLocalSearchParams<{ folderId?: string | string[] }>();
   const folderId = Array.isArray(params.folderId) ? params.folderId[0] : params.folderId;
   const folderQuery = useMemoryFolders();
+  const studyCourses = usePersonalStudyCourses();
   const palaceScenes = usePalaceScenes();
   const dueReviews = useDueMemoryReviews();
   const upcomingReviews = useUpcomingMemoryReviews(30);
   const grid = userState.ui.libraryViewMode !== 'list';
-  const createMemory = () => router.push(`/create-memory?memoryFolderId=${encodeURIComponent(folderId ?? '')}` as Href);
+  const createMemory = () => router.push({ pathname: '/education/word-list-import', params: { memoryFolderId: folderId ?? '' } });
   const toggleView = () => void updateState({ ui: { ...userState.ui, libraryViewMode: grid ? 'list' : 'card' } });
   const setsQuery = useInfiniteMemorySets(folderId ? { folderId } : undefined);
+  const paging = useScrollPaging(!isOffline && setsQuery.hasNextPage && !setsQuery.isFetching && !setsQuery.isError
+    ? { cursor: folderId + ':' + setsQuery.data?.pages.length, next: () => void setsQuery.fetchNextPage() } : undefined);
   const { createFolder, renameFolder } = useMemoryFolderMutations();
-  const { duplicateMemorySet, setMemorySetArchived, setMemorySetVisibility, deleteMemorySet, moveMemorySet } = useMemorySetMutations();
+  const memoryActions = useMemorySetLibraryActions();
+  const { duplicateMemorySet, setMemorySetArchived, setMemorySetVisibility, deleteMemorySet, moveMemorySet } = memoryActions.mutations;
   const actionsRef = useRef<BottomSheetModal>(null);
   const pendingAfterDismissRef = useRef<(() => void) | undefined>(undefined);
   const [actionMemorySet, setActionMemorySet] = useState<MemorySet>();
@@ -58,6 +65,7 @@ export default function MemoryFolderDetailScreen() {
   const folder = folderQuery.data?.find((item) => item.id === folderId);
   const folders = folderQuery.data ?? [];
   const sets = setsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const folderCourses = (studyCourses.data ?? []).filter(course => !!folderId && course.memoryFolderId === folderId);
 
   const dismissActionsThen = (action: () => void) => {
     pendingAfterDismissRef.current = action;
@@ -76,18 +84,11 @@ export default function MemoryFolderDetailScreen() {
   };
 
   const duplicateSelectedMemory = (memorySet: MemorySet) => {
-    duplicateMemorySet.mutate(memorySet.id, {
-      onSuccess: (copy) => { actionsRef.current?.dismiss(); Toast.show({ type: 'success', text1: `“${copy.title}” ${t('readyInLibrary')}` }); },
-      onError: (error) => { actionsRef.current?.dismiss(); Toast.show({ type: 'error', text1: t('duplicateError'), text2: getNumberPegErrorMessage(error, t('duplicateError')) }); },
-    });
+    memoryActions.duplicate(memorySet, () => actionsRef.current?.dismiss());
   };
 
   const toggleSelectedMemoryArchived = (memorySet: MemorySet) => {
-    const isArchived = memorySet.status === 'archived';
-    setMemorySetArchived.mutate({ memorySetId: memorySet.id, isArchived: !isArchived }, {
-      onSuccess: () => { actionsRef.current?.dismiss(); Toast.show({ type: 'success', text1: isArchived ? t('memoryRestored') : t('memoryArchived') }); },
-      onError: (error) => { actionsRef.current?.dismiss(); Toast.show({ type: 'error', text1: t('updateError'), text2: getNumberPegErrorMessage(error, t('updateError')) }); },
-    });
+    memoryActions.toggleArchived(memorySet, () => actionsRef.current?.dismiss());
   };
 
   const requestDeleteMemory = (memorySet: MemorySet) => {
@@ -95,13 +96,10 @@ export default function MemoryFolderDetailScreen() {
   };
   const confirmDeleteMemory = () => {
     if (!deleteConfirmationMemory) return;
-    deleteMemorySet.mutate(deleteConfirmationMemory.id, {
+    memoryActions.remove(deleteConfirmationMemory, {
       onSuccess: () => {
         setDeleteConfirmationMemory(undefined);
-        Toast.show({ type: 'success', text1: t('memoryDeleted') });
-        void InAppNotificationSync.syncAllUpcoming(userState.notifications.reviewReminders, userState.preferences.language);
       },
-      onError: (error) => Toast.show({ type: 'error', text1: t('deleteError'), text2: getNumberPegErrorMessage(error, t('deleteError')) }),
     });
   };
   const requestVisibilityChange = (memorySet: MemorySet) => {
@@ -110,10 +108,12 @@ export default function MemoryFolderDetailScreen() {
   const makePublic = visibilityConfirmationMemory?.visibility !== 'public';
   const confirmVisibilityChange = () => {
     if (!visibilityConfirmationMemory) return;
-    setMemorySetVisibility.mutate({ memorySetId: visibilityConfirmationMemory.id, visibility: makePublic ? 'public' : 'private', confirmPrivateAssets: makePublic }, {
-      onSuccess: () => { setVisibilityConfirmationMemory(undefined); Toast.show({ type: 'success', text1: t(makePublic ? 'memoryPublished' : 'memoryPrivate') }); },
-      onError: (error) => Toast.show({ type: 'error', text1: t('visibilityError'), text2: getNumberPegErrorMessage(error, t('visibilityError')) }),
-    });
+    memoryActions.changeVisibility(
+      visibilityConfirmationMemory,
+      makePublic ? 'public' : 'private',
+      makePublic,
+      { onSuccess: () => setVisibilityConfirmationMemory(undefined) },
+    );
   };
 
   const createFolderAndMove = (collection: MemoryFolderCreateRequest) => {
@@ -148,8 +148,17 @@ export default function MemoryFolderDetailScreen() {
     });
   };
   return <View style={styles.page}>
-    <CommonHeader eyebrow={t('folderEyebrow')} title={folder?.name ?? t('folder')} description={folder ? `${folder.memorySetCount} ${folder.memorySetCount === 1 ? t('list') : t('lists')} · ${folder.itemCount} ${folder.itemCount === 1 ? t('item') : t('items')}` : undefined} backAction={() => router.back()} actions={[{ icon: Pencil, accessibilityLabel: t('editCollection'), onPress: openFolderEditor }, { icon: Plus, accessibilityLabel: t('create'), onPress: createMemory }]} />
-    <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={setsQuery.isRefetching} onRefresh={() => { void Promise.allSettled([folderQuery.refetch(), setsQuery.refetch()]); }} />}>
+    <CommonHeader title={folder?.name ?? t('folder')} description={folder ? `${folder.memorySetCount} ${t(folder.memorySetCount === 1 ? 'memory' : 'memories')} · ${folder.itemCount} ${folder.itemCount === 1 ? t('item') : t('items')}` : undefined} backAction={() => router.back()} actions={[{ icon: Pencil, accessibilityLabel: t('editCollection'), onPress: openFolderEditor }, { icon: Plus, accessibilityLabel: t('createWordList'), onPress: createMemory }]} />
+    <ScrollView {...paging} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={setsQuery.isRefetching || studyCourses.isRefetching} onRefresh={() => { void Promise.allSettled([folderQuery.refetch(), setsQuery.refetch(), studyCourses.refetch()]); }} />}>
+      {folderCourses.length ? <View style={styles.studyLists}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{t('folderStudyLists')}</Text>
+        {folderCourses.map(course => <MemoMenuRow key={course.id} icon={BookOpen} title={course.title}
+          subtitle={t('folderStudyDetails', { count: course.studyItemCount, status: t(course.readyToLearn ? 'statusReady' : 'statusDraft') })}
+          onPress={() => course.readyToLearn
+            ? router.push({ pathname: '/education/my-courses/[courseId]', params: { courseId: course.id } })
+            : router.push({ pathname: '/education/create-course', params: { draftId: course.id } })} />)}
+      </View> : null}
+      <QueryNotice sources={[folderQuery, setsQuery, studyCourses]} />
       <View style={styles.toolbar}><Text style={styles.noticeBody}>{t('myMemories')}</Text><LearningIconButton variant="plain" icon={grid ? 'list-outline' : 'grid-outline'} label={grid ? t('listView') : t('cardView')} onPress={toggleView} /></View>
       {sets.length ? (
         <View style={[styles.list, userState.ui.libraryViewMode !== 'list' && styles.cardGrid]}>
@@ -167,23 +176,17 @@ export default function MemoryFolderDetailScreen() {
             </View>
           ))}
         </View>
-      ) : !isOffline && setsQuery.isLoading ? (
-        <View style={styles.loading}><LoadingView description={t('loading')} /></View>
-      ) : canShowRequestErrors && setsQuery.isError ? (
-        <View style={styles.notice}>
-          <Text style={styles.noticeTitle}>{t('unavailable')}</Text>
-          <Text style={styles.noticeBody}>{getNumberPegErrorMessage(setsQuery.error, t('connectionRetry'))}</Text>
-          <AppButton label={t('retry')} size="compact" icon={RefreshCcw} onPress={() => setsQuery.refetch()} style={styles.retry} />
-        </View>
-      ) : !isOffline ? (
+      ) : !setsQuery.data || !studyCourses.data ? null : folderCourses.length ? (
+        <View style={styles.notice}><Text style={styles.noticeBody}>{t('folderNoMemories')}</Text></View>
+      ) : setsQuery.isSuccess && studyCourses.isSuccess ? (
         <View style={styles.notice}>
           <Text style={styles.empty}>{folder?.emoji ?? '📚'}</Text>
           <Text style={styles.noticeTitle}>{t('folderEmpty')}</Text>
           <Text style={styles.noticeBody}>{t('folderEmptyBody')}</Text>
-          <AppButton label={t('create')} icon={Plus} onPress={() => router.push(`/create-memory?memoryFolderId=${encodeURIComponent(folderId ?? '')}` as Href)} style={styles.create} />
+          <AppButton label={t('createWordList')} icon={Plus} onPress={createMemory} style={styles.create} />
         </View>
       ) : null}
-      {!isOffline && setsQuery.hasNextPage ? <AppButton label={t('loadMore')} variant="secondary" size="compact" onPress={() => void setsQuery.fetchNextPage()} style={styles.loadMore} /> : null}
+      {setsQuery.isFetchingNextPage && <Text style={styles.noticeBody}>{t('loading')}</Text>}
     </ScrollView>
     <MemoryActionsSheet
       ref={actionsRef}
@@ -220,5 +223,5 @@ export default function MemoryFolderDetailScreen() {
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.canvas }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: appSpacing.md }, content: { padding: appSpacing.lg, paddingTop: 0, paddingBottom: appSpacing.section }, loading: { height: 180, borderRadius: appRadii.card, overflow: 'hidden' }, list: { gap: appSpacing.sm }, cardGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }, cardGridCell: { width: '48.5%' }, notice: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 2, padding: 22 }, empty: { fontSize: appTextStyles.display.fontSize, marginBottom: appSpacing.sm }, noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.body.fontSize, textAlign: 'center' }, noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: 5, textAlign: 'center' }, retry: { alignSelf: 'center', marginTop: 14 }, create: { alignSelf: 'center', marginTop: 15 }, loadMore: { alignSelf: 'center', marginTop: appSpacing.lg },
+    page: { flex: 1, backgroundColor: theme.canvas }, toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: appSpacing.md }, content: { padding: appSpacing.lg, paddingTop: 0, paddingBottom: appSpacing.section }, studyLists: { gap: appSpacing.compact, marginBottom: appSpacing.xl }, sectionTitle: { ...appTextStyles.figmaHeading, color: theme.ink }, loading: { height: 180, borderRadius: appRadii.card, overflow: 'hidden' }, list: { gap: appSpacing.sm }, cardGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: appSpacing.comfortable }, cardGridCell: { width: '48.5%' }, notice: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.card, borderWidth: 2, padding: appSpacing.xlPlus }, empty: { fontSize: appTextStyles.display.fontSize, marginBottom: appSpacing.sm }, noticeTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize, textAlign: 'center' }, noticeBody: { color: theme.inkSoft, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' }, retry: { alignSelf: 'center', marginTop: appSpacing.comfortable }, create: { alignSelf: 'center', marginTop: appSpacing.lgTight },
 }));

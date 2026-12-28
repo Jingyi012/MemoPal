@@ -1,7 +1,7 @@
 import { createContext, forwardRef, useContext } from 'react';
-import { StyleSheet, Text as NativeText, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text as NativeText, type TextProps } from 'react-native';
 import { cssInterop, useColorScheme } from 'nativewind';
-import { appFontWeights, appTextStyles } from '@/theme/designSystem';
+import { appFontWeights, appTextStyles, isAppFontFamily } from '@/theme/designSystem';
 import { memopalThemes } from '@/theme/memopalTheme';
 
 const TextAncestor = createContext(false);
@@ -13,11 +13,11 @@ export const AppText = forwardRef<NativeText, TextProps>(function AppText({ styl
   const theme = memopalThemes[colorScheme ?? 'light'];
   const resolved = StyleSheet.flatten(style);
   const family = resolved?.fontFamily;
-  const weight = family ? appFontWeights[family as keyof typeof appFontWeights] : undefined;
+  const weight = family && isAppFontFamily(family) ? appFontWeights[family] : undefined;
   return <TextAncestor.Provider value={true}>
     <NativeText ref={ref} {...props} style={[
-      !nested && { fontFamily: appTextStyles.body.fontFamily, fontSize: appTextStyles.body.fontSize, lineHeight: resolved?.fontSize == null ? appTextStyles.body.lineHeight : undefined, color: theme.ink },
-      weight && { fontWeight: weight },
+      !nested && { fontFamily: appTextStyles.figmaBody.fontFamily, fontSize: appTextStyles.figmaBody.fontSize, lineHeight: resolved?.fontSize == null ? appTextStyles.figmaBody.lineHeight : undefined, color: theme.ink },
+      weight && (Platform.OS === 'web' || (weight !== '800' && weight !== '900')) && { fontWeight: weight },
       style,
     ]} />
   </TextAncestor.Provider>;

@@ -22,3 +22,22 @@ export function groupCourseObjectives(course: Pick<EducationPublicCourseDetail, 
   if (remaining.length || !groups.length) groups.push({ id: 'ungrouped', title: '', objectives: [...remaining] });
   return groups;
 }
+
+/** Preserve course order and give a lesson that spans units one entry. */
+export function mapCourseAssessments(
+  course: Pick<EducationPublicCourseDetail, 'units' | 'objectives' | 'assessments'>,
+  lessons: readonly EducationGuidedLessonProgress[],
+) {
+  const groups = groupCourseObjectives(course).filter(({ objectives }) => objectives.length);
+  const unitForObjective = new Map(groups.flatMap((unit, index) => unit.objectives.map(({ id }) => [id, index] as const)));
+  const byAssessment = new Map(lessons.map((lesson) => [lesson.assessmentId, lesson]));
+  const units = groups.map((group) => ({ ...group, assessments: [] as EducationPublicCourseDetail['assessments'][number][] }));
+  const unassigned: EducationPublicCourseDetail['assessments'][number][] = [];
+  for (const assessment of course.assessments) {
+    const firstUnit = byAssessment.get(assessment.id)?.objectives.reduce((first, { objectiveId }) =>
+      Math.min(first, unitForObjective.get(objectiveId) ?? Infinity), Infinity) ?? Infinity;
+    const target = units[firstUnit]?.assessments ?? unassigned;
+    target.push(assessment);
+  }
+  return { units, unassigned, byAssessment };
+}

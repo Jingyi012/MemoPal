@@ -1,7 +1,5 @@
 import { authApi } from '@/features/auth/api/auth';
-import { AUTH_STORAGE_KEY } from '@/features/auth/constants/auth';
 import type { User } from '@/features/profile/types/users';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 function isLocalAvatarUri(value?: string | null): value is string {
   if (!value) return false;
@@ -28,11 +26,9 @@ export async function updateProfile(payload: {
     resolvedAvatarUrl = await authApi.uploadAvatar(payload.avatarUrl, fileName);
   }
 
-  const remote = await authApi.updateProfile({
+  return authApi.updateProfile({
     displayName: payload.displayName,
     email: payload.email,
     avatarUrl: resolvedAvatarUrl,
   });
-  await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(remote));
-  return remote;
 }

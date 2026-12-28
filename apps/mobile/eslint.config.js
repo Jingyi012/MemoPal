@@ -17,6 +17,12 @@ module.exports = defineConfig([
       'no-restricted-syntax': ['error', {
         selector: "Property[key.name='fontSize'][value.type='Literal']",
         message: 'Use appTextStyles or appArtworkSizes from theme/designSystem instead of a local font size.',
+      }, {
+        selector: "Property[key.name='fontFamily'][value.type='Literal']",
+        message: 'Use fontFamilies from theme/designSystem instead of a local font family.',
+      }, {
+        selector: "Property[key.name='fontWeight'][value.type='Literal']",
+        message: 'Use appFontWeightValues from theme/designSystem instead of a local font weight.',
       }],
     },
   },

@@ -1,3 +1,1 @@
-import NumberPegComposerScreen from '@/features/number-peg/screens/NumberPegComposerScreen';
-
-export default NumberPegComposerScreen;
+export { default } from '@/features/memory-composer/screens/LegacyCreationRoute';

@@ -6,5 +6,5 @@ import { appTextStyles } from '@/theme/designSystem';
 
 export function CreditText({ style, ...props }: TextProps) {
   const { colorScheme } = useColorScheme();
-  return <Text {...props} style={[{ color: memopalThemes[colorScheme ?? 'light'].ink, lineHeight: appTextStyles.body.lineHeight }, style]} />;
+  return <Text {...props} style={[{ color: memopalThemes[colorScheme ?? 'light'].ink, lineHeight: appTextStyles.figmaBody.lineHeight }, style]} />;
 }

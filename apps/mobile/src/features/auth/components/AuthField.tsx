@@ -22,8 +22,8 @@ export function AuthField({ label, onFocus, onBlur, style, ...props }: TextInput
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  field: { gap: 6 },
+  field: { gap: appSpacing.tight },
   label: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
-  input: { minHeight: 54, borderRadius: appRadii.control, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, color: theme.ink, paddingHorizontal: appSpacing.lg, paddingVertical: 13, fontFamily: typography.body, fontSize: appTextStyles.body.fontSize },
+  input: { minHeight: 54, borderRadius: appRadii.control, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.paper, color: theme.ink, paddingHorizontal: appSpacing.lg, paddingVertical: appSpacing.mdPlus, fontFamily: typography.body, fontSize: appTextStyles.figmaBody.fontSize },
   focused: { borderColor: theme.violetDeep, backgroundColor: theme.violetTint },
 }));

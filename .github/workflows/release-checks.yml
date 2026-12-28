@@ -46,5 +46,5 @@ jobs:
 
       - run: npm ci
       - run: npm run check
-      - run: npx --no-install expo export --platform all --output-dir "$RUNNER_TEMP/v2-release"
-        working-directory: apps/mobile-v2
+      - run: npx --no-install expo export --platform all --output-dir "$RUNNER_TEMP/memopal-release"
+        working-directory: apps/mobile

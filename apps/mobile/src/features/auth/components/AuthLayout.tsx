@@ -24,5 +24,5 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.canvas },
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: appSpacing.xxl },
   form: { width: '100%', maxWidth: 400, alignItems: 'stretch' },
-  terms: { maxWidth: 360, color: theme.inkSoft, fontFamily: typography.body, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, textAlign: 'center', marginTop: appSpacing.xxl },
+  terms: { maxWidth: 360, color: theme.inkSoft, fontFamily: typography.body, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, textAlign: 'center', marginTop: appSpacing.xxl },
 }));

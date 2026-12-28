@@ -1,21 +1,17 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { AppTextInput as TextInput, type AppTextInputRef } from '@/components/ui/AppTextInput';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import { type AppTextInputRef } from '@/components/ui/AppTextInput';
+import {appIconSizes, appArtworkSizes, appLayout, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { AppButton } from '@/components/ui/AppButton';
 import { AppImage } from '@/components/AppImage';
+import { MemoButton } from '@/components/ui/MemoPage';
 import { CommonHeader } from '@/components/CommonHeader';
-import { mediaApi } from '@/core/api/media';
 import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
-import { usePalaceSceneMutations } from '@/features/palace-scenes/hooks/usePalaceSceneMutations';
-import { usePalaceScene } from '@/features/palace-scenes/hooks/usePalaceScenes';
-import {
-  clearCustomPalaceDraft,
-  readCustomPalaceDraft,
-  writeCustomPalaceDraft,
-} from '@/features/palace-scenes/services/customPalaceDraft';
-import type { PalaceLocusInput } from '@/features/palace-scenes/types/palaceScene.types';
+import { useCustomPalaceSave } from '@/features/palace-scenes/hooks/useCustomPalaceSave';
+import { useCustomPalaceEditorState } from '@/features/palace-scenes/hooks/useCustomPalaceEditorState';
+import { usePalaceKeyboardFocus } from '@/features/palace-scenes/hooks/usePalaceKeyboardFocus';
+import { CustomPalaceLocusStep } from '@/features/palace-scenes/components/CustomPalaceLocusStep';
+import { CustomPalaceDetailsStep } from '@/features/palace-scenes/components/CustomPalaceDetailsStep';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { firstParam } from '@/features/memory-composer/utils/composerParams';
@@ -23,238 +19,98 @@ import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Plus, Trash2 } from '@/core/icons';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { findNodeHandle, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native';
-
-type CanvasSize = { width: number; height: number };
+import { Camera, LockKeyhole } from '@/core/icons/lucide';
+import { GestureDetector } from 'react-native-gesture-handler';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 export default function CustomPalaceEditorScreen() {
   const { styles, theme } = useStyles();
   const { t } = useTranslation('palace');
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const params = useLocalSearchParams<{ sceneId?: string | string[] }>();
+  const params = useLocalSearchParams<{ sceneId?: string | string[]; fromWordList?: string | string[]; memoryFolderId?: string | string[]; fromWordListRoom?: string | string[]; courseId?: string | string[]; unitId?: string | string[] }>();
   const sceneId = firstParam(params.sceneId);
-  const sceneQuery = usePalaceScene(sceneId ?? '');
   const { user } = useCurrentUser();
   const { limits } = useFeatureLimits();
-  const { createCustom, updateCustom } = usePalaceSceneMutations();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [imageUri, setImageUri] = useState('');
-  const [loci, setLoci] = useState<PalaceLocusInput[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [canvasSize, setCanvasSize] = useState<CanvasSize>({ width: 1, height: 1 });
+  const maxLoci = Math.max(1, limits.customLocationsPerPalace);
+  const editor = useCustomPalaceEditorState({ sceneId, userId: user?.id, maxLoci });
+  const palaceSave = useCustomPalaceSave({ sceneId, userId: user?.id });
+  const {
+    sceneVersion, name, setName, description, setDescription, imageUri, setImageUri,
+    draftWriteFailed, draftRestored, ensureClientCreateId,
+    loci, setLoci, selectedIndex, setSelectedIndex, setCanvasSize, markerTouchActive,
+    canvasRef, scrollGesture, placeLocus, addLocus, removeLocus, localizedSpotName,
+    startLocusDrag, moveLocusDrag, endLocusDrag,
+  } = editor;
   const [message, setMessage] = useState<string | null>(null);
   const [editorStep, setEditorStep] = useState(1);
-  const [isUploading, setIsUploading] = useState(false);
-  const [hydratedSceneId, setHydratedSceneId] = useState<string | null>(null);
-  const [draftHydrated, setDraftHydrated] = useState(Boolean(sceneId));
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-  const [markerTouchActive, setMarkerTouchActive] = useState(false);
-  const canvasRef = useRef<View>(null);
-  const dragMovedRef = useRef(false);
-  const canvasBoundsRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
-  const scrollViewRef = useRef<ScrollView>(null);
-  const scrollGesture = useMemo(() => Gesture.Native(), []);
   const locusInputRefs = useRef<(AppTextInputRef | null)[]>([]);
-  const focusedLocusInputRef = useRef<AppTextInputRef | null>(null);
+  const { scrollRef: scrollViewRef, scrollOffsetRef, keyboardInset, handleInputFocus } = usePalaceKeyboardFocus();
+  const keyboardVisible = keyboardInset > 0;
 
   useEffect(() => {
-    const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
-      setKeyboardVisible(true);
-      const inputHandle = findNodeHandle(focusedLocusInputRef.current);
-      if (inputHandle !== null) {
-        scrollViewRef.current?.scrollResponderScrollNativeHandleToKeyboard(inputHandle, 24, true);
-      }
-    });
-    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
+    if (draftRestored) setMessage(t('draftRestored'));
+  }, [draftRestored, t]);
 
-  useEffect(() => {
-    if (!sceneQuery.data || hydratedSceneId === sceneQuery.data.id) return;
-    const scene = sceneQuery.data;
-    setName(scene.name);
-    setDescription(scene.description);
-    setImageUri(scene.imageUrl);
-    setLoci(
-      scene.loci.map(
-        ({
-          id,
-          position,
-          name: locusName,
-          description: locusDescription,
-          xPercent,
-          yPercent,
-          radiusPercent,
-        }) => ({
-          id,
-          position,
-          name: locusName,
-          description: locusDescription ?? undefined,
-          xPercent,
-          yPercent,
-          radiusPercent,
-        })
-      )
-    );
-    setHydratedSceneId(scene.id);
-  }, [hydratedSceneId, sceneQuery.data]);
-
-  useEffect(() => {
-    if (sceneId || !user?.id || draftHydrated) return;
-    void readCustomPalaceDraft(user.id).then((draft) => {
-      if (draft) {
-        setName(draft.name);
-        setDescription(draft.description);
-        setImageUri(draft.imageUri);
-        setLoci(draft.loci);
-        setMessage(t('draftRestored'));
-      }
-      setDraftHydrated(true);
-    });
-  }, [draftHydrated, sceneId, t, user?.id]);
-
-  useEffect(() => {
-    if (sceneId || !user?.id || !draftHydrated) return;
-    const hasDraft = Boolean(name.trim() || description.trim() || imageUri || loci.length);
-    if (!hasDraft) return;
-    const timer = setTimeout(() => {
-      void writeCustomPalaceDraft(user.id, { name, description, imageUri, loci });
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [description, draftHydrated, imageUri, loci, name, sceneId, user?.id]);
-
-  const maxLoci = Math.max(1, limits.customLocationsPerPalace);
   const canCreate = limits.customPalaces > 0;
   const canSave = canCreate || Boolean(sceneId);
+  const isSaving = palaceSave.isSaving;
+
+  const goToStep = (step: number) => {
+    Keyboard.dismiss();
+    setMessage(null);
+    setEditorStep(step);
+    scrollOffsetRef.current = 0;
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const leave = () => {
+    if (palaceSave.isSavingRef.current) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/palaces');
+  };
 
   const chooseImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setMessage(
-        t('photoAccessNeeded')
-      );
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      quality: 0.82,
-      aspect: [16, 10],
-    });
-    if (result.canceled || !result.assets?.[0]?.uri) return;
-    setImageUri(result.assets[0].uri);
-    setMessage(null);
-  };
-
-  const placeLocus = (event: GestureResponderEvent) => {
-    if (!imageUri) {
-      setMessage(t('choosePhotoBeforeSpots'));
-      return;
-    }
-    const xPercent = Math.max(
-      0,
-      Math.min(100, (event.nativeEvent.locationX / canvasSize.width) * 100)
-    );
-    const yPercent = Math.max(
-      0,
-      Math.min(100, (event.nativeEvent.locationY / canvasSize.height) * 100)
-    );
-    if (selectedIndex === loci.length) {
-      if (loci.length >= maxLoci) {
-        setMessage(t('maxLociMessage').replace('{count}', String(maxLoci)));
-        return;
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          setMessage(t('photoAccessNeeded'));
+          return;
+        }
       }
-      const nextIndex = loci.length;
-      setLoci((current) => [
-        ...current,
-        {
-          position: nextIndex + 1,
-          name: t('defaultSpotName').replace('{number}', String(nextIndex + 1)),
-          xPercent,
-          yPercent,
-          radiusPercent: 7,
-        },
-      ]);
-      setSelectedIndex(nextIndex);
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.82,
+        aspect: [16, 10],
+        base64: Platform.OS === 'web',
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset?.uri) return;
+      if (Platform.OS === 'web' && asset.base64 && asset.mimeType) {
+        setImageUri(`data:${asset.mimeType};base64,${asset.base64}`);
+        if (asset.uri.startsWith('blob:')) URL.revokeObjectURL(asset.uri);
+      } else {
+        setImageUri(asset.uri);
+      }
       setMessage(null);
-      return;
+    } catch {
+      setMessage(t('photoPickerError'));
     }
-    if (selectedIndex === null || !loci[selectedIndex]) return;
-    setLoci((current) =>
-      current.map((locus, index) =>
-        index === selectedIndex ? { ...locus, xPercent, yPercent } : locus
-      )
-    );
-    setMessage(null);
   };
 
-  const addLocus = () => {
-    if (loci.length >= maxLoci) {
-      setMessage(t('maxLociMessage').replace('{count}', String(maxLoci)));
-      return;
-    }
-    if (!imageUri) {
-      setMessage(t('choosePhotoBeforeSpots'));
-      return;
-    }
-    setSelectedIndex(loci.length);
-    setMessage(t('nextMemorableSpot'));
+  const placeLocusOnCanvas = (event: Parameters<typeof placeLocus>[0]) => {
+    const nextMessage = placeLocus(event);
+    if (nextMessage !== undefined) setMessage(nextMessage);
   };
 
-  const removeLocus = (index: number) => {
-    setLoci((current) =>
-      current
-        .filter((_, locusIndex) => locusIndex !== index)
-        .map((locus, locusIndex) => ({ ...locus, position: locusIndex + 1 }))
-    );
-    setSelectedIndex((current) => {
-      if (current === null) return null;
-      if (current === index) return null;
-      return current > index ? current - 1 : current;
-    });
-  };
-
-  const localizedSpotName = (spotName: string, index: number) => {
-    const number = String(index + 1);
-    const defaultName = t('defaultSpotName').replace('{number}', number);
-    return spotName === `Spot ${number}` || spotName === `位置 ${number}` ? defaultName : spotName;
-  };
-
-  const startLocusDrag = (index: number) => {
-    dragMovedRef.current = false;
-    setSelectedIndex(index);
-    setMarkerTouchActive(true);
-    canvasRef.current?.measureInWindow((x, y, width, height) => {
-      canvasBoundsRef.current = { x, y, width, height };
-    });
-  };
-
-  const moveLocusDrag = (index: number, pageX: number, pageY: number) => {
-    const bounds = canvasBoundsRef.current;
-    if (!bounds || !bounds.width || !bounds.height) return;
-    dragMovedRef.current = true;
-    const xPercent = Math.max(0, Math.min(100, ((pageX - bounds.x) / bounds.width) * 100));
-    const yPercent = Math.max(0, Math.min(100, ((pageY - bounds.y) / bounds.height) * 100));
-    setLoci((current) => current.map((locus, locusIndex) =>
-      locusIndex === index ? { ...locus, xPercent, yPercent } : locus
-    ));
-  };
-
-  const endLocusDrag = (index: number) => {
-    if (!dragMovedRef.current) setSelectedIndex(index);
-    canvasBoundsRef.current = null;
-    setMarkerTouchActive(false);
-  };
+  const addLocusWithFeedback = () => setMessage(addLocus());
 
   const save = async () => {
+    if (palaceSave.isSavingRef.current) return;
     if (!canSave) {
       router.push('/premium' as Href);
       return;
@@ -262,48 +118,71 @@ export default function CustomPalaceEditorScreen() {
     if (!name.trim()) return setMessage(t('givePalaceName'));
     if (!imageUri) return setMessage(t('choosePalacePhoto'));
     if (!loci.length) return setMessage(t('addMemorableSpot'));
+    if (loci.some(locus => !Number.isFinite(locus.xPercent) || !Number.isFinite(locus.yPercent))) {
+      return setMessage(t('invalidLocusPosition'));
+    }
 
-    setIsUploading(true);
     setMessage(null);
     try {
-      const fileName = imageUri.split('/').pop() || 'palace.jpg';
-      const imageUrl = /^(file:|content:|blob:|data:)/i.test(imageUri)
-        ? await mediaApi.uploadImage(imageUri, fileName, 'palace')
-        : imageUri;
-      const request = {
-        name: name.trim(),
-        description: description.trim(),
-        imageUrl,
-        status: 'published',
-        isPremium: false,
+      const result = await palaceSave.save({
+        name,
+        description,
+        imageUri,
         loci,
-        ...(sceneQuery.data ? { expectedVersion: sceneQuery.data.version } : {}),
-      } as const;
-      const scene = sceneId
-        ? await updateCustom.mutateAsync({ sceneId, request })
-        : await createCustom.mutateAsync(request);
-      if (user?.id && !sceneId) await clearCustomPalaceDraft(user.id);
+        sceneVersion,
+        clientCreateId: sceneId ? undefined : ensureClientCreateId(),
+        onImageUploaded: setImageUri,
+      });
+      if (!result) return;
+      const { scene } = result;
       if (sceneId) {
-        router.back();
+        if (router.canGoBack()) router.back();
+        else router.replace({ pathname: '/palaces/rooms/[sceneId]', params: { sceneId } });
         return;
       }
-      router.replace({ pathname: '/palaces/create-memory', params: { sceneId: scene.id } });
+      const courseId = firstParam(params.courseId);
+      const unitId = firstParam(params.unitId);
+      if (firstParam(params.fromWordListRoom) === '1' && courseId && unitId) {
+        router.dismissTo({ pathname: '/education/word-list-room', params: { courseId, unitId, roomId: scene.id } });
+      } else if (firstParam(params.fromWordList) === '1') {
+        const memoryFolderId = firstParam(params.memoryFolderId);
+        router.dismissTo({ pathname: '/education/word-list-import', params: { roomId: scene.id, ...(memoryFolderId ? { memoryFolderId } : {}) } });
+      } else {
+        router.replace({ pathname: '/palaces/rooms/[sceneId]', params: { sceneId: scene.id } });
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t('couldNotSave'));
-    } finally {
-      setIsUploading(false);
     }
   };
+
+  const getCanvasModeLabel = () => {
+    if (selectedIndex === loci.length) return t('addingLocusMode');
+    if (selectedIndex !== null) {
+      return t('movingLocusMode').replace('{number}', String(selectedIndex + 1));
+    }
+    return t('selectMarkerToMove');
+  };
+
+  const getSaveButtonLabel = () => {
+    if (palaceSave.isUploading) return t('uploadingImage');
+    if (isSaving) return t('saving');
+    if (!canSave) return t('unlockCustomPalaces');
+    return sceneId ? t('savePalaceChanges') : t('savePalace');
+  };
+
+  const notice = message ? <View style={styles.messageCard} accessibilityLiveRegion="polite">
+    <Text style={styles.messageText}>{message}</Text>
+  </View> : null;
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.page}>
-      <CommonHeader showAiCredits={false}
-        eyebrow={t('custom')}
-        title={sceneId ? t('tune') : t('makePlace')}
-        description={t('description')}
-        backAction={() => router.back()}
+      <CommonHeader
+        description={t('customEditorStepProgress', { step: editorStep })}
+        title={sceneId ? t('tune') : t('createPhotoRoom')}
+        backAction={leave}
+        backAccessibilityLabel={t('back')}
       />
       <GestureDetector gesture={scrollGesture}>
         <ScrollView
@@ -312,9 +191,11 @@ export default function CustomPalaceEditorScreen() {
           contentContainerStyle={[styles.content, editorStep === 3 && styles.contentWithDock]}
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
+          onScroll={(event) => { scrollOffsetRef.current = event.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}>
         <View style={styles.privacyCard}>
-          <Text style={styles.privacyEmoji}>🔒</Text>
+          <LockKeyhole size={appIconSizes.xlarge} color={theme.violetDeep} />
           <View style={styles.flex}>
             <Text style={styles.privacyTitle}>{t('privateDefault')}</Text>
             <Text style={styles.privacyBody}>
@@ -325,14 +206,18 @@ export default function CustomPalaceEditorScreen() {
 
         <View style={styles.workflowCard}>
           {[t('namePalace'), t('sceneImage'), t('setupLoci')].map((step, index) => (
-            <View key={step} style={styles.workflowStep}>
+            <View key={step} style={styles.workflowStep} accessible accessibilityLabel={step}
+              accessibilityState={{ selected: index + 1 === editorStep }}>
               <View style={[styles.workflowNumber, index + 1 === editorStep && styles.workflowNumberActive]}>
                 <Text style={[styles.workflowNumberText, index + 1 === editorStep && styles.workflowNumberTextActive]}>{index + 1}</Text>
               </View>
-              <Text numberOfLines={1} style={[styles.workflowLabel, index + 1 === editorStep && styles.workflowLabelActive]}>{step}</Text>
+              <Text style={[styles.workflowLabel, index + 1 === editorStep && styles.workflowLabelActive]}>{step}</Text>
             </View>
           ))}
         </View>
+        {draftWriteFailed ? <Text accessibilityLiveRegion="polite" style={styles.helper}>
+          {t('draftUnavailable')}
+        </Text> : null}
 
         {!canSave ? (
           <View style={styles.upgradeCard}>
@@ -351,200 +236,93 @@ export default function CustomPalaceEditorScreen() {
           </View>
         ) : null}
 
-        {editorStep === 1 ? <View style={styles.stepPanel}>
-        <Text style={styles.panelTitle}>{t('namePalace')}</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          maxLength={200}
-          placeholder={t('customNamePlaceholder')}
-          placeholderTextColor="#AAA7B5"
-          selectionColor={theme.violetDeep}
-          cursorColor={theme.violetDeep}
-          style={styles.input}
-        />
-        <Text style={styles.label}>
-          {t('shortDescription')} <Text style={styles.optional}>{t('optional')}</Text>
-        </Text>
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          maxLength={1000}
-          multiline
-          placeholder={t('familiarPrompt')}
-          placeholderTextColor="#AAA7B5"
-          selectionColor={theme.violetDeep}
-          cursorColor={theme.violetDeep}
-          style={[styles.input, styles.descriptionInput]}
-        />
-        <AppButton fullWidth label={t('continue')} onPress={() => setEditorStep(2)} size="large" style={styles.nextButton} />
-        </View> : null}
+        {editorStep === 1 ? <CustomPalaceDetailsStep
+          name={name}
+          description={description}
+          onNameChange={setName}
+          onDescriptionChange={setDescription}
+          onContinue={() => goToStep(2)}
+        /> : null}
 
         {editorStep === 2 ? <View style={styles.stepPanel}>
-        <Text style={styles.panelTitle}>{t('sceneImage')}</Text>
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityLabel={imageUri ? t('replacePhoto') : t('choosePhoto')}
-          onPress={chooseImage}
-          style={styles.imageButton}>
-          {imageUri ? (
-            <View pointerEvents="none" style={styles.imagePreviewWrap}>
-              <AppImage source={{ uri: imageUri }} style={styles.imagePreview} />
-              <View style={styles.imagePreviewShade} />
-              <View style={styles.imageReplacePill}>
-                <Text style={styles.imageReplaceText}>{t('replacePhoto')}</Text>
+          <Text accessibilityRole="header" style={styles.panelTitle}>{t('sceneImage')}</Text>
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={imageUri ? t('replacePhoto') : t('choosePhoto')}
+            onPress={chooseImage}
+            style={styles.imageButton}>
+            {imageUri ? (
+              <View pointerEvents="none" style={styles.imagePreviewWrap}>
+                <AppImage source={{ uri: imageUri }} style={styles.imagePreview} />
+                <View style={styles.imagePreviewShade} />
+                <View style={styles.imageReplacePill}>
+                  <Text style={styles.imageReplaceText}>{t('replacePhoto')}</Text>
+                </View>
               </View>
-            </View>
-          ) : (
-            <>
-              <Text style={styles.imageButtonEmoji}>🖼️</Text>
-              <Text style={styles.imageButtonTitle}>{t('choosePhoto')}</Text>
-              <Text style={styles.imageButtonBody}>
-                {t('customPhotoHint')}
-              </Text>
-            </>
-          )}
-        </AnimatedPressable>
-        <View style={styles.stepActions}>
-          <AppButton label={t('back')} onPress={() => setEditorStep(1)} size="large" style={styles.rowAction} variant="secondary" />
-          <AppButton disabled={!imageUri} label={t('continue')} onPress={() => setEditorStep(3)} size="large" style={styles.rowAction} />
-        </View>
+            ) : (
+              <>
+                <Camera size={29} color={theme.violetDeep} />
+                <Text style={styles.imageButtonTitle}>{t('choosePhoto')}</Text>
+                <Text style={styles.imageButtonBody}>
+                  {t('customPhotoHint')}
+                </Text>
+              </>
+            )}
+          </AnimatedPressable>
+          <View style={styles.stepActions}>
+            <View style={styles.rowAction}><MemoButton secondary label={t('back')} onPress={() => goToStep(1)} /></View>
+            <View style={styles.rowAction}><MemoButton disabled={!imageUri} label={t('continue')} onPress={() => goToStep(3)} /></View>
+          </View>
         </View> : null}
 
-        {editorStep === 3 ? <View style={styles.stepPanel}>
-        <View style={styles.locusHeading}>
-          <View style={styles.flex}>
-            <Text style={styles.label}>{t('setupLoci')}</Text>
-            <Text style={styles.helper}>
-              {t('customLocusHelper')}
-            </Text>
-          </View>
-          <Text style={styles.counter}>
-            {loci.length}/{maxLoci}
-          </Text>
-        </View>
-        <View
-          ref={canvasRef}
-          onLayout={(event) =>
-            setCanvasSize({
-              width: event.nativeEvent.layout.width,
-              height: event.nativeEvent.layout.height,
-            })
-          }
-          style={styles.canvas}>
-          {imageUri ? (
-            <Pressable onPress={placeLocus} style={StyleSheet.absoluteFillObject}>
-              <AppImage source={{ uri: imageUri }} style={StyleSheet.absoluteFillObject} />
-            </Pressable>
-          ) : (
-            <View style={styles.canvasEmpty}>
-              <Text style={styles.canvasEmptyEmoji}>🗺️</Text>
-              <Text style={styles.canvasEmptyText}>{t('lociOnPhoto')}</Text>
-            </View>
-          )}
-          {loci.map((locus, index) => (
-            <DraggableLocusMarker
-              key={locus.id ?? index}
-              index={index}
-              selected={selectedIndex === index}
-              label={t('dragLocusAccessibility').replace('{number}', String(index + 1)).replace('{name}', localizedSpotName(locus.name, index))}
-              onSelect={() => setSelectedIndex(index)}
-              onDragStart={startLocusDrag}
-              onDrag={moveLocusDrag}
-              onDragEnd={endLocusDrag}
-              scrollGesture={scrollGesture}
-              xPercent={locus.xPercent}
-              yPercent={locus.yPercent}
-            />
-          ))}
-        </View>
-        <AnimatedPressable onPress={addLocus} style={styles.addLocusButton}>
-          <Plus size={17} color={theme.violetDeep} />
-          <Text style={styles.addLocusText}>
-            {selectedIndex === loci.length ? t('tapSpotToPlace') : t('addLocus')}
-          </Text>
-        </AnimatedPressable>
-        <Text style={styles.canvasMode}>
-          {selectedIndex === loci.length
-            ? t('addingLocusMode')
-            : selectedIndex !== null
-              ? t('movingLocusMode').replace('{number}', String(selectedIndex + 1))
-              : t('selectMarkerToMove')}
-        </Text>
-
-        <View style={styles.locusList}>
-          {loci.map((locus, index) => (
-            <View
-              key={locus.id ?? index}
-              style={[styles.locusRow, selectedIndex === index && styles.locusRowActive]}>
-              <View style={styles.locusNumber}>
-                <Text style={styles.locusNumberText}>{index + 1}</Text>
-              </View>
-              <TextInput
-                ref={(input) => { locusInputRefs.current[index] = input; }}
-                value={localizedSpotName(locus.name, index)}
-                onChangeText={(value) =>
-                  setLoci((current) =>
-                    current.map((entry, entryIndex) =>
-                      entryIndex === index ? { ...entry, name: value } : entry
-                    )
-                  )
-                }
-                onFocus={() => {
-                  const focusedInput = locusInputRefs.current[index];
-                  focusedLocusInputRef.current = focusedInput;
-                  setSelectedIndex(index);
-                  requestAnimationFrame(() => {
-                    const inputHandle = findNodeHandle(focusedInput);
-                    if (inputHandle !== null) {
-                      scrollViewRef.current?.scrollResponderScrollNativeHandleToKeyboard(inputHandle, 24, true);
-                    }
-                  });
-                }}
-                onBlur={() => { focusedLocusInputRef.current = null; }}
-                placeholder={t('spotName')}
-                placeholderTextColor="#AAA7B5"
-                selectionColor={theme.violetDeep}
-                cursorColor={theme.violetDeep}
-                style={styles.locusInput}
-              />
-              <AnimatedPressable
-                accessibilityLabel={`${t('removeAccessibility')} ${t('locusLabel')} ${index + 1}`}
-                onPress={() => removeLocus(index)}
-                style={styles.deleteButton}>
-                <Trash2 size={17} color={theme.inkSoft} />
-              </AnimatedPressable>
-            </View>
-          ))}
-        </View>
-
-        {message ? (
-          <View style={styles.messageCard}>
-            <Text style={styles.messageText}>{message}</Text>
-          </View>
-        ) : null}
-        <AppButton fullWidth label={t('back')} onPress={() => setEditorStep(2)} size="large" style={styles.backStandalone} variant="secondary" />
-        </View> : null}
+        {editorStep === 3 ? <CustomPalaceLocusStep
+          imageUri={imageUri}
+          loci={loci}
+          maxLoci={maxLoci}
+          selectedIndex={selectedIndex}
+          canvasRef={canvasRef}
+          scrollGesture={scrollGesture}
+          locusInputRefs={locusInputRefs}
+          canvasModeLabel={getCanvasModeLabel()}
+          headingLabel={t('setupLoci')}
+          headingHint={t('customLocusHelper')}
+          backLabel={t('back')}
+          addLocusLabel={t('addLocus')}
+          tapSpotLabel={t('tapSpotToPlace')}
+          spotNameLabel={t('spotName')}
+          removeLocusLabel={index => `${t('removeAccessibility')} ${t('locusLabel')} ${index + 1}`}
+          locusAccessibilityLabel={(name, index) => t('dragLocusAccessibility')
+            .replace('{number}', String(index + 1))
+            .replace('{name}', localizedSpotName(name, index))}
+          emptyCanvasLabel={t('lociOnPhoto')}
+          locusName={index => localizedSpotName(loci[index]?.name ?? '', index)}
+          onBack={() => goToStep(2)}
+          onAddLocus={addLocusWithFeedback}
+          onPlaceLocus={placeLocusOnCanvas}
+          onCanvasLayout={(width, height) => setCanvasSize({ width, height })}
+          onSelectLocus={setSelectedIndex}
+          onDragStart={startLocusDrag}
+          onDrag={moveLocusDrag}
+          onDragEnd={endLocusDrag}
+          onLocusNameChange={(index, value) => setLoci(current => current.map((entry, entryIndex) =>
+            entryIndex === index ? { ...entry, name: value } : entry))}
+          onLocusFocus={(index, input) => {
+            handleInputFocus(input);
+            setSelectedIndex(index);
+          }}
+          onLocusBlur={() => handleInputFocus(null)}
+          onRemoveLocus={removeLocus}
+        /> : null}
+        {editorStep !== 3 || keyboardVisible ? notice : null}
         </ScrollView>
       </GestureDetector>
       {editorStep === 3 && !keyboardVisible ? (
         <View style={[styles.bottomDock, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          <AppButton
-            disabled={isUploading || createCustom.isPending || updateCustom.isPending}
-            fullWidth
-            icon={Check}
-            label={isUploading
-              ? t('uploadingImage')
-              : createCustom.isPending || updateCustom.isPending
-                ? t('saving')
-                : canSave
-                  ? sceneId
-                    ? t('savePalaceChanges')
-                    : t('savePalace')
-                  : t('unlockCustomPalaces')}
-            loading={isUploading || createCustom.isPending || updateCustom.isPending}
-            onPress={save}
-            size="large"
+          {notice}
+          <MemoButton
+            disabled={isSaving}
+            label={getSaveButtonLabel()}
+            onPress={() => void save()}
           />
         </View>
       ) : null}
@@ -552,106 +330,52 @@ export default function CustomPalaceEditorScreen() {
   );
 }
 
-function DraggableLocusMarker({
-  index,
-  label,
-  selected,
-  xPercent,
-  yPercent,
-  onSelect,
-  onDragStart,
-  onDrag,
-  onDragEnd,
-  scrollGesture,
-}: {
-  index: number;
-  label: string;
-  selected: boolean;
-  xPercent: number;
-  yPercent: number;
-  onSelect: () => void;
-  onDragStart: (index: number) => void;
-  onDrag: (index: number, pageX: number, pageY: number) => void;
-  onDragEnd: (index: number) => void;
-  scrollGesture: ReturnType<typeof Gesture.Native>;
-}) {
-  const { styles } = useStyles();
-  const callbacks = useRef({ onDragStart, onDrag, onDragEnd });
-  callbacks.current = { onDragStart, onDrag, onDragEnd };
-  const dragGesture = useMemo(() => Gesture.Pan()
-    .minDistance(1)
-    .blocksExternalGesture(scrollGesture)
-    .runOnJS(true)
-    .onBegin(() => callbacks.current.onDragStart(index))
-    .onUpdate((event) => callbacks.current.onDrag(index, event.absoluteX, event.absoluteY))
-    .onFinalize(() => callbacks.current.onDragEnd(index)), [index, scrollGesture]);
-
-  return (
-    <GestureDetector gesture={dragGesture}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ selected }}
-        onPress={onSelect}
-        style={[styles.marker, { left: `${xPercent}%`, top: `${yPercent}%` }]}>
-        <View style={[styles.markerDisc, selected && styles.markerActive]}>
-          <Text style={styles.markerText}>{index + 1}</Text>
-        </View>
-      </Pressable>
-    </GestureDetector>
-  );
-}
-
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: 'transparent' },
-  content: { padding: appSpacing.lg, paddingBottom: 44 },
-  contentWithDock: { paddingBottom: 126 },
+  page: { flex: 1, backgroundColor: theme.canvas },
+  content: { paddingHorizontal: appLayout.pageGutter, paddingTop: appSpacing.lgPlus, paddingBottom: 44 },
+  contentWithDock: { paddingBottom: appLayout.bottomDockContentInset },
   flex: { flex: 1 },
+  stepPanel: { marginTop: appSpacing.xs },
   privacyCard: {
     flexDirection: 'row',
-    gap: 10,
+    gap: appSpacing.compact,
     borderRadius: appRadii.control,
     borderWidth: 1.5,
-    borderColor: '#BFE7D6',
-    backgroundColor: '#EAF9F1',
-    padding: 13,
+    borderColor: theme.mintLine,
+    backgroundColor: theme.mintTint,
+    padding: appSpacing.mdPlus,
   },
-  privacyEmoji: { fontSize: appArtworkSizes.small },
-  privacyTitle: { color: '#247B67', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
+  privacyTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   privacyBody: {
-    color: '#3E7769',
+    color: theme.inkSoft,
     fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.caption.fontSize,
-    lineHeight: appTextStyles.caption.lineHeight,
-    marginTop: 3,
+    fontSize: appTextStyles.figmaCaption.fontSize,
+    lineHeight: appTextStyles.figmaCaption.lineHeight,
+    marginTop: appSpacing.microPlus,
   },
-  workflowCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: appSpacing.md, paddingVertical: 3 },
-  workflowStep: { alignItems: 'center', flex: 1, gap: 5 },
+  workflowCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: appSpacing.md, paddingVertical: appSpacing.microPlus },
+  workflowStep: { alignItems: 'center', flex: 1, gap: appSpacing.fine },
   workflowNumber: { width: 25, height: 25, borderRadius: appRadii.control, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.canvas, borderWidth: 1.5, borderColor: theme.line },
   workflowNumberActive: { backgroundColor: theme.violetDeep, borderColor: theme.violetDeep },
-  workflowNumberText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  workflowNumberText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   workflowNumberTextActive: { color: theme.onAccent },
-  workflowLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, textAlign: 'center' },
+  workflowLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, textAlign: 'center' },
   workflowLabelActive: { color: theme.violetDeep },
-  stepPanel: { marginTop: appSpacing.xs },
   panelTitle: {
     color: theme.ink,
-    fontFamily: typography.displayExtraBold,
-    fontSize: appTextStyles.screenTitle.fontSize,
+    ...appTextStyles.sectionTitle,
     marginTop: appSpacing.md,
-    marginBottom: 2,
+    marginBottom: appSpacing.sm,
   },
-  stepActions: { flexDirection: 'row', gap: 10, marginTop: appSpacing.lg },
-  nextButton: { marginTop: appSpacing.lg },
+  stepActions: { flexDirection: 'row', gap: appSpacing.compact, marginTop: appSpacing.lg },
   rowAction: { flex: 1 },
-  backStandalone: { marginTop: 10 },
   upgradeCard: {
-    marginTop: 14,
-    borderRadius: 19,
+    marginTop: appSpacing.comfortable,
+    borderRadius: appRadii.r19,
     borderWidth: 1.5,
     borderColor: theme.sunLine,
     backgroundColor: theme.sunTint,
-    padding: 15,
+    padding: appSpacing.lgTight,
     alignItems: 'center',
   },
   upgradeIcon: {
@@ -665,56 +389,36 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   upgradeTitle: {
     color: theme.ink,
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.label.fontSize,
+    fontSize: appTextStyles.figmaLabel.fontSize,
     textAlign: 'center',
     marginTop: appSpacing.sm,
   },
   upgradeBody: {
     color: theme.inkSoft,
     fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.caption.fontSize,
-    lineHeight: appTextStyles.caption.lineHeight,
+    fontSize: appTextStyles.figmaCaption.fontSize,
+    lineHeight: appTextStyles.figmaCaption.lineHeight,
     textAlign: 'center',
-    marginTop: 3,
+    marginTop: appSpacing.microPlus,
   },
   upgradeButton: {
-    minHeight: 38,
-    borderRadius: 11,
+    minHeight: 44,
+    borderRadius: appRadii.r11,
     backgroundColor: theme.violetDeep,
-    paddingHorizontal: 15,
+    paddingHorizontal: appSpacing.lgTight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 11,
+    marginTop: appSpacing.mdTight,
   },
-  upgradeButtonText: { color: 'white', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  label: {
-    color: theme.ink,
-    fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.small.fontSize,
-    marginTop: 18,
-    marginBottom: appSpacing.sm,
-  },
-  optional: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  input: {
-    minHeight: 52,
-    borderRadius: appRadii.control,
-    borderWidth: 2,
-    borderColor: theme.line,
-    backgroundColor: theme.paper,
-    paddingHorizontal: 14,
-    color: theme.ink,
-    fontFamily: typography.bodySemibold,
-    fontSize: appTextStyles.label.fontSize,
-  },
-  descriptionInput: { minHeight: 76, paddingTop: appSpacing.md, textAlignVertical: 'top' },
+  upgradeButtonText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   imageButton: {
     width: '100%',
     height: 185,
     borderRadius: appRadii.card,
     borderWidth: 2,
-    borderColor: theme.violetLine,
+    borderColor: theme.line,
     borderStyle: 'dashed',
-    backgroundColor: theme.violetTint,
+    backgroundColor: theme.mintTint,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -724,141 +428,39 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   imagePreviewShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(28, 24, 50, 0.12)' },
   imageReplacePill: {
     marginBottom: appSpacing.md,
-    paddingHorizontal: 13,
+    paddingHorizontal: appSpacing.mdPlus,
     paddingVertical: appSpacing.sm,
     borderRadius: appRadii.pill,
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
   },
-  imageReplaceText: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  imageReplaceText: { color: theme.night, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   imageButtonTitle: {
     color: theme.violetDeep,
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.label.fontSize,
-    marginTop: 9,
+    fontSize: appTextStyles.figmaLabel.fontSize,
+    marginTop: appSpacing.smPlus,
   },
-  imageButtonEmoji: { fontSize: appArtworkSizes.small },
   imageButtonBody: {
     color: theme.inkSoft,
     fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.caption.fontSize,
-    marginTop: 3,
+    fontSize: appTextStyles.figmaCaption.fontSize,
+    marginTop: appSpacing.microPlus,
   },
-  locusHeading: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 5 },
-  helper: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  counter: {
-    color: theme.violetDeep,
-    backgroundColor: '#EEE9FF',
-    borderRadius: appRadii.pill,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.caption.fontSize,
-  },
-  canvas: {
-    height: 240,
-    marginTop: 5,
-    borderRadius: 21,
-    borderWidth: 2,
-    borderColor: theme.violetLine,
-    overflow: 'hidden',
-    backgroundColor: theme.violetTint,
-  },
-  canvasEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: appSpacing.sm },
-  canvasEmptyText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  canvasEmptyEmoji: { fontSize: appArtworkSizes.small },
-  canvasMode: {
-    color: theme.violetDeep,
-    fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.caption.fontSize,
-    textAlign: 'center',
-    marginTop: 7,
-  },
-  marker: {
-    position: 'absolute',
-    width: 44,
-    height: 44,
-    marginLeft: -22,
-    marginTop: -22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markerDisc: {
-    width: 34,
-    height: 34,
-    borderRadius: appRadii.control,
-    borderWidth: 3,
-    borderColor: 'white',
-    backgroundColor: '#9B8CFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0px 2px 4px rgba(36, 31, 56, 0.25)',
-  },
-  markerActive: { backgroundColor: theme.violetDeep, borderWidth: 4, transform: [{ scale: 1.12 }] },
-  markerText: { color: 'white', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  addLocusButton: {
-    width: '100%',
-    minHeight: 44,
-    borderRadius: appRadii.control,
-    borderWidth: 1.5,
-    borderColor: '#DCD4FF',
-    backgroundColor: '#F7F5FF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    marginTop: 9,
-  },
-  addLocusText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  locusList: { marginTop: appSpacing.sm, gap: 7 },
-  locusRow: {
-    minHeight: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: appSpacing.sm,
-    borderRadius: appRadii.control,
-    borderWidth: 1.5,
-    borderColor: theme.line,
-    backgroundColor: theme.paper,
-    paddingHorizontal: 9,
-  },
-  locusRowActive: { borderColor: '#9B8CFF', backgroundColor: '#F7F5FF' },
-  locusNumber: {
-    width: 27,
-    height: 27,
-    borderRadius: appRadii.control,
-    backgroundColor: '#9B8CFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locusNumberText: { color: 'white', fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  locusInput: {
-    flex: 1,
-    minHeight: 42,
-    color: theme.ink,
-    fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.small.fontSize,
-  },
-  deleteButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  helper: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
   messageCard: {
-    marginTop: 13,
+    marginTop: appSpacing.mdPlus,
     borderRadius: appRadii.control,
     borderWidth: 1.5,
-    borderColor: '#FFD2DC',
+    borderColor: theme.berryLine,
     backgroundColor: theme.berryTint,
     padding: appSpacing.md,
   },
   messageText: {
-    color: '#B53A5F',
+    color: theme.berryDeep,
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.caption.fontSize,
-    lineHeight: appTextStyles.caption.lineHeight,
+    fontSize: appTextStyles.figmaCaption.fontSize,
+    lineHeight: appTextStyles.figmaCaption.lineHeight,
     textAlign: 'center',
   },
-  bottomDock: { backgroundColor: theme.canvas, borderTopColor: theme.line, borderTopWidth: 1, paddingHorizontal: appSpacing.lg, paddingTop: 10 },
+  bottomDock: { gap: appSpacing.compact, backgroundColor: theme.canvas, borderTopColor: theme.line, borderTopWidth: 1, paddingHorizontal: appLayout.pageGutter, paddingTop: appSpacing.compact },
 }));

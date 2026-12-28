@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { AppButton } from '@/components/ui/AppButton';
 import AnimatedPressable from '@/components/AnimatedPressable';
@@ -10,13 +10,14 @@ import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Clock3 } from '@/core/icons';
 import React, { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeViewGestureHandler } from 'react-native-gesture-handler';
 
 interface ReviewScheduleSheetProps {
   currentTime: string;
   onSave: (time: string) => void | Promise<void>;
+  onDismiss: () => void;
 }
 
 type Ref = BottomSheetModal;
@@ -27,7 +28,7 @@ const WHEEL_PADDING = ITEM_HEIGHT * Math.floor(VISIBLE_ITEMS / 2);
 const QUICK_TIMES = ['08:00', '12:00', '19:00'];
 
 export const ReviewScheduleSheet = forwardRef<Ref, ReviewScheduleSheetProps>(
-  ({ currentTime, onSave }, ref) => {
+  ({ currentTime, onSave, onDismiss }, ref) => {
     const { styles, theme } = useStyles();
     const insets = useSafeAreaInsets();
     const { t } = useTranslation('profile');
@@ -36,8 +37,9 @@ export const ReviewScheduleSheet = forwardRef<Ref, ReviewScheduleSheetProps>(
     const [hour, minute] = splitTime(selectedTime);
     const hourListRef = useRef<ScrollView>(null);
     const minuteListRef = useRef<ScrollView>(null);
+    const headingRef = useRef<React.ComponentRef<typeof Text>>(null);
     const hours = useMemo(() => Array.from({ length: 24 }, (_, value) => value), []);
-    const minutes = useMemo(() => Array.from({ length: 12 }, (_, value) => value * 5), []);
+    const minutes = useMemo(() => Array.from({ length: 60 }, (_, value) => value), []);
 
     const selectTime = useCallback((time: string) => {
       const normalized = normalizeTime(time);
@@ -60,31 +62,21 @@ export const ReviewScheduleSheet = forwardRef<Ref, ReviewScheduleSheetProps>(
 
     useEffect(() => {
       scrollToSelection(hourListRef, hour);
-      scrollToSelection(minuteListRef, Math.round(minute / 5));
+      scrollToSelection(minuteListRef, minute);
     }, [hour, minute]);
 
     const handleDismiss = () => {
       if (ref && 'current' in ref) ref.current?.dismiss();
     };
 
-    const resetSelection = () => selectTime(currentTime);
-
-    const updateHour = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const index = clampIndex(
-        Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT),
-        hours.length
-      );
+    const updateHour = (value: number) => {
       const [, currentMinute] = splitTime(selectedTimeRef.current);
-      selectTime(formatTime(hours[index], currentMinute));
+      selectTime(formatTime(value, currentMinute));
     };
 
-    const updateMinute = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const index = clampIndex(
-        Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT),
-        minutes.length
-      );
+    const updateMinute = (value: number) => {
       const [currentHour] = splitTime(selectedTimeRef.current);
-      selectTime(formatTime(currentHour, minutes[index]));
+      selectTime(formatTime(currentHour, value));
     };
 
     return (
@@ -93,14 +85,18 @@ export const ReviewScheduleSheet = forwardRef<Ref, ReviewScheduleSheetProps>(
         snapPoints={['75%']}
         enableDynamicSizing={false}
         enableContentPanningGesture={false}
-        onDismiss={resetSelection}>
-        <BottomSheetScrollView contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
+        backdropAccessible={false}
+        onChange={(index) => {
+          if (index === 0 && headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, 'focus');
+        }}
+        onDismiss={() => { selectTime(currentTime); onDismiss(); }}>
+        <BottomSheetScrollView accessibilityViewIsModal contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <View style={styles.headerIcon}>
-              <Clock3 size={21} color={theme.violetDeep} />
+            <View style={styles.headerIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Clock3 size={appIconSizes.xlargePlus} color={theme.violetDeep} />
             </View>
             <View style={styles.headerCopy}>
-              <Text style={styles.title}>{t('dailyLearningTime')}</Text>
+              <Text ref={headingRef} accessibilityRole="header" style={styles.title}>{t('dailyLearningTime')}</Text>
               <Text style={styles.subtitle}>{t('selectDailyLearningTime')}</Text>
             </View>
           </View>
@@ -115,19 +111,19 @@ export const ReviewScheduleSheet = forwardRef<Ref, ReviewScheduleSheetProps>(
           <View style={styles.wheel}>
             <View pointerEvents="none" style={styles.selectionHighlight} />
             <WheelColumn
+              label={t('reminderHour')}
               data={hours}
               value={hour}
               listRef={hourListRef}
-              formatValue={(value) => String(value).padStart(2, '0')}
-              onScrollEnd={updateHour}
+              onChange={updateHour}
             />
-            <Text style={styles.colon}>:</Text>
+            <Text style={styles.colon} accessibilityElementsHidden importantForAccessibility="no">:</Text>
             <WheelColumn
+              label={t('reminderMinute')}
               data={minutes}
               value={minute}
               listRef={minuteListRef}
-              formatValue={(value) => String(value).padStart(2, '0')}
-              onScrollEnd={updateMinute}
+              onChange={updateMinute}
             />
           </View>
 
@@ -162,44 +158,60 @@ export const ReviewScheduleSheet = forwardRef<Ref, ReviewScheduleSheetProps>(
 ReviewScheduleSheet.displayName = 'ReviewScheduleSheet';
 
 function WheelColumn({
+  label,
   data,
   value,
   listRef,
-  formatValue,
-  onScrollEnd,
+  onChange,
 }: {
+  label: string;
   data: number[];
   value: number;
   listRef: React.RefObject<ScrollView | null>;
-  formatValue: (value: number) => string;
-  onScrollEnd: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onChange: (value: number) => void;
 }) {
   const { styles } = useStyles();
+  const selectedIndex = data.indexOf(value);
+  const onScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onChange(data[clampIndex(Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT), data.length)]);
+  };
   return (
-    <NativeViewGestureHandler disallowInterruption>
-      <ScrollView
-        ref={listRef}
-        style={styles.wheelList}
-        onLayout={() => listRef.current?.scrollTo({ y: Math.max(0, data.indexOf(value)) * ITEM_HEIGHT, animated: false })}
-        snapToInterval={ITEM_HEIGHT}
-        decelerationRate="fast"
-        nestedScrollEnabled
-        scrollEnabled
-        showsVerticalScrollIndicator={false}
-        onMomentumScrollEnd={onScrollEnd}
-        onScrollEndDrag={(event) => {
-          if (!event.nativeEvent.velocity?.y) onScrollEnd(event);
-        }}
-        contentContainerStyle={{ paddingVertical: WHEEL_PADDING }}>
-        {data.map((item) => (
-          <View key={item} style={styles.wheelItem}>
-            <Text style={[styles.wheelText, item === value && styles.wheelTextSelected]}>
-              {formatValue(item)}
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-    </NativeViewGestureHandler>
+    <View accessible accessibilityRole="adjustable" accessibilityLabel={label}
+      accessibilityValue={{ min: data[0], max: data[data.length - 1], now: value, text: twoDigits(value) }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+        if (actionName === 'increment' || actionName === 'decrement') {
+          const delta = actionName === 'increment' ? 1 : -1;
+          onChange(data[clampIndex(selectedIndex + delta, data.length)]);
+        }
+      }}>
+      <NativeViewGestureHandler disallowInterruption>
+        <ScrollView
+          ref={listRef}
+          style={styles.wheelList}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onLayout={() => listRef.current?.scrollTo({ y: Math.max(0, selectedIndex) * ITEM_HEIGHT, animated: false })}
+          snapToInterval={ITEM_HEIGHT}
+          decelerationRate="fast"
+          nestedScrollEnabled
+          scrollEnabled
+          showsVerticalScrollIndicator={false}
+          onMomentumScrollEnd={onScrollEnd}
+          onScrollEndDrag={(event) => {
+            if (!event.nativeEvent.velocity?.y) onScrollEnd(event);
+          }}
+          contentContainerStyle={{ paddingVertical: WHEEL_PADDING }}>
+          {data.map((item) => (
+            <View key={item} style={styles.wheelItem}>
+              <Text style={[styles.wheelText, item === value && styles.wheelTextSelected]}>
+                {twoDigits(item)}
+              </Text>
+            </View>
+          ))}
+        </ScrollView>
+      </NativeViewGestureHandler>
+    </View>
   );
 }
 
@@ -207,7 +219,7 @@ function splitTime(value: string): [number, number] {
   const [hourValue, minuteValue] = value.split(':').map(Number);
   const hour = Number.isFinite(hourValue) ? Math.min(23, Math.max(0, hourValue)) : 9;
   const minute = Number.isFinite(minuteValue)
-    ? Math.min(55, Math.max(0, Math.round(minuteValue / 5) * 5))
+    ? Math.min(59, Math.max(0, minuteValue))
     : 0;
   return [hour, minute];
 }
@@ -218,7 +230,11 @@ function normalizeTime(value: string) {
 }
 
 function formatTime(hour: number, minute: number) {
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  return `${twoDigits(hour)}:${twoDigits(minute)}`;
+}
+
+function twoDigits(value: number) {
+  return String(value).padStart(2, '0');
 }
 
 function clampIndex(value: number, length: number) {
@@ -227,7 +243,7 @@ function clampIndex(value: number, length: number) {
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   sheet: { flexGrow: 1, paddingHorizontal: appSpacing.xl, paddingTop: appSpacing.md },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: appSpacing.md },
+  header: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.mdTight, marginBottom: appSpacing.md },
   headerIcon: {
     width: 42,
     height: 42,
@@ -238,19 +254,19 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   },
   headerCopy: { flex: 1 },
   title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize },
-  subtitle: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize, marginTop: 2 },
+  subtitle: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.micro },
   preview: {
     alignItems: 'center',
     borderColor: theme.sunLine,
     borderRadius: appRadii.card,
     borderWidth: 2,
-    paddingVertical: 10,
-    marginBottom: 10,
+    paddingVertical: appSpacing.compact,
+    marginBottom: appSpacing.compact,
   },
   previewLabel: {
     color: theme.inkSoft,
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.caption.fontSize,
+    fontSize: appTextStyles.figmaCaption.fontSize,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -259,15 +275,15 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     fontFamily: typography.displayExtraBold,
     fontSize: appTextStyles.display.fontSize,
     lineHeight: appTextStyles.display.lineHeight,
-    marginTop: 1,
+    marginTop: appSpacing.microTight,
   },
-  previewHint: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
+  previewHint: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
   instruction: {
     color: theme.inkSoft,
     fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.caption.fontSize,
+    fontSize: appTextStyles.figmaCaption.fontSize,
     textAlign: 'center',
-    marginBottom: 6,
+    marginBottom: appSpacing.tight,
   },
   wheel: {
     alignItems: 'center',
@@ -300,14 +316,14 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     color: theme.violetDeep,
     fontFamily: typography.displayExtraBold,
     fontSize: appTextStyles.pageTitle.fontSize,
-    marginHorizontal: 3,
+    marginHorizontal: appSpacing.microPlus,
   },
-  quickRow: { alignItems: 'center', flexDirection: 'row', gap: 7, marginTop: appSpacing.md, marginBottom: 13 },
+  quickRow: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.smTight, marginTop: appSpacing.md, marginBottom: appSpacing.mdPlus },
   quickLabel: {
     color: theme.inkSoft,
     flex: 1,
     fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.caption.fontSize,
+    fontSize: appTextStyles.figmaCaption.fontSize,
     textTransform: 'uppercase',
   },
   quickPill: {
@@ -315,23 +331,23 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: theme.violetTint,
     borderColor: theme.line,
-    borderRadius: 10,
+    borderRadius: appRadii.compact,
     borderWidth: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: appSpacing.compact,
+    paddingVertical: appSpacing.tight,
   },
   quickPillSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetLine },
-  quickText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  quickText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   quickTextSelected: { color: theme.violetDeep },
   footer: {
     alignItems: 'stretch',
     borderTopColor: theme.line,
     borderTopWidth: 2,
     flexDirection: 'row',
-    gap: 10,
+    gap: appSpacing.compact,
     marginTop: 'auto',
-    paddingTop: 13,
-    paddingBottom: 5,
+    paddingTop: appSpacing.mdPlus,
+    paddingBottom: appSpacing.fine,
   },
   buttonSlot: { flex: 1 },
 }));

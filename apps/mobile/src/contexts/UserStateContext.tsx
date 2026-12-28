@@ -11,6 +11,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 
 type UserStateUpdate = Partial<UserState> | ((current: UserState) => Partial<UserState>);
 
@@ -112,3 +113,9 @@ export const useUserState = () => {
   if (!context) throw new Error('useUserState must be used within UserStateProvider');
   return context;
 };
+
+export function useMemoReducedMotion() {
+  const context = useContext(UserStateContext);
+  const systemReduceMotion = useReducedMotion();
+  return systemReduceMotion || context?.userState.preferences.reduceMotion === true;
+}

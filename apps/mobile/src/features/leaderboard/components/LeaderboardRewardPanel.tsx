@@ -1,11 +1,11 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
 import { AppBottomSheet } from '@/components/AppBottomSheet';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { ArrowRight, CheckCircle2, Clock3, Coins, Sparkles, X } from '@/core/icons';
+import { ArrowRight, CheckCircle2, Clock3, Coins, Sparkles, X } from '@/core/icons/lucide';
 import { translations } from '@/core/i18n/i18n';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useRouter } from 'expo-router';
@@ -54,8 +54,8 @@ export function LeaderboardRewardPanel({
         {rewardsEnabled ? <>
           <View style={styles.rewardHeader}>
             <Text numberOfLines={1} style={styles.rewardTitle}>{t('leaderboardRewardsTitle')}</Text>
-            <View style={styles.top100}><Sparkles size={11} color={theme.violetDeep} /><Text style={styles.top100Text}>{t('leaderboardRewardsTop100')}</Text></View>
-            <ArrowRight size={14} color={theme.violetDeep} />
+            <View style={styles.top100}><Sparkles size={appIconSizes.micro} color={theme.violetDeep} /><Text style={styles.top100Text}>{t('leaderboardRewardsTop100')}</Text></View>
+            <ArrowRight size={appIconSizes.small} color={theme.violetDeep} />
           </View>
           <View style={styles.poolShowcase}>
             <View style={styles.poolCopy}>
@@ -66,12 +66,12 @@ export function LeaderboardRewardPanel({
               </View>
             </View>
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.coinArtwork}>
-              <View style={styles.coinDisc}><Coins size={21} color={theme.onSun} /></View>
-              <View style={styles.coinSparkle}><Sparkles size={11} color={theme.sunDeep} /></View>
+              <View style={styles.coinDisc}><Coins size={appIconSizes.xlargePlus} color={theme.onSun} /></View>
+              <View style={styles.coinSparkle}><Sparkles size={appIconSizes.micro} color={theme.sunDeep} /></View>
             </View>
           </View>
         </> : <View style={styles.disabledHeader}>
-          <View style={styles.disabledIcon}><Coins size={17} color={theme.inkMuted} /></View>
+          <View style={styles.disabledIcon}><Coins size={appIconSizes.mediumPlus} color={theme.inkMuted} /></View>
           <View style={styles.headingCopy}>
             <Text style={styles.title}>{t('leaderboardRewardsTitle')}</Text>
             <Text style={styles.subtitle}>{t('leaderboardRewardsHistorySubtitle')}</Text>
@@ -95,7 +95,7 @@ export function LeaderboardRewardPanel({
     <AppBottomSheet height={560} visible={rulesOpen} onClose={() => setRulesOpen(false)}>
           <View style={styles.sheetHeader}>
             <View style={styles.sheetTitleGroup}>
-              <View style={styles.sheetIcon}><Coins size={18} color={theme.sunDeep} /></View>
+              <View style={styles.sheetIcon}><Coins size={appIconSizes.large} color={theme.sunDeep} /></View>
               <Text style={styles.sheetTitle}>{t('leaderboardRewardsRulesTitle')}</Text>
             </View>
             <HeaderIconButton accessibilityLabel={t('leaderboardRewardsCloseRules')} onPress={() => setRulesOpen(false)} icon={X} />
@@ -157,7 +157,7 @@ function PreviousRewardResult({ reward, language, t, isStale, lastUpdatedAt, onO
         <Text style={styles.previousDates}>{dateLabel}</Text>
       </View>
       <View style={[styles.resultBadge, isAwarded ? styles.resultBadgeSuccess : isSettled ? styles.resultBadgeFinished : styles.resultBadgePending]}>
-        {isAwarded ? <CheckCircle2 size={13} color={theme.successText} /> : <Clock3 size={13} color={theme.violetDeep} />}
+        {isAwarded ? <CheckCircle2 size={appIconSizes.tinyPlus} color={theme.successText} /> : <Clock3 size={appIconSizes.tinyPlus} color={theme.violetDeep} />}
         <Text style={[styles.resultBadgeText, isAwarded ? styles.successText : isSettled ? styles.finishedText : styles.pendingText]}>{stateLabel}</Text>
       </View>
     </View>
@@ -170,7 +170,7 @@ function PreviousRewardResult({ reward, language, t, isStale, lastUpdatedAt, onO
       {reward.expiresAtUtc ? <Text style={styles.expiryText}>{t('leaderboardRewardsExpires', { date: formatUtcDate(reward.expiresAtUtc, language) })}</Text> : null}
       <AnimatedPressable accessibilityRole="button" onPress={onOpenWallet} style={styles.walletButton}>
         <Text style={styles.walletButtonText}>{t('leaderboardRewardsOpenWallet')}</Text>
-        <ArrowRight size={15} color={theme.onAccent} />
+        <ArrowRight size={appIconSizes.smallPlus} color={theme.onAccent} />
       </AnimatedPressable>
     </> : null}
     {isSettled && !isAwarded ? <Text style={styles.resultExplanation}>{getSettledExplanation(reward, t)}</Text> : null}
@@ -207,66 +207,66 @@ function formatUtcDate(value: string, language: string) {
 }
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
-  card: { backgroundColor: theme.paper, borderColor: theme.violetLine, borderRadius: 19, borderWidth: 1.5, overflow: 'hidden' },
+  card: { backgroundColor: theme.paper, borderColor: theme.violetLine, borderRadius: appRadii.r19, borderWidth: 1.5, overflow: 'hidden' },
   cardPressed: { opacity: 0.86 },
-  cardSurface: { backgroundColor: theme.paper, gap: 9, minHeight: 112, padding: appSpacing.md },
-  rewardHeader: { alignItems: 'center', flexDirection: 'row', gap: 7 },
+  cardSurface: { borderRadius: appRadii.r19, backgroundColor: theme.paper, gap: appSpacing.smPlus, minHeight: 112, padding: appSpacing.md },
+  rewardHeader: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.smTight },
   rewardTitle: { color: theme.ink, flex: 1, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.small.fontSize },
   top100: { alignItems: 'center', backgroundColor: theme.violetTint, borderRadius: appRadii.pill, flexDirection: 'row', gap: appSpacing.xs, minHeight: 27, paddingHorizontal: appSpacing.sm },
-  top100Text: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  top100Text: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   poolShowcase: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 52 },
   poolCopy: { gap: 0 },
-  poolLabel: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  poolLine: { alignItems: 'baseline', flexDirection: 'row', gap: 5 },
+  poolLabel: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  poolLine: { alignItems: 'baseline', flexDirection: 'row', gap: appSpacing.fine },
   poolAmount: { color: theme.violetDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.display.fontSize, letterSpacing: -0.5, lineHeight: appTextStyles.display.lineHeight },
-  poolUnit: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  poolUnit: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   coinArtwork: { height: 54, position: 'relative', width: 58 },
-  coinDisc: { alignItems: 'center', backgroundColor: theme.sun, borderColor: theme.sunLine, borderRadius: 25, borderWidth: 2, bottom: 1, height: 48, justifyContent: 'center', position: 'absolute', right: 4, width: 48 },
-  coinSparkle: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.sunLine, borderRadius: 10, borderWidth: 1, height: 22, justifyContent: 'center', position: 'absolute', right: 0, top: 0, width: 22 },
-  disabledHeader: { alignItems: 'center', backgroundColor: theme.canvas, borderRadius: appRadii.control, flexDirection: 'row', gap: 9, padding: appSpacing.md },
+  coinDisc: { alignItems: 'center', backgroundColor: theme.sun, borderColor: theme.sunLine, borderRadius: appRadii.r25, borderWidth: 2, bottom: 1, height: 48, justifyContent: 'center', position: 'absolute', right: 4, width: 48 },
+  coinSparkle: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.sunLine, borderRadius: appRadii.compact, borderWidth: 1, height: 22, justifyContent: 'center', position: 'absolute', right: 0, top: 0, width: 22 },
+  disabledHeader: { alignItems: 'center', backgroundColor: theme.canvas, borderRadius: appRadii.control, flexDirection: 'row', gap: appSpacing.smPlus, padding: appSpacing.md },
   disabledIcon: { alignItems: 'center', backgroundColor: theme.line, borderRadius: appRadii.control, height: 36, justifyContent: 'center', width: 36 },
-  headingCopy: { flex: 1, gap: 1 },
-  title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.label.fontSize },
-  subtitle: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  disabledNotice: { backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.control, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 9 },
-  disabledText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  previousResult: { borderRadius: appRadii.control, borderWidth: 1, gap: 6, marginTop: 10, padding: 11 },
+  headingCopy: { flex: 1, gap: appSpacing.microTight },
+  title: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
+  subtitle: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
+  disabledNotice: { backgroundColor: theme.violetTint, borderColor: theme.violetLine, borderRadius: appRadii.control, borderWidth: 1, paddingHorizontal: appSpacing.compact, paddingVertical: appSpacing.smPlus },
+  disabledText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
+  previousResult: { borderRadius: appRadii.control, borderWidth: 1, gap: appSpacing.tight, marginTop: appSpacing.compact, padding: appSpacing.mdTight },
   previousSuccess: { backgroundColor: theme.mintTint, borderColor: theme.mintLine },
   previousFinished: { backgroundColor: theme.violetTint, borderColor: theme.violetLine },
   previousPending: { backgroundColor: theme.violetTint, borderColor: theme.violetLine },
-  previousHeader: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: 7, justifyContent: 'space-between' },
-  previousHeading: { flex: 1, gap: 2, minWidth: 100 },
-  previousLabel: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  previousDates: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
+  previousHeader: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.smTight, justifyContent: 'space-between' },
+  previousHeading: { flex: 1, gap: appSpacing.micro, minWidth: 100 },
+  previousLabel: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  previousDates: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
   resultBadge: { alignItems: 'center', borderRadius: appRadii.pill, flexDirection: 'row', gap: appSpacing.xs, minHeight: 25, paddingHorizontal: appSpacing.sm },
   resultBadgeSuccess: { backgroundColor: '#FFFFFF' },
   resultBadgeFinished: { backgroundColor: '#FFFFFF' },
   resultBadgePending: { backgroundColor: '#FFFFFF' },
-  resultBadgeText: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  resultBadgeText: { fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   successText: { color: theme.successText },
   finishedText: { color: theme.violetDeep },
   pendingText: { color: theme.violetDeep },
-  finalRank: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  awardedRow: { alignItems: 'baseline', flexDirection: 'row', gap: 5 },
+  finalRank: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  awardedRow: { alignItems: 'baseline', flexDirection: 'row', gap: appSpacing.fine },
   awardedAmount: { color: theme.successText, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.pageTitle.fontSize, lineHeight: appTextStyles.pageTitle.lineHeight },
-  awardedUnit: { color: theme.successText, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  expiryText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize },
-  walletButton: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: 11, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 42, paddingHorizontal: appSpacing.md },
-  walletButtonText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  resultExplanation: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
-  staleNotice: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight },
+  awardedUnit: { color: theme.successText, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  expiryText: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize },
+  walletButton: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: theme.violetDeep, borderRadius: appRadii.r11, flexDirection: 'row', gap: appSpacing.tight, justifyContent: 'center', minHeight: 42, paddingHorizontal: appSpacing.md },
+  walletButtonText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  resultExplanation: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
+  staleNotice: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(39,31,62,0.42)' },
-  rulesSheet: { backgroundColor: theme.paper, borderColor: theme.violetLine, borderTopLeftRadius: 25, borderTopRightRadius: 25, borderWidth: 1, gap: 11, maxHeight: '84%', paddingBottom: 28, paddingHorizontal: 18, paddingTop: 11 },
+  rulesSheet: { backgroundColor: theme.paper, borderColor: theme.violetLine, borderTopLeftRadius: appRadii.r25, borderTopRightRadius: appRadii.r25, borderWidth: 1, gap: appSpacing.mdTight, maxHeight: '84%', paddingBottom: appSpacing.xxlPlus, paddingHorizontal: appSpacing.lgPlus, paddingTop: appSpacing.mdTight },
   sheetHandle: { alignSelf: 'center', backgroundColor: theme.line, borderRadius: appRadii.pill, height: 4, width: 38 },
   sheetHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  sheetTitleGroup: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 9 },
+  sheetTitleGroup: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: appSpacing.smPlus },
   sheetIcon: { alignItems: 'center', backgroundColor: theme.sunTint, borderRadius: appRadii.control, height: 36, justifyContent: 'center', width: 36 },
   sheetTitle: { color: theme.ink, flex: 1, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.cardTitle.fontSize },
   rulesContent: { gap: appSpacing.sm, paddingBottom: appSpacing.sm },
-  rulesIntro: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, paddingBottom: 3 },
+  rulesIntro: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, paddingBottom: appSpacing.microPlus },
   tierRow: { alignItems: 'center', backgroundColor: theme.sunTint, borderColor: theme.sunLine, borderRadius: appRadii.control, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-between', minHeight: 43, paddingHorizontal: appSpacing.md },
-  tierRank: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
-  tierCredits: { color: theme.onSun, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.caption.fontSize },
-  rulesFootnote: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.caption.fontSize, lineHeight: appTextStyles.caption.lineHeight, paddingTop: 3 },
+  tierRank: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  tierCredits: { color: theme.onSun, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  rulesFootnote: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaCaption.fontSize, lineHeight: appTextStyles.figmaCaption.lineHeight, paddingTop: appSpacing.microPlus },
 }));

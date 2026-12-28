@@ -3,52 +3,18 @@ import { USER_STATE_STORAGE_KEY } from '@/core/storage/constants';
 import { getDeviceSessionContext } from '@/features/auth/services/authSession.service';
 import { AuthResponse } from '@/features/auth/types/auth';
 import { GeneralResponse } from '@/core/types/general';
-import { mapLocalhostForExpoGo, trimTrailingSlash } from '@/utils/network/localhost';
+import { apiBaseUrl } from '@/utils/network/apiBaseUrl';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios, { AxiosInstance, InternalAxiosRequestConfig, create, isAxiosError } from 'axios';
 import { router } from 'expo-router';
-import {
-  clearAuthTokens,
-  getAccessToken,
-  getRefreshToken,
-  setAccessToken,
-  setRefreshToken,
-} from '@/features/auth/services/user.service';
+import { clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from '@/features/auth/services/user.service';
 
-function resolveApiBaseUrl() {
-  const configured = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
-  const strictBaseUrl =
-    String(process.env.EXPO_PUBLIC_STRICT_BASE_URL).trim().toLowerCase() === 'true';
-  const defaultUrl = __DEV__ ? 'http://localhost:5080/' : 'https://memopal-api.cheehong.cloud';
-
-  if (!configured) {
-    return mapLocalhostForExpoGo(defaultUrl);
-  }
-
-  if (!/^https?:\/\//i.test(configured)) {
-    console.warn('EXPO_PUBLIC_API_BASE_URL is invalid, falling back to default API URL.');
-    return mapLocalhostForExpoGo(defaultUrl);
-  }
-
-  const normalizedConfigured = trimTrailingSlash(configured);
-
-  // By default we still map localhost for Expo Go/device/emulator so
-  // EXPO_PUBLIC_API_BASE_URL=http://localhost:5080 works in local dev.
-  // Set EXPO_PUBLIC_STRICT_BASE_URL=true to disable this behavior.
-  if (strictBaseUrl) {
-    return normalizedConfigured;
-  }
-
-  return mapLocalhostForExpoGo(normalizedConfigured);
-}
-
-const resolvedBaseUrl = resolveApiBaseUrl();
 if (__DEV__) {
-  console.info('[MemoPal][API] baseURL:', resolvedBaseUrl);
+  console.info('[MemoPal][API] baseURL:', apiBaseUrl);
 }
 
 const api: AxiosInstance = create({
-  baseURL: resolvedBaseUrl,
+  baseURL: apiBaseUrl,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -152,6 +118,14 @@ function extractApiErrorMessage(error: unknown): string | null {
   return null;
 }
 
+export function getApiErrorMessage(error: unknown, fallbackMessage: string): string {
+  const apiMessage = extractApiErrorMessage(error);
+  if (apiMessage) return apiMessage;
+
+  if (error instanceof Error && error.message.trim()) return error.message.trim();
+  return fallbackMessage;
+}
+
 async function clearSessionAndRedirectToLogin() {
   if (isHandlingUnauthorized) {
     return;
@@ -200,7 +174,7 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
           };
 
       const response = await axios.post<GeneralResponse<AuthResponse>>(
-        `${resolvedBaseUrl}/auth/refresh`,
+        `${apiBaseUrl}/auth/refresh`,
         payload,
         {
           timeout: 10000,
@@ -243,7 +217,7 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
         };
       } catch (error) {
         const statusCode = isAxiosError(error) ? error.response?.status : undefined;
-        const message = extractApiErrorMessage(error) ?? (error as Error)?.message ?? 'Refresh request failed.';
+        const message = getApiErrorMessage(error, 'Refresh request failed.');
 
         if (statusCode === 401 || statusCode === 403) {
           return {
@@ -334,7 +308,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (!error.response) {
-      const base = error?.config?.baseURL ?? resolvedBaseUrl;
+      const base = error?.config?.baseURL ?? apiBaseUrl;
       const path = error?.config?.url ?? '';
       console.warn(
         `[MemoPal][API] Network error calling ${base}${path}. Ensure backend is running and reachable from this device.`

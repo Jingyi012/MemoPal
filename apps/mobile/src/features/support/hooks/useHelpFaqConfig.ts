@@ -1,10 +1,6 @@
 import { getHelpFaqConfig } from '@/core/settings/services/systemSettings.service';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import {
-  DEFAULT_HELP_FAQ_CONFIG,
-  localizeHelpFaqConfig,
-  normalizeHelpFaqConfig,
-} from '@/features/support/utils/helpFaqLocalization';
+import { DEFAULT_HELP_FAQ_CONFIG, localizeHelpFaqConfig, normalizeHelpFaqConfig } from '@/features/support/utils/helpFaqLocalization';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
@@ -35,6 +31,7 @@ export function useHelpFaqConfig() {
   );
 
   return {
+    query,
     config,
     isLoading: query.isLoading,
     isError: query.isError,

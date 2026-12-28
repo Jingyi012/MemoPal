@@ -1,5 +1,5 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appArtworkSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appArtworkSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { AppButton } from '@/components/ui/AppButton';
 import { useColorScheme } from 'nativewind';
 import { memopalThemes, type MemoPalTheme } from '@/theme/memopalTheme';
@@ -40,7 +40,7 @@ export function ModuleNoticeCard({
         <AppButton
           label={actionLabel}
           size="compact"
-          leadingContent={actionIcon ?? <RefreshCcw size={16} color={theme.onAccent} />}
+          leadingContent={actionIcon ?? <RefreshCcw size={appIconSizes.medium} color={theme.onAccent} />}
           onPress={onAction}
           style={styles.retryButton}
         />
@@ -64,13 +64,13 @@ const createStyles = (theme: MemoPalTheme) => StyleSheet.create({
     borderRadius: appRadii.control,
     height: 56,
     justifyContent: 'center',
-    marginBottom: 9,
+    marginBottom: appSpacing.smPlus,
     width: 56,
   },
-  emoji: { fontSize: appArtworkSizes.medium, marginBottom: 9 },
+  emoji: { fontSize: appArtworkSizes.medium, marginBottom: appSpacing.smPlus },
   title: { color: theme.ink, fontFamily: typography.display, fontSize: appTextStyles.sectionTitle.fontSize, textAlign: 'center' },
-  body: { color: theme.inkSoft, fontFamily: typography.body, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: 5, textAlign: 'center' },
+  body: { color: theme.inkSoft, fontFamily: typography.body, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight, marginTop: appSpacing.fine, textAlign: 'center' },
   retryButton: {
-    marginTop: 14,
+    marginTop: appSpacing.comfortable,
   },
 });

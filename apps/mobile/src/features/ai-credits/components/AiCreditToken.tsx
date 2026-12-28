@@ -1,3 +1,4 @@
+import { appRadii, appSpacing } from '@/theme/designSystem';
 import { View, StyleSheet } from 'react-native';
 import { Sparkles } from '@/core/icons';
 import { createThemedStyles } from '@/theme/createThemedStyles';
@@ -11,7 +12,7 @@ export function AiCreditToken({ size = 28 }: { size?: number }) {
   </View>;
 }
 const useStyles = createThemedStyles(theme => StyleSheet.create({
-  coin: { backgroundColor: theme.sun, borderColor: '#B9800B', borderWidth: 1, borderBottomWidth: 3, padding: 3, alignItems: 'center', justifyContent: 'center' },
+  coin: { backgroundColor: theme.sun, borderColor: '#B9800B', borderWidth: 1, borderBottomWidth: 3, padding: appSpacing.microPlus, alignItems: 'center', justifyContent: 'center' },
   face: { borderColor: '#E4A716', borderWidth: 1, alignSelf: 'stretch', flex: 1, alignItems: 'center', justifyContent: 'center' },
-  shine: { height: 2, borderRadius: 2, backgroundColor: '#FFF1B7', position: 'absolute', transform: [{ rotate: '-30deg' }] },
+  shine: { height: 2, borderRadius: appRadii.r2, backgroundColor: '#FFF1B7', position: 'absolute', transform: [{ rotate: '-30deg' }] },
 }));

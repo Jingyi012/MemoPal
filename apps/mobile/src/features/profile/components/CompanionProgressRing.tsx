@@ -24,5 +24,5 @@ export function CompanionProgressRing({ progress, level, label }: { progress: nu
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   wrap: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center', borderRadius: appRadii.hero, backgroundColor: theme.paper },
-  level: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, textAlign: 'center', width: 36 },
+  level: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, textAlign: 'center', width: 36 },
 }));

@@ -1,7 +1,8 @@
 import { mobileImages } from '@/core/appImages';
 import { useEffect, useRef, useState } from 'react';
+import { appRadii } from '@/theme/designSystem';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 
 /** The open center keeps Momo legible while the reef frames the tank edges. */
 export function CompanionReefBackdrop() {
@@ -28,7 +29,7 @@ type Bubble = {
 export function CompanionReefBubbles({ active, light = false, maxCount = 20 }: {
   active: boolean; light?: boolean; maxCount?: number;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const nextId = useRef(0);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
 
@@ -113,8 +114,8 @@ function RisingBubble({ bubble, light }: {
 const styles = StyleSheet.create({
   backdropImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   bubble: { position: 'absolute', borderWidth: 1.5, borderColor: '#F2FDFF', backgroundColor: '#DDF6FF88' },
-  bubbleGlint: { position: 'absolute', top: 2, left: 3, width: 3, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF' },
+  bubbleGlint: { position: 'absolute', top: 2, left: 3, width: 3, height: 3, borderRadius: appRadii.r2, backgroundColor: '#FFFFFF' },
   bubbleLight: { borderColor: '#9482D4', backgroundColor: '#FFFFFFB3' },
-  restBubbleLeft: { left: '23%', bottom: '43%', width: 14, height: 14, borderRadius: 7, opacity: .5 },
-  restBubbleRight: { right: '19%', bottom: '57%', width: 9, height: 9, borderRadius: 5, opacity: .5 },
+  restBubbleLeft: { left: '23%', bottom: '43%', width: 14, height: 14, borderRadius: appRadii.r7, opacity: .5 },
+  restBubbleRight: { right: '19%', bottom: '57%', width: 9, height: 9, borderRadius: appRadii.r5, opacity: .5 },
 });

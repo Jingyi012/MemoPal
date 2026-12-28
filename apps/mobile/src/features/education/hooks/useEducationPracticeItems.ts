@@ -1,7 +1,7 @@
 import { useAuth } from '@/contexts/AuthProvider';
 import { educationPracticeApi } from '@/features/education/api/educationPractice.api';
 import { createEducationGuidedSessionQueryKey } from '@/features/education/utils/educationGuidedLearningFlow';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const EDUCATION_PRACTICE_KEYS = {
   items: (userId: string) => ['education', 'practice', userId, 'items'] as const,
@@ -9,10 +9,13 @@ export const EDUCATION_PRACTICE_KEYS = {
   publicCourse: (userId: string, courseId: string) => ['education', 'public-practice', userId, 'course', courseId] as const,
   publicAssessment: (userId: string, courseId: string, assessmentId: string) => ['education', 'public-practice', userId, courseId, assessmentId] as const,
   publicHistory: (userId: string) => ['education', 'public-practice', userId, 'history'] as const,
+  publicVocabulary: (userId: string) => ['education-public-vocabulary', userId] as const,
   savedCourses: (userId: string) => ['education', 'public-practice', userId, 'saved-courses'] as const,
   guidedCourseProgress: (userId: string, courseId: string, classroomId?: string) => ['education', 'guided-learning', userId, classroomId ? 'classroom' : 'public', classroomId ?? null, 'course', courseId] as const,
   guidedHomeProgress: (userId: string) => ['education', 'guided-learning', userId, 'public', 'home-progress'] as const,
   guidedSession: createEducationGuidedSessionQueryKey,
+  starterRoomResult: (userId: string, sessionId: string, assessmentVersion: number) =>
+    ['education-starter-room-result', userId, sessionId, assessmentVersion] as const,
 };
 
 export function useEducationGuidedCourseProgress(courseId: string, classroomId?: string) {
@@ -39,12 +42,12 @@ export function useEducationGuidedCoursesProgress(courseIds: readonly string[]) 
   })) });
 }
 
-export function useEducationGuidedHomeProgress() {
+export function useEducationGuidedHomeProgress(enabled = true) {
   const { user } = useAuth();
   return useQuery({
     queryKey: EDUCATION_PRACTICE_KEYS.guidedHomeProgress(user?.id ?? 'anonymous'),
     queryFn: educationPracticeApi.getGuidedHomeProgress,
-    enabled: Boolean(user?.id && user.accountMode !== 'RestrictedLearner'),
+    enabled: Boolean(enabled && user?.id && user.accountMode !== 'RestrictedLearner'),
     staleTime: 0,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
@@ -146,13 +149,27 @@ export function useEducationPublicPracticeHistory() {
   });
 }
 
+export function useEducationPublicVocabulary(userId: string) {
+  return useInfiniteQuery({
+    queryKey: EDUCATION_PRACTICE_KEYS.publicVocabulary(userId),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => educationPracticeApi.getPublicVocabularyPage(pageParam),
+    getNextPageParam: ({ pageNumber, pageSize, totalCount }) => pageNumber * pageSize < totalCount ? pageNumber + 1 : undefined,
+    staleTime: 0,
+  });
+}
+
 export function useClearEducationPublicPracticeHistory() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: educationPracticeApi.clearPublicPracticeHistory,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: EDUCATION_PRACTICE_KEYS.publicHistory(user?.id ?? 'anonymous') });
+      const userId = user?.id ?? 'anonymous';
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: EDUCATION_PRACTICE_KEYS.publicHistory(userId) }),
+        queryClient.invalidateQueries({ queryKey: EDUCATION_PRACTICE_KEYS.publicVocabulary(userId) }),
+      ]);
     },
   });
 }

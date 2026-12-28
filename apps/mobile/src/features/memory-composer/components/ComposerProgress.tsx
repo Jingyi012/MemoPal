@@ -30,7 +30,7 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   wrapper: { marginBottom: appSpacing.lg },
   track: { height: 5, overflow: 'hidden', borderRadius: appRadii.pill, backgroundColor: theme.line },
   fill: { height: '100%', borderRadius: appRadii.pill, backgroundColor: theme.violetDeep },
-  labels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 7 },
-  label: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize },
+  labels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: appSpacing.smTight },
+  label: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   activeLabel: { color: theme.ink },
 }));

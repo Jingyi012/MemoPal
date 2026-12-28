@@ -1,16 +1,18 @@
+import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
-import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
+import { BackButton } from '@/components/ui/HeaderIconButton';
 import * as Haptics from 'expo-haptics';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useCompanion, useGreetCompanion } from '@/features/profile/hooks/useCompanion';
@@ -39,14 +41,16 @@ export default function CompanionHubScreen() {
   const { styles, theme } = useStyles();
   const { t } = useTranslation('companion');
   const router = useRouter();
-  const { user } = useCurrentUser();
+  const { user, query: userQuery } = useCurrentUser();
   const companion = useCompanion();
+  const online = useOnline();
   const refetchCompanion = companion.refetch;
   const greet = useGreetCompanion();
   const active = useCompanionActive();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  const [height, setHeight] = useState(windowHeight);
   const helpSheetRef = useRef<BottomSheetModal>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -264,7 +268,7 @@ export default function CompanionHubScreen() {
     memory.type.toLowerCase() === 'greeting' && memory.occurredAt.slice(0, 10) === new Date().toISOString().slice(0, 10)));
   const greetMomo = () => {
     playAction('hello');
-    if (!greetToday && !greet.isPending) greet.mutate();
+    if (online && !greetToday && !greet.isPending) greet.mutate();
   };
   const palette = (value: typeof period) => value === 'day'
     ? [theme.skyTint, theme.mintTint, theme.violetTint] as const
@@ -275,16 +279,13 @@ export default function CompanionHubScreen() {
   const bondPoints = companion.data?.bondPoints ?? 0;
   const level = Math.max(1, user?.level ?? 1);
 
-  return <SafeAreaView style={[styles.safe, { backgroundColor: palette(period)[2] }]} edges={['bottom']}>
+  return <SafeAreaView onLayout={event => setHeight(event.nativeEvent.layout.height)} style={[styles.safe, { backgroundColor: palette(period)[2] }]} edges={['bottom']}>
     <StatusBar style={companion.data ? 'light' : 'dark'} translucent backgroundColor="transparent" />
-    {!companion.data ? <View style={[styles.topBar, { top: insets.top }]}><HeaderIconButton accessibilityLabel={t('habitatBack')} onPress={() => router.back()}><Ionicons name="chevron-back" size={23} color={theme.violetDeep} /></HeaderIconButton></View> : null}
+    {!companion.data ? <View style={[styles.topBar, { top: insets.top }]}><BackButton accessibilityLabel={t('habitatBack')} onPress={() => router.back()} /></View> : null}
     <LinearGradient colors={palette(basePeriod)} style={styles.background}>
-      {!companion.data && companion.isLoading ? <View style={styles.state}><ActivityIndicator color={theme.violetDeep} /><Text style={styles.stateText}>{t('habitatLoading')}</Text></View>
-        : !companion.data ? <View style={styles.state}>
-          <Ionicons name="cloud-offline-outline" size={48} color={theme.violetDeep} />
-          <Text style={styles.stateText}>{t('habitatError')}</Text>
-          <GameButton label={t('habitatRetry')} onPress={() => { void companion.refetch(); }} />
-        </View> : <>
+      {!companion.data ? <View style={styles.state}>
+        <QueryNotice sources={[userQuery.data ? companion : userQuery]} loading={t('habitatLoading')} error={t('habitatError')} />
+      </View> : <>
           <View style={[styles.stage, { height: photoMode ? height - insets.bottom : stageHeight }]}>
             <CompanionReefBackdrop />
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, atmosphereStyle]}>
@@ -293,9 +294,7 @@ export default function CompanionHubScreen() {
             <LinearGradient pointerEvents="none" colors={[theme.nightDeep, 'transparent']}
               style={[styles.headerShade, { height: insets.top + 105 }]} />
             {!photoMode && <View style={[styles.topBar, { top: insets.top }]}>
-              <HeaderIconButton accessibilityLabel={t('habitatBack')} onPress={() => router.back()}>
-                <Ionicons name="chevron-back" size={23} color="#FFFFFF" />
-              </HeaderIconButton>
+              <BackButton accessibilityLabel={t('habitatBack')} onPress={() => router.back()} />
               <View pointerEvents="none" style={styles.titleSlot}>
                 <Text style={styles.title} numberOfLines={1}>{t('habitatTitle')}</Text>
               </View>
@@ -306,7 +305,7 @@ export default function CompanionHubScreen() {
             <EnvironmentObject active={active && !panel} kind="bubble" index={0} popped={popped.includes(0)} onPress={() => { interruptIdle(); setPopped([0]); void Haptics.selectionAsync(); setTimeout(() => setPopped([]), 1100); }} />
             <EnvironmentObject active={active && !panel} kind="shell" index={1} popped={popped.includes(1)} onPress={() => { interruptIdle(); setPopped([1]); void Haptics.selectionAsync(); setTimeout(() => setPopped([]), 1100); }} />
             <EnvironmentObject active={active && !panel} kind="starfish" index={2} popped={popped.includes(2)} onPress={() => { interruptIdle(); setPopped([2]); void Haptics.selectionAsync(); setTimeout(() => setPopped([]), 1100); }} />
-            {isNight && <View pointerEvents="none" style={styles.nightGlow}><Ionicons name="sparkles" size={28} color={theme.sky} /></View>}
+            {isNight && <View pointerEvents="none" style={styles.nightGlow}><Ionicons name="sparkles" size={appIconSizes.hero} color={theme.sky} /></View>}
             <CompanionSwimmer active={active && !panel} reduceMotion={reduceMotion} slow={isNight} cue={cue} stage={level} size={actorSize}
               stablePresentation
               tankWidth={width} tankHeight={photoMode ? height - insets.bottom : stageHeight}
@@ -314,22 +313,22 @@ export default function CompanionHubScreen() {
             {burst && !reduceMotion && <Animated.View pointerEvents="none" style={[styles.burst, burstStyle]}>
               <Ionicons name={burst === 'heart' ? 'heart' : burst === 'star' ? 'star' : 'ellipse-outline'} size={33}
                 color={burst === 'heart' ? theme.berry : burst === 'star' ? theme.sun : theme.sky} />
-              <Ionicons name={burst === 'heart' ? 'heart' : 'sparkles'} size={21} color={theme.paper} />
-              <Ionicons name={burst === 'heart' ? 'heart' : 'sparkles'} size={16} color={theme.sun} />
+              <Ionicons name={burst === 'heart' ? 'heart' : 'sparkles'} size={appIconSizes.xlargePlus} color={theme.paper} />
+              <Ionicons name={burst === 'heart' ? 'heart' : 'sparkles'} size={appIconSizes.medium} color={theme.sun} />
             </Animated.View>}
             {feedback && !photoMode && <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.feedbackBubble}>
               <Text style={styles.feedbackText}>{feedback}</Text>
             </View>}
             {!photoMode && <View style={[styles.stageCorner, { top: insets.top + 78 }]}>
               <Pressable accessibilityRole="button" accessibilityLabel={t('habitatPhoto')} onPress={() => setPhotoMode(true)} style={styles.roundButton}>
-                <Ionicons name="camera-outline" size={22} color={theme.violetDeep} />
+                <Ionicons name="camera-outline" size={appIconSizes.xxlarge} color={theme.violetDeep} />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={t('habitatGames')} onPress={() => router.push('/companion-games')} style={styles.roundButton}>
-                <Ionicons name="game-controller-outline" size={22} color={theme.violetDeep} />
+                <Ionicons name="game-controller-outline" size={appIconSizes.xxlarge} color={theme.violetDeep} />
                 <View style={styles.gameBadge} />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={t('habitatHelp')} onPress={() => helpSheetRef.current?.present()} style={styles.roundButton}>
-                <Ionicons name="help" size={20} color={theme.violetDeep} />
+                <Ionicons name="help" size={appIconSizes.xlarge} color={theme.violetDeep} />
               </Pressable>
             </View>}
             {photoMode && <Pressable accessibilityRole="button" accessibilityLabel={t('habitatExitPhoto')}
@@ -344,8 +343,8 @@ export default function CompanionHubScreen() {
             </>}
           </View>
           {!photoMode && <View style={[styles.controls, { backgroundColor: palette(period)[2] }]}>
-            <GameButton label={t('habitatReview')} onPress={() => router.push('/practice')}
-              icon={<Ionicons name="book-outline" size={22} color={theme.onAccent} />} />
+            <GameButton label={t('habitatReview')} onPress={() => router.push('/(tabs)/review')}
+              icon={<Ionicons name="book-outline" size={appIconSizes.xxlarge} color={theme.onAccent} />} />
             <DrawerHandle label={t('habitatGrowth')} open={panel !== null} onDark
               onChange={(opened) => setPanel(opened ? 'growth' : null)} />
           </View>}
@@ -387,14 +386,14 @@ export default function CompanionHubScreen() {
   }
   function Stat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string }) {
     return <View accessible accessibilityLabel={`${label} ${value}`} style={styles.stat}>
-      <Ionicons name={icon} size={19} color={theme.violetDeep} /><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text>
+      <Ionicons name={icon} size={appIconSizes.largePlus} color={theme.violetDeep} /><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text>
     </View>;
   }
 }
 
 function DockButton({ icon, label, selected, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; selected: boolean; onPress: () => void }) {
   const { styles, theme } = useStyles();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const scale = useSharedValue(1);
   useEffect(() => {
     scale.value = reduceMotion ? 1 : selected
@@ -428,7 +427,7 @@ function DrawerHandle({ label, open, onChange, onDark = false }: { label: string
 function EnvironmentObject({ kind, index, popped, onPress, active }: { kind: 'bubble' | 'shell' | 'starfish'; index: number; popped: boolean; onPress: () => void; active: boolean }) {
   const { styles, theme } = useStyles();
   const { t } = useTranslation('companion');
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const lift = useSharedValue(0);
   useEffect(() => {
     if (!active || reduceMotion) { lift.value = 0; return; }
@@ -473,9 +472,8 @@ function EnvironmentObject({ kind, index, popped, onPress, active }: { kind: 'bu
 
 const useStyles = createThemedStyles((theme) => StyleSheet.create({
   safe: { flex: 1 }, background: { flex: 1 },
-  state: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14, paddingHorizontal: 35 },
-  stateText: { color: theme.ink, fontFamily: typography.display, fontSize: appTextStyles.screenTitle.fontSize, textAlign: 'center' },
-  topBar: { position: 'absolute', left: 0, right: 0, height: 66, paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 6 },
+  state: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: appSpacing.comfortable, paddingHorizontal: 35 },
+  topBar: { position: 'absolute', left: 0, right: 0, height: 66, paddingHorizontal: appSpacing.lgMedium, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 6 },
   titleSlot: { position: 'absolute', left: 72, right: 72, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   title: { color: theme.paper, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.prompt.fontSize, textAlign: 'center' },
   roundButton: { width: 48, height: 48, borderRadius: appRadii.hero, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.violetLine, alignItems: 'center', justifyContent: 'center' },
@@ -483,26 +481,26 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   headerShade: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   stageFade: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 74, zIndex: 2 },
   nightGlow: { position: 'absolute', right: '18%', top: '21%', opacity: .8 },
-  stageCorner: { position: 'absolute', right: 16, top: 18, gap: 10, zIndex: 5 }, gameBadge: { position: 'absolute', right: 2, top: 2, width: 9, height: 9, borderRadius: 5, backgroundColor: theme.berry, borderWidth: 1, borderColor: theme.paper },
-  exitPhoto: { position: 'absolute', top: 18, right: 18, width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 25, backgroundColor: theme.paper, zIndex: 9 },
+  stageCorner: { position: 'absolute', right: 16, top: 18, gap: appSpacing.compact, zIndex: 5 }, gameBadge: { position: 'absolute', right: 2, top: 2, width: 9, height: 9, borderRadius: appRadii.r5, backgroundColor: theme.berry, borderWidth: 1, borderColor: theme.paper },
+  exitPhoto: { position: 'absolute', top: 18, right: 18, width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: appRadii.r25, backgroundColor: theme.paper, zIndex: 9 },
   photoEdge: { position: 'absolute', top: '30%', bottom: '30%', width: 44, zIndex: 8 },
   photoEdgeLeft: { left: 0 }, photoEdgeRight: { right: 0 },
-  feedbackBubble: { position: 'absolute', top: '10%', alignSelf: 'center', maxWidth: '70%', paddingHorizontal: 14, paddingVertical: appSpacing.sm, borderRadius: appRadii.control, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.violetLine, zIndex: 7 },
-  feedbackText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, textAlign: 'center' },
+  feedbackBubble: { position: 'absolute', top: '10%', alignSelf: 'center', maxWidth: '70%', paddingHorizontal: appSpacing.comfortable, paddingVertical: appSpacing.sm, borderRadius: appRadii.control, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.violetLine, zIndex: 7 },
+  feedbackText: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, textAlign: 'center' },
   burst: { position: 'absolute', left: '49%', top: '37%', flexDirection: 'row', gap: appSpacing.xs, zIndex: 8 },
   environmentObject: { position: 'absolute', zIndex: 4 }, objectOne: { left: '13%', top: '33%' }, objectTwo: { right: '19%', bottom: '16%' }, objectThree: { left: '14%', bottom: '15%' },
   objectPress: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  splash: { ...StyleSheet.absoluteFillObject }, splashDot: { position: 'absolute', width: 5, height: 5, borderRadius: 3, backgroundColor: theme.sky },
-  controls: { flex: 1, minHeight: 180, justifyContent: 'flex-end', paddingTop: appSpacing.sm, paddingHorizontal: 17, paddingBottom: 80 },
+  splash: { ...StyleSheet.absoluteFillObject }, splashDot: { position: 'absolute', width: 5, height: 5, borderRadius: appRadii.r3, backgroundColor: theme.sky },
+  controls: { flex: 1, minHeight: 180, justifyContent: 'flex-end', paddingTop: appSpacing.sm, paddingHorizontal: appSpacing.lgMedium, paddingBottom: 80 },
   drawerScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.nightDeep, zIndex: 8 },
   drawer: { position: 'absolute', left: 17, right: 17, bottom: 80, height: 138, overflow: 'hidden', justifyContent: 'flex-start', borderRadius: appRadii.card, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.violetLine, zIndex: 9 },
   drawerRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
-  handleArea: { height: 44, alignItems: 'center', justifyContent: 'center' }, handleTouch: { width: 64, height: 44, alignItems: 'center', justifyContent: 'center' }, handle: { width: 46, height: 6, borderRadius: 3 },
-  roundAction: { minWidth: 70, minHeight: 70, alignItems: 'center', justifyContent: 'center', gap: appSpacing.xs }, actionLabel: { color: theme.ink, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  stat: { minWidth: 76, alignItems: 'center', gap: 3 }, statValue: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize }, statLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
-  errorText: { color: theme.berryDeep, textAlign: 'center', fontFamily: typography.bodyBold, fontSize: appTextStyles.caption.fontSize },
+  handleArea: { height: 44, alignItems: 'center', justifyContent: 'center' }, handleTouch: { width: 64, height: 44, alignItems: 'center', justifyContent: 'center' }, handle: { width: 46, height: 6, borderRadius: appRadii.r3 },
+  roundAction: { minWidth: 70, minHeight: 70, alignItems: 'center', justifyContent: 'center', gap: appSpacing.xs }, actionLabel: { color: theme.ink, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  stat: { minWidth: 76, alignItems: 'center', gap: appSpacing.microPlus }, statValue: { color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.screenTitle.fontSize }, statLabel: { color: theme.inkSoft, fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
+  errorText: { color: theme.berryDeep, textAlign: 'center', fontFamily: typography.bodyBold, fontSize: appTextStyles.figmaCaption.fontSize },
   dock: { position: 'absolute', bottom: 8, left: 17, right: 17, height: 65, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderRadius: appRadii.hero, backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.violetLine, zIndex: 10 },
   dockButton: { minWidth: 56, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: appRadii.card }, dockSelected: { backgroundColor: theme.violetTint },
-  flyingNumber: { position: 'absolute', top: 90, right: 25, paddingHorizontal: appSpacing.sm, paddingVertical: 3, borderRadius: 10, backgroundColor: theme.paper },
+  flyingNumber: { position: 'absolute', top: 90, right: 25, paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.microPlus, borderRadius: appRadii.compact, backgroundColor: theme.paper },
   flyingText: { color: theme.violetDeep, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
 }));

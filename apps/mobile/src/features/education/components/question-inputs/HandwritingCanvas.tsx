@@ -325,14 +325,14 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   canvasTouch: { backgroundColor: learningDocumentColors.paper, height: HEIGHT, width: '100%' },
   svg: { backgroundColor: learningDocumentColors.paper },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
-  action: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: 10, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: appSpacing.md },
+  action: { alignItems: 'center', backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.compact, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: appSpacing.md },
   toggle: { alignSelf: 'flex-start' },
   primary: { backgroundColor: theme.violetDeep, borderColor: theme.violetDeep, flexGrow: 1 },
   selected: { backgroundColor: theme.violetTint, borderColor: theme.violetDeep },
   disabled: { opacity: 0.5 },
   actionText: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   primaryText: { color: theme.onAccent },
-  preview: { alignSelf: 'stretch', height: 180, backgroundColor: learningDocumentColors.paper, borderRadius: 10 },
+  preview: { alignSelf: 'stretch', height: 180, backgroundColor: learningDocumentColors.paper, borderRadius: appRadii.compact },
 }));
 
 function invalidateEpoch(epochRef: { current: number }) {

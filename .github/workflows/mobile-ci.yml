@@ -1,27 +1,32 @@
-name: Mobile CI
+name: MemoPal CI
 
 on:
   pull_request:
     paths:
       - "apps/mobile/**"
+      - "apps/admin/package.json"
+      - ".github/workflows/build-mobile-*.yml"
+      - ".github/scripts/check-mobile-build.mjs"
       - "shared/**"
+      - "deploy/journey-vocabulary.audit.json"
+      - "deploy/compare-journey-publication*"
       - "package.json"
       - "package-lock.json"
-      - ".github/workflows/build-mobile-android.yml"
-      - ".github/workflows/build-mobile-production.yml"
-      - ".github/workflows/build-mobile-ios-unsigned.yml"
       - ".github/workflows/mobile-ci.yml"
   push:
     branches: [main, uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
     paths:
       - "apps/mobile/**"
+      - "apps/admin/package.json"
+      - ".github/workflows/build-mobile-*.yml"
+      - ".github/scripts/check-mobile-build.mjs"
       - "shared/**"
+      - "deploy/journey-vocabulary.audit.json"
+      - "deploy/compare-journey-publication*"
       - "package.json"
       - "package-lock.json"
-      - ".github/workflows/build-mobile-android.yml"
-      - ".github/workflows/build-mobile-production.yml"
-      - ".github/workflows/build-mobile-ios-unsigned.yml"
       - ".github/workflows/mobile-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,7 +37,7 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, lint, and test
+    name: Check and bundle MemoPal
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,5 +54,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check mobile app
+      - name: Check the mobile workspace
         run: npm run check:mobile
+
+      - name: Check packaged Journey content mapping
+        run: npm run test:deploy
+
+      - name: Bundle Web, Android and iOS
+        working-directory: apps/mobile
+        run: npx expo export --platform all --output-dir "$RUNNER_TEMP/memopal-export"

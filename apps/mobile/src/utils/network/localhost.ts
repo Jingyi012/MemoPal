@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { NativeModules, Platform } from 'react-native';
+import { mapLocalhostForPlatform } from './localhostMapping';
 
 function normalizeHost(rawValue: string | undefined | null) {
   if (!rawValue) return null;
@@ -36,18 +37,40 @@ function normalizeHost(rawValue: string | undefined | null) {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null
+    ? value as Record<string, unknown>
+    : undefined;
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
 function resolveMetroScriptHost() {
-  return normalizeHost((NativeModules as any)?.SourceCode?.scriptURL);
+  const nativeModules = asRecord(NativeModules);
+  const sourceCode = asRecord(nativeModules?.SourceCode);
+  return normalizeHost(asString(sourceCode?.scriptURL));
 }
 
 function resolveExpoHost() {
+  const constants = asRecord(Constants);
+  const expoGoConfig = asRecord(constants?.expoGoConfig);
+  const expoConfig = asRecord(constants?.expoConfig);
+  const expoConfigExtra = asRecord(expoConfig?.extra);
+  const expoGoExtra = asRecord(expoConfigExtra?.expoGo);
+  const manifest = asRecord(constants?.manifest);
+  const manifest2 = asRecord(constants?.manifest2);
+  const manifest2Extra = asRecord(manifest2?.extra);
+  const manifest2ExpoGo = asRecord(manifest2Extra?.expoGo);
+  const manifest2ExpoClient = asRecord(manifest2Extra?.expoClient);
   const candidates = [
-    (Constants as any)?.expoGoConfig?.debuggerHost as string | undefined,
-    (Constants.expoConfig as any)?.hostUri as string | undefined,
-    (Constants.expoConfig as any)?.extra?.expoGo?.debuggerHost as string | undefined,
-    (Constants as any)?.manifest?.debuggerHost as string | undefined,
-    (Constants as any)?.manifest2?.extra?.expoGo?.debuggerHost as string | undefined,
-    (Constants as any)?.manifest2?.extra?.expoClient?.hostUri as string | undefined,
+    asString(expoGoConfig?.debuggerHost),
+    asString(expoConfig?.hostUri),
+    asString(expoGoExtra?.debuggerHost),
+    asString(asRecord(manifest?.extra)?.debuggerHost),
+    asString(manifest2ExpoGo?.debuggerHost),
+    asString(manifest2ExpoClient?.hostUri),
     resolveMetroScriptHost(),
     process.env.EXPO_PUBLIC_DEV_HOST,
   ];
@@ -65,32 +88,6 @@ export function trimTrailingSlash(url: string) {
 }
 
 export function mapLocalhostForExpoGo(url: string) {
-  if (!__DEV__ || Platform.OS === 'web') return trimTrailingSlash(url);
-
-  try {
-    const parsed = new URL(url);
-    if (
-      parsed.hostname !== 'localhost' &&
-      parsed.hostname !== '127.0.0.1' &&
-      parsed.hostname !== '::1'
-    ) {
-      return trimTrailingSlash(parsed.toString());
-    }
-
-    const expoHost = resolveExpoHost();
-    if (expoHost) {
-      parsed.hostname = expoHost;
-      return trimTrailingSlash(parsed.toString());
-    }
-
-    if (Platform.OS === 'android') {
-      parsed.hostname = '10.0.2.2';
-      return trimTrailingSlash(parsed.toString());
-    }
-
-    return trimTrailingSlash(parsed.toString());
-  } catch {
-    return trimTrailingSlash(url);
-  }
+  return mapLocalhostForPlatform(url, Platform.OS, resolveExpoHost(), __DEV__);
 }
 

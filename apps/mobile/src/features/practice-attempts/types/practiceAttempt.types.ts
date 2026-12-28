@@ -43,6 +43,10 @@ export type PracticeAttempt = Auditable & {
 export type DueMemoryReview = Auditable & {
   id: string;
   memorySetId: string;
+  courseId?: string | null;
+  courseIsPublic?: boolean;
+  objectiveId?: string | null;
+  assessmentId?: string | null;
   memorySetTitle: string;
   techniqueKey: 'palace' | 'number-peg';
   palaceSceneId?: string | null;
@@ -60,6 +64,9 @@ export type PracticeActivityDay = {
   date: string;
   sessions: number;
 };
+
+export type PracticeActivityKind = 'lesson' | 'practice' | 'review';
+export type PracticeActivity = { completedAt: string; durationMs: number | null; kind?: PracticeActivityKind };
 
 export type PracticeStats = {
   sessionsCompleted: number;

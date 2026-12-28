@@ -1,19 +1,43 @@
+import { canRetainDraft, queryNotice } from '../src/core/network/queryNotice.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getNumberPegStoryHint, maskNumberPegAnswer } from '../src/features/number-peg/utils/numberPegHints.ts';
 import { reinforceRecallQueue, restoreRecallQueue, getSavedReviewItemIds } from '../src/features/practice-attempts/utils/recallRound.ts';
 import { isReviewOverdue } from '../src/features/practice-attempts/utils/reviewDate.ts';
-import { selectReviewSessionItems, getReviewTiming } from '../src/features/practice-attempts/utils/reviewSession.ts';
+import { selectReviewSessionItems, getReviewTiming, shouldStartReviewInRecall } from '../src/features/practice-attempts/utils/reviewSession.ts';
+import { summarizeScheduledReviews } from '../src/features/practice-attempts/utils/reviewDashboard.ts';
+
+test('review dashboard keeps the latest schedule when a word crosses the due boundary', () => {
+  const row = (memoryItemId, updatedAt, intervalDays, lastResultCorrect = true) =>
+    ({ memoryItemId, updatedAt, intervalDays, lastResultCorrect });
+  const stale = row('apple', '2026-10-08T12:00:00Z', 0, false);
+  const corrected = row('apple', '2026-10-09T12:00:00Z', 1);
+  const assisted = row('pear', '2026-10-03T12:00:00Z', 0);
+  const missed = row('plum', '2026-10-09T12:00:00Z', 0, false);
+  assert.deepEqual(
+    summarizeScheduledReviews([stale, missed], [corrected, assisted, missed]),
+    { weak: [missed, assisted] },
+  );
+  assert.deepEqual(summarizeScheduledReviews([], []), { weak: [] });
+});
 
 test('review subsets use server eligibility and preserve original peg positions', () => {
   const items = [{ id: 'a', position: 1 }, { id: 'b', position: 4 }, { id: 'c', position: 7 }];
   const progress = [{ memoryItemId: 'a', dueAt: '2099-01-01', isDue: true },
-    { memoryItemId: 'b', dueAt: '2000-01-01', isDue: false },
+    { memoryItemId: 'b', dueAt: '2000-01-01', isDue: false, needsRelearning: true },
     { memoryItemId: 'c', dueAt: null, isDue: false }];
   assert.deepEqual(selectReviewSessionItems(items, progress, 'due'), [items[0]]);
   assert.deepEqual(selectReviewSessionItems(items, progress, 'learn'), [items[2]]);
+  assert.deepEqual(selectReviewSessionItems(items, progress, 'weak'), [items[1]]);
   assert.deepEqual(selectReviewSessionItems(items, progress, 'browse'), items);
   assert.deepEqual(selectReviewSessionItems(items, [], 'due'), []);
+});
+
+test('due and weak review flows open directly in recall while learn and browse do not', () => {
+  assert.equal(shouldStartReviewInRecall('due'), true);
+  assert.equal(shouldStartReviewInRecall('weak'), true);
+  assert.equal(shouldStartReviewInRecall('learn'), false);
+  assert.equal(shouldStartReviewInRecall('browse'), false);
 });
 
 test('resuming a subset retains its reinforcement queue without adding other items', () => {
@@ -55,51 +79,37 @@ test('later retries cannot reduce previously used hints or inflate actual attemp
   assert.equal(answered[0].hintCount, 3);
   assert.equal(answered[0].attemptCount, 1);
 });
-import {
-  getSpellingHint,
-  isRecallAnswerCorrect,
-  normalizeRecallAnswer,
-  upsertRecallResponse,
-} from '../src/features/practice-attempts/utils/recall.ts';
-import {
-  buildTechniqueRoute,
-  recommendTechnique,
-} from '../src/features/memory-composer/utils/techniqueRecommendation.ts';
-import {
-  parseBulkItems,
-  parseComposerGoal,
-  parseComposerItems,
-  suggestMemoryTitle,
-} from '../src/features/memory-composer/utils/composerParams.ts';
-import {
-  buildAllNumberPegItems,
-  buildNumberPegItems,
-  buildPegScene,
-  applyNumberPegDefinitions,
-  getUnlockedPegCount,
-  getPegUnlockLevel,
-} from '../src/features/number-peg/utils/numberPegMap.ts';
-import {
-  choosePalaceScene,
-  getAvailablePalaceScenes,
-  getPalaceCapacityMessage,
-  getPalaceCapacityShortfall,
-  getLargestPalaceCapacity,
-  getPalaceLoci,
-  sceneFitsPalaceItems,
-} from '../src/features/palace-scenes/utils/palaceCapacity.ts';
+import { getSpellingHint, isRecallAnswerCorrect, normalizeRecallAnswer, upsertRecallResponse } from '../src/features/practice-attempts/utils/recall.ts';
+import { courseImportDestination } from '../src/features/memory-composer/utils/composerParams.ts';
+
+test('old course links keep the saved memory identity when no edit is pending', () => {
+  assert.deepEqual(courseImportDestination({ memorySetId: ['saved'] }), { memorySetId: 'saved' });
+  assert.deepEqual(courseImportDestination({ memorySetId: 'saved', draftDirty: '0', items: '["a"]' }), { memorySetId: 'saved' });
+});
+
+test('legacy unsaved words open the shared course editor without overwriting a memory', () => {
+  const items = ['one', 'one', 'two'];
+  assert.deepEqual(courseImportDestination({ memorySetId: 'saved', items: encodeURIComponent(JSON.stringify(items)), title: 'List', sceneId: 'room' }),
+    { initialWords: items.join('\n'), initialTitle: 'List', initialRoom: 'room' });
+});
+
+test('legacy scan handoff never discards a pending scan in favor of a saved copy', () => {
+  assert.equal(courseImportDestination({ memorySetId: 'saved', ocrDraftId: 'scan' }).memorySetId, undefined);
+});
+import { parseBulkItems, parseComposerGoal, parseComposerItems, suggestMemoryTitle } from '../src/features/memory-composer/utils/composerParams.ts';
+import { buildAllNumberPegItems, buildNumberPegItems, buildPegScene, applyNumberPegDefinitions, getUnlockedPegCount, getPegUnlockLevel } from '../src/features/number-peg/utils/numberPegMap.ts';
+import { choosePalaceScene, getAvailablePalaceScenes, getPalaceCapacityMessage, getPalaceCapacityShortfall, getLargestPalaceCapacity, getPalaceLoci, palaceSceneAspectRatio, sceneFitsPalaceItems } from '../src/features/palace-scenes/utils/palaceCapacity.ts';
+
+test('uses the locus authoring canvas ratio for starter and custom rooms', () => {
+  assert.equal(palaceSceneAspectRatio('palace-guest-living-room'), 3 / 2);
+  assert.equal(palaceSceneAspectRatio('custom-room'), 4 / 3);
+});
 import { getLevelTitleForLevel } from '../src/features/gamification/shared/utils/levelTitles.ts';
-import { groupMemoryReviews } from '../src/features/practice-attempts/utils/reviewGrouping.ts';
-import {
-  createPalaceAssociation,
-  ensurePalaceAssociations,
-  getAssociationText,
-} from '../src/features/palace-scenes/utils/palaceAuthoring.ts';
+import { groupCourseReviews, groupMemoryReviews } from '../src/features/practice-attempts/utils/reviewGrouping.ts';
+import { createPalaceAssociation, ensurePalaceAssociations, getAssociationText } from '../src/features/palace-scenes/utils/palaceAuthoring.ts';
+import { buildPalaceMemorySetRequest } from '../src/features/palace-scenes/utils/palaceMemorySetRequest.ts';
 import { getNetworkUiState, isNetworkStateOnline } from '../src/core/network/networkState.ts';
-import {
-  getPalaceLocusDescription,
-  getPalaceLocusName,
-} from '../src/features/palace-scenes/utils/palaceLocalization.ts';
+import { getPalaceLocusDescription, getPalaceLocusName } from '../src/features/palace-scenes/utils/palaceLocalization.ts';
 
 const makeScene = (id, locusCount) => ({
   id,
@@ -176,17 +186,30 @@ test('keeps Palace associations vivid and editable per locus', () => {
   );
 });
 
-test('recommends the right module for common memory goals', () => {
-  assert.equal(recommendTechnique('spelling', 5), 'number-peg');
-  assert.equal(recommendTechnique('facts', 3), 'palace');
-  assert.equal(recommendTechnique('ordered-list', 11), 'palace');
-});
+test('builds a private Palace Memory Set request from authored items and loci', () => {
+  const request = buildPalaceMemorySetRequest({
+    clientCreateId: 'client-create-1',
+    memoryFolderId: 'folder-1',
+    expectedVersion: 3,
+    title: 'Biology terms',
+    goalType: 'facts',
+    sceneId: 'room-1',
+    items: [{ answer: 'mitosis', hint: 'cell division' }, { answer: 'meiosis' }],
+    loci: [{ id: 'door', name: 'front door' }, { id: 'sofa', name: 'blue sofa' }],
+    associations: ['A vivid custom scene', ''],
+  });
 
-test('builds a handoff route without losing the prepared list', () => {
-  const route = buildTechniqueRoute('number-peg', 'Friday spelling', 'spelling', ['rhythm', 'separate']);
-  assert.match(route, /^\/number-peg\/build\?/);
-  assert.match(route, /title=Friday%20spelling/);
-  assert.match(route, /items=%5B%22rhythm%22%2C%22separate%22%5D/);
+  assert.equal(request.visibility, 'private');
+  assert.equal(request.techniqueKey, 'palace');
+  assert.equal(request.expectedVersion, 3);
+  assert.deepEqual(request.items, [
+    { position: 1, prompt: 'Recall locus 1', answer: 'mitosis', hint: 'cell division' },
+    { position: 2, prompt: 'Recall locus 2', answer: 'meiosis', hint: undefined },
+  ]);
+  assert.deepEqual(request.techniquePlan.palaceBindings, [
+    { itemPosition: 1, locusId: 'door', associationText: 'A vivid custom scene', isCustomScene: true },
+    { itemPosition: 2, locusId: 'sofa', associationText: 'meiosis comes alive at the blue sofa.', isCustomScene: true },
+  ]);
 });
 
 test('number peg hints use the actual story and hide every occurrence of the answer', () => {
@@ -273,20 +296,6 @@ test('day-based reviews only become overdue on the next local date', () => {
   assert.equal(isReviewOverdue({ ...review, dueAt: new Date(2026, 8, 16, 16).toISOString(), intervalDays: 0, lastResultCorrect: false }, now), false);
 });
 
-test('continues imported drafts through either technique without losing their identity or collection', () => {
-  for (const technique of ['number-peg', 'palace']) {
-    const route = buildTechniqueRoute(technique, 'Edited title', 'ordered-list', ['China', 'Japan'], undefined, 'global', 'folder-1',
-      { memorySetId: 'draft-1', expectedVersion: '3', description: 'A & B' });
-    const url = new URL(route, 'https://example.test');
-    assert.equal(url.pathname, technique === 'palace' ? '/palaces/build' : '/number-peg/build');
-    assert.equal(url.searchParams.get('memorySetId'), 'draft-1');
-    assert.equal(url.searchParams.get('expectedVersion'), '3');
-    assert.equal(url.searchParams.get('memoryFolderId'), 'folder-1');
-    assert.equal(url.searchParams.get('description'), 'A & B');
-    assert.deepEqual(JSON.parse(url.searchParams.get('items')), ['China', 'Japan']);
-  }
-});
-
 test('preserves hint usage without treating it as another answer attempt', () => {
   const hinted = [{ memoryItemId: 'item-1', isCorrect: false, attemptCount: 0, responseMs: 0, hintCount: 2 }];
   const answered = upsertRecallResponse(hinted, 'item-1', true, 180, 2);
@@ -311,13 +320,6 @@ test('uses localized Palace locus copy and keeps custom copy as fallback', () =>
   assert.equal(getPalaceLocusDescription(locus, 'zh', 'fallback'), '台灯是一个清晰的记忆停靠点。');
   assert.equal(getPalaceLocusName({ name: 'My sofa' }, 'zh'), 'My sofa');
   assert.equal(getPalaceLocusDescription({ name: 'My sofa' }, 'en', 'fallback'), 'fallback');
-});
-
-test('builds a Palace handoff with its scene and composer origin', () => {
-  const route = buildTechniqueRoute('palace', 'Biology chapter', 'facts', ['cells'], 'scene-42', 'global');
-  assert.match(route, /^\/palaces\/build\?/);
-  assert.match(route, /sceneId=scene-42/);
-  assert.match(route, /origin=global/);
 });
 
 test('parses a shared composer payload and creates a useful title', () => {
@@ -452,4 +454,60 @@ test('resolves configurable level titles from the nearest configured level', () 
   assert.equal(getLevelTitleForLevel(1, titles).titleEn, 'Starter');
   assert.equal(getLevelTitleForLevel(7, titles).titleZh, '回忆游侠');
   assert.equal(getLevelTitleForLevel(12, titles).titleEn, 'Mind Pilot');
+});
+
+test('a cold screen distinguishes disconnection, failure, retry and a valid empty result', () => {
+  const request = { isPending: true, isError: false, isPaused: true };
+  const failed = { isPending: false, isError: true, isPaused: false };
+  assert.equal(queryNotice([], false), 'none');
+  assert.equal(queryNotice([request], false), 'unavailable');
+  assert.equal(queryNotice([{ ...request, isPaused: false }], true), 'loading');
+  assert.equal(queryNotice([failed], true), 'error');
+  assert.equal(queryNotice([failed], false), 'unavailable');
+  assert.equal(queryNotice([{ ...failed, isFetching: true }], true), 'loading');
+  assert.equal(queryNotice([{ ...failed, isError: false, data: [] }], true), 'none');
+});
+
+test('protected course details require a successful access check even with cached content', () => {
+  const cached = { isFetchedAfterMount: false, isPending: false, isError: false, data: [] };
+  assert.equal(queryNotice([cached], false, true), 'unavailable');
+  assert.equal(queryNotice([cached], true, true), 'loading');
+  assert.equal(queryNotice([{ ...cached, isError: true }], true, true), 'error');
+  assert.equal(queryNotice([{ ...cached, isFetchedAfterMount: true }], true, true), 'none');
+});
+
+test('grouped queries keep cached results and avoid offline errors or indefinite spinners', () => {
+  const pending = { isPending: true, isError: false, isPaused: false };
+  const cached = { ...pending, data: [], isPending: false };
+  const failed = { ...pending, isPending: false, isError: true };
+  assert.equal(queryNotice([pending, pending], true), 'loading');
+  assert.equal(queryNotice([cached, failed, failed], true), 'error');
+  assert.equal(queryNotice([cached, failed], false), 'none');
+  assert.equal(queryNotice([{ ...failed, isFetching: true }], true), 'loading');
+  assert.equal(queryNotice([{ ...pending, isPaused: true }], false), 'unavailable');
+  assert.equal(queryNotice([cached], true), 'none');
+});
+
+test('only an already open draft survives a transient refresh failure', () => {
+  const disconnected = { isAxiosError: true };
+  assert.equal(canRetainDraft(false, [disconnected]), false);
+  assert.equal(canRetainDraft(true, [null, disconnected]), true);
+  assert.equal(canRetainDraft(true, [{ response: { status: 503 } }]), true);
+  for (const status of [401, 403, 404, 410]) {
+    assert.equal(canRetainDraft(true, [disconnected, { response: { status } }]), false);
+  }
+});
+
+test('review groups lessons by course, prioritizes due items and keeps unlinked sets separate', () => {
+  const lesson = (memorySetId, courseId, courseIsPublic = false) => ({
+    review: { memorySetId, courseId, courseIsPublic }, itemCount: 2,
+  });
+  const due = lesson('one', 'shared');
+  const later = lesson('two', 'shared');
+  const courses = groupCourseReviews([due], [
+    later, due, lesson('three', 'shared', true), lesson('four'), lesson('five'),
+  ]);
+  assert.equal(courses.length, 4);
+  assert.deepEqual(courses[0].lessons, [due, later]);
+  assert.deepEqual(courses.map(course => course.dueCount), [2, 0, 0, 0]);
 });

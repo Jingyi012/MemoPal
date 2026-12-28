@@ -1,5 +1,5 @@
 import api from '@/core/api/apiClient';
-import type { GeneralResponse } from '@/core/types/general';
+import type { GeneralResponse, PagedResponse } from '@/core/types/general';
 import { readEducationAttemptQuestion, type EducationAttemptQuestionDto } from './educationAttempt.api';
 import type {
   EducationPracticeItem,
@@ -8,6 +8,7 @@ import type {
   EducationPublicPracticeAssessment,
   EducationPublicPracticeAnswerResult,
   EducationPublicPracticeHistoryItem,
+  EducationPublicVocabularyItem,
   EducationGuidedCourseProgress,
   EducationGuidedLearningSession,
   EducationGuidedCheckResult,
@@ -37,11 +38,19 @@ function guidedBase(classroomId?: string) {
     : '/v1/education/guided';
 }
 
+function readGuidedSession(dto: GuidedSessionDto): EducationGuidedLearningSession {
+  return { ...dto, questions: dto.questions.map(item => ({
+    ...item,
+    question: { ...readEducationAttemptQuestion(item.question), objectiveTitle: item.objectiveTitle },
+  })) };
+}
+
 export const educationPracticeApi = {
   async getGuidedHomeProgress(): Promise<EducationGuidedCourseProgress | null> {
     const response = await api.get<GeneralResponse<EducationGuidedCourseProgress | null>>(
       '/v1/education/guided/courses/home-progress');
-    return readData(response.data, 'Could not load your current learning course.');
+    if (!response.data.success) throw new Error(response.data.message ?? 'Could not load your current learning course.');
+    return response.data.data ?? null;
   },
   async getGuidedCourseProgress(courseId: string, classroomId?: string): Promise<EducationGuidedCourseProgress> {
     const response = await api.get<GeneralResponse<EducationGuidedCourseProgress>>(
@@ -54,21 +63,18 @@ export const educationPracticeApi = {
     return readData(response.data, 'Could not load this lesson introduction.');
   },
   async startOrResumeGuidedSession(courseId: string, assessmentId: string, classroomId?: string): Promise<EducationGuidedLearningSession> {
-    const response = await api.post<GeneralResponse<EducationGuidedLearningSession>>(
+    const response = await api.post<GeneralResponse<GuidedSessionDto>>(
       `${guidedBase(classroomId)}/courses/${encodeURIComponent(courseId)}/assessments/${encodeURIComponent(assessmentId)}/sessions`);
-    return readData(response.data, 'Could not open this learning lesson.');
+    return readGuidedSession(readData(response.data, 'Could not open this learning lesson.'));
   },
   async getGuidedSession(sessionId: string, classroomId?: string): Promise<EducationGuidedLearningSession> {
     const response = await api.get<GeneralResponse<GuidedSessionDto>>(
       `${guidedBase(classroomId)}/sessions/${encodeURIComponent(sessionId)}`);
     const dto = readData(response.data, 'Could not restore this learning session.');
-    return { ...dto, questions: dto.questions.map(item => ({
-      ...item,
-      question: { ...readEducationAttemptQuestion(item.question), objectiveTitle: item.objectiveTitle },
-    })) };
+    return readGuidedSession(dto);
   },
   async checkGuidedAnswer(sessionId: string, questionId: string, request: {
-    requestId: string; expectedVersion: number; answer: EducationAttemptAnswerDto;
+    requestId: string; expectedVersion: number; answer: EducationAttemptAnswerDto; deferToRoomRecall?: boolean;
   }, classroomId?: string): Promise<EducationGuidedCheckResult> {
     const response = await api.post<GeneralResponse<EducationGuidedCheckResult>>(
       `${guidedBase(classroomId)}/sessions/${encodeURIComponent(sessionId)}/questions/${encodeURIComponent(questionId)}/check`, request);
@@ -105,6 +111,12 @@ export const educationPracticeApi = {
   async getPublicPracticeHistory(): Promise<readonly EducationPublicPracticeHistoryItem[]> {
     const response = await api.get<GeneralResponse<readonly EducationPublicPracticeHistoryItem[]>>('/v1/education/public/practice-history');
     return readData(response.data, 'Could not load your learning history.');
+  },
+  async getPublicVocabularyPage(pageNumber: number) {
+    const response = await api.get<PagedResponse<readonly EducationPublicVocabularyItem[]>>('/v1/education/public/vocabulary', {
+      params: { pageNumber },
+    });
+    return { ...response.data.pagination, items: readData(response.data, 'Could not load your course vocabulary.') };
   },
   async clearPublicPracticeHistory(): Promise<number> {
     const response = await api.delete<GeneralResponse<number>>('/v1/education/public/practice-history');

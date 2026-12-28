@@ -4,8 +4,12 @@ export type OcrDraft = {
   title?: string;
   goalType?: string;
   languageCode?: string;
+  source?: 'predefined-lesson';
+  wordEntries?: { text: string; meaning: string | null }[];
+  automatic?: boolean;
   groupSize?: number | null;
   studyEditor?: StudyEditorSnapshot;
+
 };
 
 const drafts = new Map<string, OcrDraft>();

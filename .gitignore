@@ -1,6 +1,7 @@
 .vs
 
 # Local environment and secrets
+**/appsettings.Stripe.local.json
 .env
 .env.*
 !.env.example
@@ -49,3 +50,5 @@ Thumbs.db
 
 apps/memopal-journey
 /.artifacts/
+**/.memopal-keys/
+**/.memopal-store/

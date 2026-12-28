@@ -1,7 +1,14 @@
+import { withLandmarkTranslation } from './palaceLocalization.ts';
 import type { PalaceScene } from '@/features/palace-scenes/types/palaceScene.types';
 
+/** Locus positions are measured against these cropped scene canvases. */
+export function palaceSceneAspectRatio(sceneId: string) {
+  return sceneId === 'palace-guest-living-room' ? 3 / 2 : 4 / 3;
+}
+
 export function getPalaceLoci(scene: PalaceScene | undefined) {
-  return scene?.loci.slice().sort((a, b) => a.position - b.position) ?? [];
+  const loci = scene?.loci.slice().sort((a, b) => a.position - b.position) ?? [];
+  return scene?.isTemplate ? loci.map(withLandmarkTranslation) : loci;
 }
 
 export function getPalaceCapacity(scene: PalaceScene | undefined) {

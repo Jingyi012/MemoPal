@@ -12,6 +12,7 @@ export function useAppearance() {
   });
 
   return {
+    query,
     items: query.data ?? [],
     isLoading: query.isLoading,
     refetch: query.refetch,

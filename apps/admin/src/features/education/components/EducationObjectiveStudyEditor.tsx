@@ -1,3 +1,5 @@
+import { WordPictures } from './WordPictures';
+import { spreadsheet } from './pictureImport';
 import { EducationStudyIllustrationFields } from './EducationStudyIllustrationFields';
 import { useMemo, useRef, useState } from 'react';
 import { App, Button, Card, Checkbox, Descriptions, Divider, Form, Input, Modal, Select, Space, Spin, Table, Tag, Typography, Upload } from 'antd';
@@ -93,14 +95,18 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url;
     anchor.download = chinese ? 'education-study-items-zh-Hans.csv' : 'education-study-items-en.csv'; anchor.click(); URL.revokeObjectURL(url);
   };
+  const [previewRows,setPreviewRows]=useState<ReturnType<typeof parseCsvText>['preview']>([]);
+  const refsByKey=Object.fromEntries(previewRows.filter(r=>r.ref).map(r=>[r.stableKey,r.ref]));
   const inspectFile = async (file: File) => {
     setPreflight(null);
     if (file.size > 1024 * 1024) { setImportData(null); message.error(t('fileTooLarge')); return false; }
     if (importKind === 'csv') {
       try {
         const bytes = await file.arrayBuffer();
-        const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        setImportData(parseCsvText(content).canonicalCsv);
+        const content = file.name.toLowerCase().endsWith(".xlsx") ? await spreadsheet(file) : new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        const parsed=parseCsvText(content);
+        setPreviewRows(parsed.preview);
+        setImportData(parsed.canonicalCsv);
       } catch { setImportData(null); message.error(t('nonUtf8')); }
     } else {
       try {
@@ -145,6 +151,7 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
   </Space>;
 
   return <Card className="education-study-editor" title={wordCourse ? (zh ? '词表' : 'Word list') : `${t('studyContent')} · ${t(typeHint.label)}`} extra={<div className="education-study-card-actions">{headerActions}</div>}>
+    {wordCourse && <WordPictures rows={ordered} refsByKey={refsByKey} />}
     {!wordCourse && <Typography.Paragraph type="secondary">{t(typeHint.description)}{' · '}{t(typeHint.fit === 'ordinaryPractice' ? typeHint.fit : (selectedType === 'NumberDate' || selectedType === 'FormulaSymbols' ? 'suitablePeg' : selectedType === 'VerbatimText' || selectedType === 'LabelDiagram' ? 'suitablePalace' : typeHint.fit))}</Typography.Paragraph>}
     <Form layout="vertical" className="education-study-metadata">
       <Space wrap align="start" className="education-study-metadata-fields">
@@ -191,8 +198,10 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
         <Button icon={<DownloadOutlined />} onClick={() => downloadTemplate(false)}>{t('templateEnglish')}</Button>
         <Button icon={<DownloadOutlined />} onClick={() => downloadTemplate(true)}>{t('templateChinese')}</Button>
       </Space>
-      {importKind === 'csv' ? <Upload beforeUpload={inspectFile} maxCount={1} accept=".csv,text/csv"><Button>{t('csvUpload')}</Button></Upload>
+      {importKind === 'csv' ? <Upload beforeUpload={inspectFile} maxCount={1} accept=".csv,.xlsx,text/csv"><Button>{t('csvUpload')} / Excel (.xlsx)</Button></Upload>
         : <Input.TextArea aria-label={t('jsonPaste')} placeholder={t('jsonPaste')} rows={8} onChange={event => { setPreflight(null); try { const value = JSON.parse(event.target.value) as EducationStudyItemRequest[]; setImportData(Array.isArray(value) ? value : null); } catch { setImportData(null); } }} />}
+      {wordCourse && importKind==='csv' && <><p>Optional columns · ImageKey, ImageFile, ImageURL. Upload images or ZIP in Word images.</p>
+        {importData && <WordPictures preview rows={previewRows} refsByKey={refsByKey}/>}</>}
       <Button style={{ marginTop: 12 }} loading={preflighting} disabled={importData === null} onClick={() => void preflightImport()}>{t('runPreflight')}</Button>
       {preflight && <div aria-live="polite">
         <Divider /><Typography.Title level={5}>{t('summary')}</Typography.Title>
@@ -248,4 +257,3 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
 export function EducationObjectiveStudyEditor({ courseId, objective, isPublic, wordCourse = false }: { courseId: string; objective: EducationObjectiveDto; isPublic: boolean; wordCourse?: boolean }) {
   return <StudyItemEditor key={objective.id} courseId={courseId} objective={objective} isPublic={isPublic} wordCourse={wordCourse} />;
 }
-

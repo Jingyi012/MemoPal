@@ -1,10 +1,8 @@
-import { billingApi } from '@/features/subscription/api/billing';
-import { SubscriptionEntitlement } from '@/features/subscription/types/subscription';
+import { queryClient } from '@/utils/queryClient';
 
-export async function syncEntitlementToLocal(_userId?: string): Promise<SubscriptionEntitlement | null> {
-  try {
-    return await billingApi.getEntitlement();
-  } catch {
-    return null;
-  }
+export const entitlementKey = (userId?: string) => ['subscription-entitlement', userId] as const;
+
+// Referral rewards and purchases must refresh the same account-level observer.
+export function syncEntitlementToLocal() {
+  return queryClient.invalidateQueries({ queryKey: ['subscription-entitlement'] });
 }

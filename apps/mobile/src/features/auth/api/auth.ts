@@ -22,6 +22,16 @@ export type ApiClientError = Error & {
   isNetworkError?: boolean;
 };
 
+type NativeUploadFile = { uri: string; name: string; type: string };
+type ReactNativeFormData = FormData & {
+  append(name: string, value: NativeUploadFile): void;
+};
+
+function appendNativeUploadFile(formData: FormData, fieldName: string, file: NativeUploadFile) {
+  // React Native accepts this file descriptor even though the DOM FormData type only allows Blob.
+  (formData as ReactNativeFormData).append(fieldName, file);
+}
+
 function firstStringValue(input: unknown): string | null {
   if (typeof input === 'string') {
     const trimmed = input.trim();
@@ -278,7 +288,7 @@ export const authApi = {
     }
   },
 
-  async uploadAvatar(fileUri: string, fileName = 'avatar.jpg'): Promise<string> {
+  async uploadAvatar(fileUri: string, fileName = 'avatar.jpg', webFile?: File): Promise<string> {
     try {
       const normalizedName = fileName || fileUri.split('/').pop() || 'avatar.jpg';
       const ext = normalizedName.split('.').pop()?.toLowerCase();
@@ -291,11 +301,12 @@ export const authApi = {
       const mimeType = (ext && mimeByExt[ext]) || 'image/jpeg';
 
       const formData = new FormData();
-      formData.append('file', {
+      if (webFile) formData.append('file', webFile, normalizedName);
+      else appendNativeUploadFile(formData, 'file', {
         uri: fileUri,
         name: normalizedName,
         type: mimeType,
-      } as any);
+      });
 
       const response = await api.post<GeneralResponse<{ avatarUrl: string }>>('/auth/avatar-upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },

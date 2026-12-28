@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { EducationCourseAiInput } from '../api/educationCourseDraft.api';
 
-export type EducationCourseGenerationRecovery = { requestId: string; input: EducationCourseAiInput; createdAt: number; maxCredits: number };
-const keyFor = (userId: string) => `@memopal/education-course-generation/${userId}`;
+export type EducationCourseGenerationRecovery = { groups?: string[]; requestId: string; input: EducationCourseAiInput; createdAt: number; maxCredits: number };
+const keyFor = (userId: string, source = 'editor') => `@memopal/education-course-generation${source === 'editor' ? '' : `-${source}`}/${userId}`;
 
 function isInput(value: unknown): value is EducationCourseAiInput {
   if (!value || typeof value !== 'object') return false;
@@ -18,12 +18,24 @@ function isInput(value: unknown): value is EducationCourseAiInput {
         && (entry.meaning === null || typeof entry.meaning === 'string')));
 }
 
-export async function saveEducationCourseGenerationRecovery(userId: string, value: EducationCourseGenerationRecovery): Promise<void> {
-  await AsyncStorage.setItem(keyFor(userId), JSON.stringify(value));
+export async function saveEducationCourseGenerationRecovery(userId: string, value: EducationCourseGenerationRecovery, source?: string): Promise<void> {
+  const key = keyFor(userId, source);
+  if (source === 'word-import') {
+    const pending = await AsyncStorage.getItem(key);
+    if (pending) {
+      const previous = JSON.parse(pending);
+      if (previous.requestId !== value.requestId) {
+        await AsyncStorage.setItem(key, JSON.stringify({ ...value, previous }));
+        return;
+      }
+      return;
+    }
+  }
+  await AsyncStorage.setItem(key, JSON.stringify(value));
 }
 
-export async function getEducationCourseGenerationRecovery(userId: string): Promise<EducationCourseGenerationRecovery | null> {
-  const value = await AsyncStorage.getItem(keyFor(userId));
+export async function getEducationCourseGenerationRecovery(userId: string, source?: string): Promise<EducationCourseGenerationRecovery | null> {
+  const value = await AsyncStorage.getItem(keyFor(userId, source));
   if (!value) return null;
   try {
     const parsed: unknown = JSON.parse(value);
@@ -31,13 +43,23 @@ export async function getEducationCourseGenerationRecovery(userId: string): Prom
     const candidate = parsed as Partial<EducationCourseGenerationRecovery>;
     if (typeof candidate.requestId !== 'string' || !/^course-[\w-]{1,100}$/.test(candidate.requestId)
       || typeof candidate.createdAt !== 'number' || !Number.isFinite(candidate.createdAt)
-      || typeof candidate.maxCredits !== 'number' || !Number.isInteger(candidate.maxCredits) || candidate.maxCredits < 0 || candidate.maxCredits > 100
-      || Date.now() - candidate.createdAt > 7 * 24 * 60 * 60 * 1000 || !isInput(candidate.input)) throw new Error('Invalid or expired recovery data');
+      || typeof candidate.maxCredits !== 'number' || !Number.isSafeInteger(candidate.maxCredits) || candidate.maxCredits < 0
+      || !isInput(candidate.input)) throw new Error('Invalid recovery data');
+    if (candidate.groups && (!Array.isArray(candidate.groups) || candidate.groups.length !== candidate.input.units.length ||
+      candidate.groups.some(id => typeof id !== 'string' || !id))) throw new Error('Invalid course groups');
+    if (source === 'word-import' && candidate.input.units.some(unit => unit.entries.some(entry => !/^word-\d+$/.test(entry.id))))
+      throw new Error('Invalid word list recovery data');
     return candidate as EducationCourseGenerationRecovery;
   }
-  catch { await AsyncStorage.removeItem(keyFor(userId)); return null; }
+  catch { throw new Error('Could not read saved course generation'); }
 }
 
-export async function clearEducationCourseGenerationRecovery(userId: string): Promise<void> {
-  await AsyncStorage.removeItem(keyFor(userId));
+export async function clearEducationCourseGenerationRecovery(userId: string, source?: string): Promise<void> {
+  const key = keyFor(userId, source);
+  if (source === 'word-import') {
+    const pending = await AsyncStorage.getItem(key);
+    const previous = pending && JSON.parse(pending).previous;
+    if (previous) return AsyncStorage.setItem(key, JSON.stringify(previous));
+  }
+  await AsyncStorage.removeItem(key);
 }

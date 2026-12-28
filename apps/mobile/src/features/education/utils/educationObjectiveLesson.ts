@@ -14,7 +14,7 @@ export function studyObjectivesForLesson(
   lesson: EducationGuidedLessonProgress | undefined,
   studiedObjectiveId?: string,
 ) {
-  if (!lesson || lesson.isStarted) return [];
+  if (!lesson) return [];
   return objectives.filter(objective => objective.id !== studiedObjectiveId
     && objective.studyItems.length > 0
     && lesson.objectives.some(item => item.objectiveId === objective.id)).map(objective => objective.id);

@@ -1,14 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useState } from 'react';
-import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle, type View } from 'react-native';
 import { cssInterop } from 'nativewind';
 import Animated, {
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
 
 const PressableBase = cssInterop(Pressable, {
   className: 'style',
@@ -16,6 +16,7 @@ const PressableBase = cssInterop(Pressable, {
 
 interface AnimatedPressableProps extends PressableProps {
   children: React.ReactNode;
+  ref?: React.RefObject<View | null>;
   style?: StyleProp<ViewStyle>;
   containerStyle?: StyleProp<ViewStyle>;
   pressedStyle?: StyleProp<ViewStyle>;
@@ -28,6 +29,7 @@ interface AnimatedPressableProps extends PressableProps {
 
 const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
   children,
+  ref,
   style,
   containerStyle,
   pressedStyle,
@@ -40,7 +42,7 @@ const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
 }) => {
   const [pressed, setPressed] = useState(false);
   const scale = useSharedValue(1);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const arrival = useSharedValue(lively && !reduceMotion ? 0 : 1);
   useEffect(() => {
     arrival.value = reduceMotion || !lively ? 1 : withTiming(1, { duration: 320 });
@@ -96,6 +98,7 @@ const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
       <PressableBase
         {...rest}
         {...classNameProps}
+        ref={ref}
         accessibilityRole={accessibilityRole}
         style={[innerStyle, pressed && pressedStyle]}
         onPressIn={(e) => {

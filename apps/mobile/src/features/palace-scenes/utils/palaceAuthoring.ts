@@ -6,7 +6,7 @@ export function createPalaceAssociation(answer: string, locusName: string) {
 }
 
 export function getAssociationText(
-  associations: string[],
+  associations: readonly string[],
   index: number,
   answer: string,
   locus: PalaceLocus | undefined,

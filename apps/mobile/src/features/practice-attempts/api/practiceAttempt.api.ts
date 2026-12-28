@@ -4,6 +4,7 @@ import type {
   DueMemoryReview,
   PracticeAttempt,
   PracticeAttemptInput,
+  PracticeActivity,
   PracticeStats,
   MemoryReviewProgress,
 } from '@/features/practice-attempts/types/practiceAttempt.types';
@@ -28,6 +29,14 @@ export const practiceAttemptApi = {
 
   async getStats(): Promise<PracticeStats> {
     const response = await api.get<GeneralResponse<PracticeStats>>('/v1/practice-attempts/stats');
+    if (!response.data.success) throw new Error(response.data.message);
+    return response.data.data;
+  },
+
+  async getActivity(from: string, until: string, signal: AbortSignal): Promise<PracticeActivity[]> {
+    const response = await api.get<GeneralResponse<PracticeActivity[]>>('/v1/practice-attempts/activity', {
+      params: { from, until, includeLessons: true }, signal,
+    });
     if (!response.data.success) throw new Error(response.data.message);
     return response.data.data;
   },

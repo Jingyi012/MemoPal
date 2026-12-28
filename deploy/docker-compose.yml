@@ -22,14 +22,18 @@ services:
     env_file:
       - .env
     environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       AdminBootstrap__SeedStarterContent: ${AdminBootstrap__SeedStarterContent:-false}
       EducationStarterCatalog__Enabled: ${EducationStarterCatalog__Enabled:-true}
+      DataProtection__KeyDirectory: /data/protection
     ports:
       - "${API_BIND_HOST}:${API_HOST_PORT}:8080"
     volumes:
       - "${MEMOPAL_UPLOADS_PATH}:/data/uploads"
       - "${MEMOPAL_PRIVATE_UPLOADS_PATH}:/data/private-uploads"
+      - "${MEMOPAL_KEY_RING_PATH:-./.memopal-keys}:/data/protection"
+      - "${MEMOPAL_STORE_SECRETS_PATH:-./.memopal-store}:/run/secrets/memopal-store:ro"
     depends_on:
       db:
         condition: service_healthy

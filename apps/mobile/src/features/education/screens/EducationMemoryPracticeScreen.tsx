@@ -1,18 +1,19 @@
+import { QueryNotice } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
-import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
+import {appIconSizes, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
 import AnimatedPressable from '@/components/AnimatedPressable';
-import { LearningHeader as CommonHeader } from '@/features/education/components/LearningHeader';
+import { CommonHeader } from '@/components/CommonHeader';
 import { useCommunityMemorySet } from '@/features/memory-sets';
 import { CompanionLearningPresence } from '@/features/profile/companion/CompanionLearningPresence';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { LearningMemoryHero, LearningMemoryItem } from '../components/LearningMemoryContent';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/core/icons/ionicons';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEducationPublicCourse } from '../hooks/useEducationPracticeItems';
-import { LearningButton, LearningSkeleton, learningThemeFor, useLearningStyles, useLearningCopy } from '../components/LearningUi';
+import { LearningButton, learningThemeFor, useLearningStyles, useLearningCopy } from '../components/LearningUi';
 
 export default function EducationMemoryPracticeScreen() {
   const { courseId = '', memorySetId: requestedSetId = '' } = useLocalSearchParams<{ courseId: string; memorySetId?: string }>();
@@ -42,12 +43,10 @@ export default function EducationMemoryPracticeScreen() {
   };
 
   return <View style={ls.page}>
-    <CommonHeader showAiCredits={false} title={ui.memory} backAction={returnToLearning} />
+    <CommonHeader variant="hero" showAiCredits={false} title={ui.memory} backAction={returnToLearning} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {course.isLoading ? <LearningSkeleton /> : course.isError || !course.data ? <View style={ls.card}>
-        <Text accessibilityRole="alert" style={ls.body}>{ui.zh ? '无法载入课程记忆练习。' : 'Could not load this course’s memory practice.'}</Text>
-        <LearningButton secondary label={ui.zh ? '重试' : 'Retry'} onPress={() => void course.refetch()} />
-      </View> : recommendations.length === 0 ? <View style={[ls.card, { alignItems: 'center' }]}>
+      <QueryNotice sources={[course]} />
+      {!course.data ? null : recommendations.length === 0 ? <View style={[ls.card, { alignItems: 'center' }]}>
         <CompanionLearningPresence state="thinking" />
         <Text style={ls.body}>{ui.memoryNotReady}</Text>
       </View> : <>
@@ -61,7 +60,7 @@ export default function EducationMemoryPracticeScreen() {
               const next = recommendations.find(item => item.memorySet.techniqueKey === method);
               if (next) setSelectedId(next.memorySet.id);
             }} style={[styles.segmentButton, active && styles.segmentButtonActive]}>
-              <Ionicons name={method === 'palace' ? 'business-outline' : 'grid-outline'} size={21} color={active ? theme.violetDeep : theme.inkSoft} /><Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
+              <Ionicons name={method === 'palace' ? 'business-outline' : 'grid-outline'} size={appIconSizes.xlargePlus} color={active ? theme.violetDeep : theme.inkSoft} /><Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
             </AnimatedPressable>;
           })}
         </View> : null}
@@ -72,11 +71,12 @@ export default function EducationMemoryPracticeScreen() {
           </AnimatedPressable>)}
         </View> : null}
         {selected ? <View style={styles.recommendationIntro}>
-          <View style={styles.recommendationHeader}><Ionicons name={activeMethod === 'palace' ? 'business-outline' : 'apps-outline'} size={23} color={subjectTheme.color} /><View style={{ flex: 1, gap: 2 }}>
+          <View style={styles.recommendationHeader}><Ionicons name={activeMethod === 'palace' ? 'business-outline' : 'apps-outline'} size={23} color={subjectTheme.color} /><View style={{ flex: 1, gap: appSpacing.micro }}>
             <Text style={styles.recommendationBadge}>{ui.zh ? '课程推荐' : 'COURSE RECOMMENDATION'}</Text>
             <Text style={styles.recommendationTitle}>{selected.objectiveTitle}</Text>
           </View></View>
-          {memorySet.isLoading ? <LearningSkeleton /> : memorySet.isError || !memorySet.data ? <View style={{ gap: appSpacing.sm }}><Text accessibilityRole="alert" style={ls.body}>{ui.zh ? '无法载入记忆内容。' : 'Could not load memory items.'}</Text><LearningButton secondary label={ui.zh ? '重试' : 'Retry'} onPress={() => void memorySet.refetch()} /></View> : <>
+          <QueryNotice sources={[memorySet]} />
+          {!memorySet.data ? null : <>
             <Text style={styles.memoryDescription}>{memorySet.data.description || selected.memorySet.description || ui.memoryBody}</Text>
             <View style={styles.itemList}>{memorySet.data.items.map((item, index) => {
               const palaceHint = memorySet.data.techniquePlan?.palaceBindings.find(binding => binding.memoryItemId === item.id)?.associationText;
@@ -88,7 +88,7 @@ export default function EducationMemoryPracticeScreen() {
         </View> : null}
       </>}
     </ScrollView>
-    <View style={[ls.dock, { paddingBottom: Math.max(16, insets.bottom), gap: 10 }]}>
+    <View style={[ls.dock, { paddingBottom: Math.max(16, insets.bottom), gap: appSpacing.compact }]}>
       {selected ? <LearningButton disabled={!memorySet.data} label={ui.startMemory} onPress={() => {
         if (memorySet.data?.existingCopyId) router.push(`/memory-details/${memorySet.data.existingCopyId}` as Href);
         else router.push(`/community/memory-sets/${selected.memorySet.id}` as Href);
@@ -99,20 +99,20 @@ export default function EducationMemoryPracticeScreen() {
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
-  content: { gap: 15, padding: appSpacing.lg, paddingBottom: 28 },
+  content: { gap: appSpacing.lgTight, padding: appSpacing.lg, paddingBottom: appSpacing.xxlPlus },
   segment: { backgroundColor: theme.violetTint, borderRadius: appRadii.card, flexDirection: 'row', gap: appSpacing.xs, padding: appSpacing.xs },
-  segmentButton: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 10, alignItems: 'center', borderRadius: appRadii.control, flex: 1, justifyContent: 'center', minHeight: 46, paddingHorizontal: 5 },
+  segmentButton: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.tight, paddingVertical: appSpacing.compact, alignItems: 'center', borderRadius: appRadii.control, flex: 1, justifyContent: 'center', minHeight: 46, paddingHorizontal: appSpacing.fine },
   segmentButtonActive: { backgroundColor: theme.paper, borderBottomColor: theme.line, borderBottomWidth: 4 },
   segmentText: { color: theme.inkSoft, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   segmentTextActive: { color: theme.violetDeep },
   recommendationList: { flexDirection: 'row', flexWrap: 'wrap', gap: appSpacing.sm },
-  recommendation: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1.5, gap: 2, maxWidth: '100%', minHeight: 54, paddingHorizontal: appSpacing.md, paddingVertical: appSpacing.sm },
+  recommendation: { backgroundColor: theme.paper, borderColor: theme.line, borderRadius: appRadii.control, borderWidth: 1.5, gap: appSpacing.micro, maxWidth: '100%', minHeight: 54, paddingHorizontal: appSpacing.md, paddingVertical: appSpacing.sm },
   recommendationSelected: { backgroundColor: theme.violetTint, borderColor: theme.violetDeep },
-  recommendationTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  recommendationMeta: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.label.fontSize, lineHeight: appTextStyles.label.lineHeight },
-  recommendationIntro: { gap: 13 },
-  recommendationHeader: { alignItems: 'center', flexDirection: 'row', gap: 9 },
-  recommendationBadge: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.body.fontSize, lineHeight: appTextStyles.body.lineHeight, letterSpacing: .3 },
-  memoryDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.body.fontSize, lineHeight: appTextStyles.body.lineHeight },
-  itemList: { gap: 9 },
+  recommendationTitle: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  recommendationMeta: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaLabel.fontSize, lineHeight: appTextStyles.figmaLabel.lineHeight },
+  recommendationIntro: { gap: appSpacing.mdPlus },
+  recommendationHeader: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.smPlus },
+  recommendationBadge: { color: theme.violetDeep, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaBody.fontSize, lineHeight: appTextStyles.figmaBody.lineHeight, letterSpacing: .3 },
+  memoryDescription: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.figmaBody.fontSize, lineHeight: appTextStyles.figmaBody.lineHeight },
+  itemList: { gap: appSpacing.smPlus },
 }));

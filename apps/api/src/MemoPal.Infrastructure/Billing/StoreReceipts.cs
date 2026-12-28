@@ -38,7 +38,8 @@ public static class StoreReceipts
                 "SUBSCRIPTION_STATE_EXPIRED" => "expired",
                 "SUBSCRIPTION_STATE_ON_HOLD" or "SUBSCRIPTION_STATE_PAUSED" => "suspended",
                 _ => null
-            });
+            }, NeedsAcknowledgement: data.TryGetProperty("acknowledgementState", out var ack) &&
+                ack.GetString() == "ACKNOWLEDGEMENT_STATE_PENDING");
     }
 
     public static VerifiedPurchase Apple(JsonElement data, string account, StorePurchase purchase, StoreOptions store, bool revoked = false)

@@ -18,7 +18,9 @@ export interface UserState {
     dailyMemoryGoal?: 1 | 3 | 5;
     theme: AppTheme;
     language: AppLanguage;
+    autoPlayWords: boolean;
     soundEnabled: boolean;
+    reduceMotion: boolean;
     hapticsEnabled: boolean;
   };
 
@@ -33,7 +35,8 @@ export interface UserState {
     startedAt?: string;
     expiresAt?: string;
     autoRenew: boolean;
-    status?: 'active' | 'canceled' | 'past_due' | 'trialing';
+    // The API may include provider-specific subscription statuses.
+    status?: string;
   };
 }
 
@@ -50,7 +53,9 @@ export const defaultUserState: UserState = {
     reviewTime: '09:00',
     theme: 'light',
     language: 'system',
+    autoPlayWords: false,
     soundEnabled: true,
+    reduceMotion: false,
     hapticsEnabled: true,
   },
   notifications: {

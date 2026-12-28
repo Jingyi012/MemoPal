@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { TrialSettings } from '../components/TrialSettings';
+import { SpeechSettings } from '../components/SpeechSettings';
+import { useAdminLanguage } from '../../../i18n/adminLanguage';
 import { Tabs, Alert, Button, Skeleton, message } from 'antd';
 import { defaultPracticeRules, isPracticeRules } from '../../../../../../shared/learning/practiceRules';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
@@ -8,18 +10,21 @@ import { PracticeRulesForm } from '../components/PracticeRulesForm';
 
 export default function PracticeRulesPage() {
   const [params, setParams] = useSearchParams();
+  const zh = useAdminLanguage().language === 'zh-Hans';
+  const tab = params.get('tab');
   return (
     <PortalPageContainer
-      title="Practice rules"
-      eyebrow="Practice & rooms"
-      description="Changes apply to the selected tab. Save each tab separately."
+      title={zh ? '练习设置' : 'Practice rules'}
+      eyebrow={zh ? '练习与房间' : 'Practice & rooms'}
+      description={zh ? '各页设置分别保存。' : 'Changes apply to the selected tab. Save each tab separately.'}
     >
       <Tabs
-        activeKey={params.get('tab') === 'trial' ? 'trial' : 'courses'}
-        onChange={key => setParams(key === 'trial' ? { tab: key } : {})}
+        activeKey={tab === 'trial' || tab === 'speech' ? tab : 'courses'}
+        onChange={key => setParams({ tab: key })}
         items={[
-          { key: 'courses', label: 'Public & personal courses', children: <PracticeSettings /> },
-          { key: 'trial', label: 'Onboarding trial', children: <TrialSettings /> },
+          { key: 'courses', label: zh ? '公开与自建课程' : 'Public & personal courses', children: <PracticeSettings /> },
+          { key: 'trial', label: zh ? '体验课' : 'Onboarding trial', children: <TrialSettings /> },
+          { key: 'speech', label: zh ? '跟读识别' : 'Speaking', children: <SpeechSettings zh={zh} /> },
         ]}
       />
     </PortalPageContainer>

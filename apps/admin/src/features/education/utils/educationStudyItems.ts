@@ -23,7 +23,7 @@ export function moveStudyItem<T extends Pick<EducationStudyItemAuthorDto, 'id'>>
 const englishHeaders = ['key', 'kind', 'primary', 'secondary', 'phonetic', 'extra', 'hint', 'position', 'language'];
 const chineseHeaders = ['key', '类型', '内容', '释义', '拼音', '作者提示', '记忆提示', '顺序', '语言'];
 const chineseHeaderMap = new Map(chineseHeaders.map((header, index) => [header, englishHeaders[index]]));
-export interface ParsedCsv { canonicalCsv: string; headers: string[] }
+export interface ParsedCsv { canonicalCsv: string; headers: string[]; preview: {id:string; primary:string; stableKey:string; ref:string}[] }
 
 export function parseCsvText(text: string): ParsedCsv {
   const normalized = text.replace(/^\uFEFF/, '');
@@ -54,7 +54,12 @@ export function parseCsvText(text: string): ParsedCsv {
     const value = values[headers.indexOf(name)] ?? '';
     return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
   }).join(','))].join('\r\n');
-  return { canonicalCsv, headers };
+  const preview = rows.slice(1).map(values => ({
+    id:'', stableKey:values[headers.indexOf('key')] || values[headers.indexOf('primary')],
+    primary:values[headers.indexOf('primary')],
+    ref:['imagekey','imagefile','imageurl'].map(field=>values[headers.indexOf(field)]).find(Boolean) ?? '',
+  }));
+  return { canonicalCsv, headers, preview };
 }
 
 export function csvTemplate(chinese: boolean) {

@@ -35,7 +35,7 @@ public sealed class CancelSubscriptionCommandHandler : IRequestHandler<CancelSub
             throw new NotFoundAppException("No active subscription was found.");
         }
 
-        if (subscription.Provider is "android" or "ios")
+        if (subscription.Provider is "android" or "ios" or "stripe")
             throw new ValidationAppException("Manage renewal in the store that issued this subscription.");
 
         subscription.AutoRenew = false;

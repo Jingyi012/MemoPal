@@ -50,6 +50,7 @@ export type PalaceLocusInput = {
 };
 
 export type PalaceSceneUpsertRequest = {
+  clientCreateId?: string;
   name: string;
   description: string;
   imageUrl: string;

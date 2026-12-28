@@ -1,10 +1,10 @@
 import { AppText as Text } from '@/components/ui/AppText';
-import { appArtworkTextStyles, appRadii, appTextStyles } from '@/theme/designSystem';
+import {appSpacing, appArtworkTextStyles, appRadii, appTextStyles} from '@/theme/designSystem';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { HeaderIconButton } from '@/components/ui/HeaderIconButton';
-import { ChevronLeft } from '@/core/icons';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useMemoReducedMotion } from '@/contexts/UserStateContext';
+import { BackButton } from '@/components/ui/HeaderIconButton';
 import { useColorScheme } from 'nativewind';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -69,7 +69,7 @@ export default function CompanionGamesScreen() {
       style={[styles.tint, game !== null && styles.playTint]} pointerEvents="none" />
     <CompanionReefBubbles active={active} light maxCount={15} />
     <View style={styles.header}>
-      <HeaderIconButton accessibilityLabel={t('back')} onPress={back} icon={ChevronLeft} />
+      <BackButton accessibilityLabel={t('back')} onPress={back} />
       <Text numberOfLines={1} style={styles.headerTitle}>{game ? t(game) : t('title')}</Text>
       <View style={styles.headerSpacer} />
     </View>
@@ -111,7 +111,7 @@ function PlayToy({ active, label, accessibilityLabel, emoji, color, edge, best, 
   best?: number | null; bestLabel?: string; onPress: () => void;
 }) {
   const { styles } = useStyles();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMemoReducedMotion();
   const drift = useSharedValue(0);
   useEffect(() => {
     if (!active || reduceMotion) { cancelAnimation(drift); drift.value = 0; return; }
@@ -135,12 +135,12 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.skyTint },
   tint: { ...StyleSheet.absoluteFillObject, opacity: .48 },
   playTint: { opacity: .14 },
-  header: { height: 62, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { height: 62, paddingHorizontal: appSpacing.comfortable, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerSpacer: { width: 44 },
   headerTitle: { flex: 1, textAlign: 'center', color: theme.ink, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.sectionTitle.fontSize },
   playground: { flex: 1, minHeight: 420, position: 'relative' },
   funNote: { position: 'absolute', top: 8, alignSelf: 'center', color: theme.violetDeep,
-    backgroundColor: theme.paper, borderRadius: appRadii.card, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 6,
+    backgroundColor: theme.paper, borderRadius: appRadii.card, overflow: 'hidden', paddingHorizontal: appSpacing.comfortable, paddingVertical: appSpacing.tight,
     fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.small.fontSize },
   momo: { position: 'absolute', top: '8%', alignSelf: 'center', width: 180, height: 180 },
   bubbleToy: { position: 'absolute', left: '5%', top: '37%' },
@@ -148,15 +148,15 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   coralToyCompact: { top: '37%' },
   pearlToy: { position: 'absolute', left: 0, right: 0, top: '70%', alignItems: 'center' },
   toyWrap: { width: 132, alignItems: 'center' },
-  toyButton: { width: 132, alignItems: 'center', borderRadius: 30, paddingBottom: 6, minHeight: 128 },
+  toyButton: { width: 132, alignItems: 'center', borderRadius: appRadii.r30, paddingBottom: appSpacing.tight, minHeight: 128 },
   toyPressed: { transform: [{ translateY: 4 }] },
-  toyFace: { width: 118, height: 100, borderRadius: 30, borderWidth: 3, borderColor: theme.paper,
+  toyFace: { width: 118, height: 100, borderRadius: appRadii.r30, borderWidth: 3, borderColor: theme.paper,
     alignItems: 'center', justifyContent: 'center' },
   toyEmoji: appArtworkTextStyles.hero,
   toyLabel: { color: theme.ink, backgroundColor: theme.paper, borderRadius: appRadii.control, overflow: 'hidden',
-    paddingHorizontal: 5, paddingVertical: 3, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.label.fontSize,
+    paddingHorizontal: appSpacing.fine, paddingVertical: appSpacing.microPlus, fontFamily: typography.displayExtraBold, fontSize: appTextStyles.figmaLabel.fontSize,
     width: 132, textAlign: 'center', marginTop: -8 },
   bestBadge: { color: theme.violetDeep, backgroundColor: theme.sunTint, borderRadius: appRadii.control,
-    overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 2,
-    fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.caption.fontSize, marginTop: 3 },
+    overflow: 'hidden', paddingHorizontal: appSpacing.smPlus, paddingVertical: appSpacing.micro,
+    fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize, marginTop: appSpacing.microPlus },
 }));

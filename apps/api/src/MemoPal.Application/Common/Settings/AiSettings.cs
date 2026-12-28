@@ -82,7 +82,7 @@ public static class AiSettings
         foreach (var pack in value.EnumerateArray())
         {
             if (pack.ValueKind != JsonValueKind.Object) throw new ArgumentException("Invalid credit pack.");
-            var allowed = new HashSet<string>(["key", "credits", "price", "label", "badge", "labelZh", "badgeZh", "isActive", "sortOrder"], StringComparer.Ordinal);
+            var allowed = new HashSet<string>(["key", "credits", "price", "webCheckoutPriceMyrSen", "label", "badge", "labelZh", "badgeZh", "isActive", "sortOrder"], StringComparer.Ordinal);
             if (pack.EnumerateObject().Any(x => !allowed.Contains(x.Name))) throw new ArgumentException("Unknown credit pack field.");
             var key = pack.TryGetProperty("key", out var keyElement) ? keyElement.GetString()?.Trim() : null;
             var label = pack.TryGetProperty("label", out var labelElement) ? labelElement.GetString()?.Trim() : null;
@@ -92,6 +92,9 @@ public static class AiSettings
                 throw new ArgumentException("Invalid credit pack amount.");
             if (!pack.TryGetProperty("price", out var price) || !price.TryGetDecimal(out var priceAmount) || priceAmount <= 0 || priceAmount > 1_000_000)
                 throw new ArgumentException("Invalid credit pack price.");
+            if (pack.TryGetProperty("webCheckoutPriceMyrSen", out var webPrice) && webPrice.ValueKind != JsonValueKind.Null &&
+                (webPrice.ValueKind != JsonValueKind.Number || !webPrice.TryGetInt64(out var webPriceAmount) || webPriceAmount is < 200 or > 99999999))
+                throw new ArgumentException("Web checkout prices must be MYR sen from 200 to 99,999,999.");
             foreach (var name in new[] { "labelZh", "badge", "badgeZh" })
                 if (pack.TryGetProperty(name, out var copy) && copy.ValueKind != JsonValueKind.Null &&
                     (copy.ValueKind != JsonValueKind.String || copy.GetString()!.Length > (name == "labelZh" ? 80 : 40)))
