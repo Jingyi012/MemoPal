@@ -90,9 +90,9 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
             }}><Text style={styles.shareLabel}>{value ? (zh?'动态 9:16':'Story 9:16') : (zh?'方形 1:1':'Square 1:1')}</Text></Pressable>)}
         </View>}
         {lesson ? <View ref={card} collapsable={false} onLayout={e=>{setSize(e.nativeEvent.layout);setMeasured(true);}}
-          style={[styles.card,{width:'100%',aspectRatio:story ? 9/16 : 1,justifyContent:'center',gap:story?14:4,padding:8}]}>
+          style={[styles.card,{width:'100%',aspectRatio:story ? 9/16 : 1,justifyContent:'center',gap:story?appSpacing.md:appSpacing.xs,padding:appSpacing.sm}]}>
           <LinearGradient colors={[achievementShareTheme.gradientEnd,achievementShareTheme.paper,achievementShareTheme.badge]} style={StyleSheet.absoluteFillObject}/>
-          <View style={styles.ribbon}><Star size={16} color={achievementShareTheme.badgeInk} fill={achievementShareTheme.gold}/>
+          <View style={styles.ribbon}><Star size={appIconSizes.medium} color={achievementShareTheme.badgeInk} fill={achievementShareTheme.gold}/>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.footer}>{lesson.heading}</Text></View>
           <Image source={mascot} onLoadEnd={()=>setMascotReady(true)} resizeMode="contain" accessible={false}
             style={{width:'45%',height:story?'26%':'18%'}}/>
@@ -147,7 +147,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   shareLabel: {...achievementShareTheme.text.label,color:theme.violetDeep,textAlign:'center',flexShrink:1},
   format: {flex:1,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:appRadii.r22},
   selected:{backgroundColor:theme.mintTint,borderWidth:1,borderColor:theme.violetDeep},
-  ribbon:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,backgroundColor:achievementShareTheme.badge,borderRadius:appRadii.r22,paddingHorizontal:12,paddingVertical:5},
+  ribbon:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:appSpacing.compact,backgroundColor:achievementShareTheme.badge,borderRadius:appRadii.r22,paddingHorizontal:appSpacing.md,paddingVertical:appSpacing.xs},
   page: { flex: 1, backgroundColor: theme.canvas },
   top: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.comfortable, paddingHorizontal: appSpacing.xxl },
   headerTitle: { ...achievementShareTheme.text.eyebrow, color: theme.inkSoft, textTransform: 'uppercase' },
