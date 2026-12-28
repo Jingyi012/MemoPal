@@ -3,7 +3,7 @@ import { reviewLearningRoute } from '../src/features/practice-attempts/utils/rev
 import test from 'node:test';
 import { integratesAllPersonalQuestions, personalWordGameRevision, personalWordPractice, personalWordQuestionPrompt, supportsPersonalWordPractice } from '../src/features/education/utils/personalWordPractice.ts';
 import { normalizeWrittenWord } from '../src/features/onboarding/utils/writtenWord.ts';
-import { matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
+import { spokenPrompt, matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
 import { shuffleLetterTiles } from '../src/features/onboarding/utils/shuffleLetterTiles.ts';
 import { checkPersonalWordAnswer, parsePendingPersonalWordCheck } from '../src/features/education/utils/personalWordCheck.ts';
 import { nextPublicStudyStep, restorePublicGameStep, shouldShowPublicStudyPrelude } from '../src/features/education/utils/publicWordStudyFlow.ts';
@@ -355,4 +355,15 @@ test('configured pacing keeps scored words, limits choices and omits disabled ex
   assert.deepEqual(activities.slice(3).map(item => item.wordId), names);
   const extras = personalWordPractice(cards, 'en', () => true, names, { ...rules, includePicture: true, includeMeaning: true });
   assert.deepEqual(extras.activities.slice(-2).map(item => item.options.length), [2, 2]);
+});
+
+test('spoken prompts separate bilingual labels without changing the cards', () => {
+  for (const [label, phrase] of [['Toy box 玩具盒', 'Toy box'], ['The top of the hill 小山顶', 'The top of the hill'], ['Good idea（好主意）', 'Good idea']]) {
+    const target = spokenPrompt(label, 'en');
+    assert.equal(target, phrase);
+    assert.equal(matchesSpokenWord(phrase, target), true);
+    assert.equal(matchesSpokenWord('something else', target), false);
+  }
+  assert.equal(spokenPrompt('pencil', 'en'), 'pencil');
+  assert.equal(spokenPrompt('玩具盒', 'zh-Hans'), '玩具盒');
 });
