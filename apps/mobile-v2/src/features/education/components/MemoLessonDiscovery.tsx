@@ -1,3 +1,5 @@
+import { spokenPrompt, promptLocale } from '@/features/onboarding/utils/spokenWord';
+import { useLearningCopy } from './LearningUi';
 import { CourseCover } from './CourseCover';
 import { BackButton } from '@/components/ui/HeaderIconButton';
 import { AppButton } from '@/components/ui/AppButton';
@@ -30,10 +32,12 @@ export function MemoLessonDiscovery({ objective, reading, onReadingChange, finis
   const { styles: appearance } = useStyles();
   const { styles, theme } = appearance;
   const copy = useEducationCopy();
+  const { zh } = useLearningCopy();
   const { height, width } = useWindowDimensions();
   const items = [...objective.studyItems].sort((a, b) => a.position - b.position);
   const index = Math.min(Math.max(0, reading.position), items.length - 1);
   const item = items[index];
+  const voice = item && promptLocale(item.primary, item.languageCode);
   const summary = (!starterLesson && reading.finished) || !item;
   const lastCard = index === items.length - 1;
   const memory = objective.recommendedMemorySet;
@@ -59,6 +63,8 @@ export function MemoLessonDiscovery({ objective, reading, onReadingChange, finis
         <View style={[styles.fill, { width: `${items.length ? position / items.length * 100 : 0}%` }]} />
       </View>
       <Text style={styles.progressLabel}>{progress}</Text>
+      {index > 0 || reading.finished ? <AppButton variant="tertiary" size="compact" label={zh ? '重新开始' : 'Start again'}
+        onPress={() => onReadingChange({ position: 0, finished: false })} /> : null}
     </View>
     <ScrollView key={summary ? 'summary' : item.id} contentContainerStyle={styles.content}>
       {summary ? <>
@@ -85,7 +91,7 @@ export function MemoLessonDiscovery({ objective, reading, onReadingChange, finis
               {item.phonetic ? <Text style={styles.body}>{item.phonetic}</Text> : null}
               {item.secondary && item.secondary !== item.primary ? <Text style={styles.body}>{item.secondary}</Text> : null}
             </View>
-            {item.languageCode ? <LearningReadAloud autoPlay text={item.primary} language={item.languageCode} memo={starterLesson} /> : null}
+            {voice && (languageCard || item.languageCode) ? <LearningReadAloud key={item.id} autoPlay requiredPrompt text={spokenPrompt(item.primary, voice)} language={voice} memo={starterLesson} /> : null}
           </View>
           {item.extra && item.extra !== item.primary && item.extra !== item.secondary ? <Text style={styles.body}>{item.extra}</Text> : null}
         </View>

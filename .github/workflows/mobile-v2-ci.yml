@@ -4,18 +4,16 @@ on:
   pull_request:
     paths:
       - "apps/mobile-v2/**"
-      - "shared/assets/**"
-      - "shared/auth/**"
+      - "shared/**"
       - "deploy/compare-journey-publication*"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/mobile-v2-ci.yml"
   push:
-    branches: [main]
+    branches: [main, uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
     paths:
       - "apps/mobile-v2/**"
-      - "shared/assets/**"
-      - "shared/auth/**"
+      - "shared/**"
       - "deploy/compare-journey-publication*"
       - "package.json"
       - "package-lock.json"

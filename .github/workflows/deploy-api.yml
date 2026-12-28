@@ -2,11 +2,20 @@ name: Deploy API
 
 on:
   push:
-    branches: [main]
+    branches: [uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
     paths:
       - "apps/api/**"
       - "shared/assets/**"
       - "deploy/**"
+      - "MemoPal.slnx"
+      - ".github/workflows/deploy-api.yml"
+  pull_request:
+    branches: [uat, main]
+    paths:
+      - "apps/api/**"
+      - "shared/assets/**"
+      - "deploy/**"
+      - "MemoPal.slnx"
       - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
     inputs:
@@ -17,20 +26,36 @@ on:
         options:
           - uat
           - prod
+      confirm_production:
+        description: 'Production only — enter DEPLOY-PROD on main'
+        required: false
+        type: string
 
 permissions:
   contents: read
-  packages: write
+
 
 concurrency:
-  group: deploy-backend-${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
-  cancel-in-progress: true
+  group: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/uat' && github.ref || 'release' }}-deploy-backend-${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
+  cancel-in-progress: false
 
 jobs:
   verify:
     name: Verify API
     runs-on: ubuntu-latest
     steps:
+      - name: Start isolated PostgreSQL 16 on loopback
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          docker run -d --rm --name test-db -e POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 postgres:16-alpine
+          for i in {1..30}; do
+            if docker exec test-db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          docker exec test-db pg_isready -h 127.0.0.1 -U postgres
+          echo "DB_TEST_PASS=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -46,9 +71,23 @@ jobs:
         run: dotnet build MemoPal.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test MemoPal.slnx --configuration Release --no-build --no-restore
+        run: |
+          export MEMOPAL_CREDIT_TEST_CONNECTION="Host=127.0.0.1;Username=postgres;Password=$DB_TEST_PASS;Database=postgres"
+          dotnet test MemoPal.slnx --configuration Release --no-build --no-restore
+      - name: Remove temporary database
+        if: always()
+        run: docker rm -f test-db || true
+
 
   deploy:
+    if: >-
+      (github.ref == 'refs/heads/uat' && (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target_env == 'uat'))) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      inputs.target_env == 'prod' && inputs.confirm_production == 'DEPLOY-PROD')
+    permissions:
+      contents: read
+      packages: write
     needs: verify
     runs-on: ubuntu-latest
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target_env || 'uat' }}
@@ -94,7 +133,6 @@ jobs:
           file: ./apps/api/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ env.RESOLVED_IMAGE_OWNER }}/memopal-backend:latest
             ghcr.io/${{ env.RESOLVED_IMAGE_OWNER }}/memopal-backend:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -131,7 +169,7 @@ jobs:
 
       - name: Deploy backend API
         run: |
-          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" "${DEPLOY_ENV}" <<'EOF'
+          ssh -p "${VPS_PORT}" "${VPS_USER}@${VPS_HOST}" 'bash -s' -- "${DEPLOY_PATH}" "${RESOLVED_IMAGE_OWNER}" "${DEPLOY_ENV}" "${{ github.sha }}" <<'EOF'
           set -euo pipefail
           DEPLOY_PATH="$1"
           IMAGE_OWNER="$2"
@@ -142,6 +180,8 @@ jobs:
           test -f ./.env || { echo "Missing ${DEPLOY_PATH}/.env. Copy from .env.example and fill values."; exit 1; }
           sed -i 's/\r$//' ./.env
           set -a; . ./.env; set +a
+          export BACKEND_IMAGE_TAG="$4"
+          export IMAGE_OWNER="$2"
           for required_name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DATA_PATH MEMOPAL_UPLOADS_PATH MEMOPAL_PRIVATE_UPLOADS_PATH Database__ApplyMigrationsOnStartup ASPNETCORE_ENVIRONMENT ASPNETCORE_URLS FileStorage__RootPath API_BIND_HOST API_HOST_PORT DB_BIND_HOST DB_HOST_PORT ADMIN_BIND_HOST ADMIN_HOST_PORT; do
             if [ -z "${!required_name:-}" ]; then
               echo "${required_name} is required in ${DEPLOY_PATH}/.env"
@@ -153,13 +193,13 @@ jobs:
           case "${MEMOPAL_PRIVATE_UPLOADS_PATH}" in /*) ;; *) echo "MEMOPAL_PRIVATE_UPLOADS_PATH must be absolute"; exit 1 ;; esac
           mkdir -p "${POSTGRES_DATA_PATH}" "${MEMOPAL_UPLOADS_PATH}" "${MEMOPAL_PRIVATE_UPLOADS_PATH}"
 
-          IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose pull db api
+          docker compose pull db api
           if [ "${DEPLOY_ENV}" = "uat" ]; then
             AdminBootstrap__SeedStarterContent=true \
               EducationStarterCatalog__Enabled=true \
-              IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose up -d db api
+              docker compose up -d db api
           else
-            IMAGE_OWNER="${IMAGE_OWNER}" BACKEND_IMAGE_TAG=latest docker compose up -d db api
+            docker compose up -d db api
           fi
 
           api_container_id="$(docker compose ps -q api)"
@@ -211,7 +251,7 @@ jobs:
               AND (SELECT COUNT(*) FROM \"PalaceLoci\"
                 WHERE \"PalaceSceneId\" = 'palace-guest-living-room' AND NOT \"IsDeleted\") = 10;"
             starter_content_ready="$(docker compose exec -T db psql -X -A -t -v ON_ERROR_STOP=1 \
-              -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c "${starter_check_sql}")"
+              -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -c "${starter_check_sql}" </dev/null)"
             if [ "${starter_content_ready}" != "t" ]; then
               echo "UAT starter content check failed: expected all six V2 vocabulary courses and the ten-locus guest Palace scene."
               docker compose logs api --tail 200 || true
@@ -219,5 +259,8 @@ jobs:
             fi
           fi
 
+          echo "API health, Palace asset and applicable starter checks passed"
+          test "$(docker inspect -f '{{.Config.Image}}' "${api_container_id}")" = "ghcr.io/${IMAGE_OWNER}/memopal-backend:${BACKEND_IMAGE_TAG}"
+          echo "Verified API image and HTTP response"
           docker compose ps
           EOF

@@ -5,7 +5,10 @@ public sealed record ExternalAuthUserInfo(
     string? Email,
     string? DisplayName,
     string? AvatarUrl
-);
+)
+{
+    public bool GoogleOwnsEmail { get; init; }
+}
 
 public interface IGoogleTokenValidator
 {

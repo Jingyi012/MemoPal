@@ -13,7 +13,8 @@ namespace MemoPal.Application.Features.Auth.Commands;
 public sealed record GoogleLoginCommand(
     string GoogleIdToken,
     string? DeviceId = null,
-    string? DeviceName = null) : IRequest<ApiResponse<AuthResponseDto>>;
+    string? DeviceName = null,
+    bool AdminOnly = false) : IRequest<ApiResponse<AuthResponseDto>>;
 
 public sealed class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginCommand, ApiResponse<AuthResponseDto>>
 {
@@ -48,7 +49,9 @@ public sealed class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginComma
         }
 
         var profile = await _googleTokenValidator.ValidateIdTokenAsync(request.GoogleIdToken, cancellationToken);
-        var user = await ResolveUserAsync(profile, cancellationToken);
+        var user = request.AdminOnly
+            ? await ResolveAdminAsync(profile, cancellationToken)
+            : await ResolveUserAsync(profile, cancellationToken);
         var levelAdjusted = await _db.EnsureUserLevelMatchesXpAsync(user, cancellationToken);
 
         var stats = await _db.UserStats.FirstOrDefaultAsync(x => x.UserId == user.Id, cancellationToken);
@@ -77,6 +80,37 @@ public sealed class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginComma
             "replaced_on_login",
             cancellationToken);
         return ApiResponse<AuthResponseDto>.Ok(result);
+    }
+
+    private async Task<User> ResolveAdminAsync(ExternalAuthUserInfo profile, CancellationToken cancellationToken)
+    {
+        const string denied = "Google sign-in requires an existing administrator account.";
+        var subject = NormalizeProviderUserId(profile.ProviderUserId, AuthProviders.Google);
+        var email = NormalizeRequiredEmail(profile, "google");
+        var admin = await _db.Users.SingleOrDefaultAsync(
+            x => !x.IsDeleted && x.Email == email && x.Role == UserRoles.Admin &&
+                 x.AccountMode == AccountMode.Standard, cancellationToken)
+            ?? throw new UnauthorizedAppException(denied);
+
+        var links = await _db.UserAuthIdentities.Where(x => !x.IsDeleted &&
+            x.Provider == AuthProviders.Google && (x.UserId == admin.Id || x.ProviderUserId == subject))
+            .ToListAsync(cancellationToken);
+        if (links.Any(x => x.UserId != admin.Id || x.ProviderUserId != subject))
+            throw new UnauthorizedAppException(denied);
+
+        if (links.Count == 0)
+        {
+            // A verified third-party email alone does not prove current ownership.
+            if (!profile.GoogleOwnsEmail)
+                throw new UnauthorizedAppException(denied);
+            _db.UserAuthIdentities.Add(CreateIdentity(admin.Id, AuthProviders.Google, subject, email));
+        }
+        else
+        {
+            links[0].LastSignInAt = DateTime.UtcNow;
+        }
+        // IssueAsync persists the identity change with the session.
+        return admin;
     }
 
     private async Task<User> ResolveUserAsync(ExternalAuthUserInfo profile, CancellationToken cancellationToken)
@@ -130,7 +164,9 @@ public sealed class GoogleLoginCommandHandler : IRequestHandler<GoogleLoginComma
                 return existingUser;
             }
 
-            // Email match + Google verified email: safely link to existing account (including legacy users).
+            // Keep the same first-link protection for administrators on the mobile route.
+            if (existingUser.Role == UserRoles.Admin && !profile.GoogleOwnsEmail)
+                throw new UnauthorizedAppException("Sign in with your existing account method.");
             _db.UserAuthIdentities.Add(CreateIdentity(existingUser.Id, AuthProviders.Google, providerUserId, normalizedEmail));
             ApplyUserProfile(existingUser, profile);
             await _db.SaveChangesAsync(cancellationToken);

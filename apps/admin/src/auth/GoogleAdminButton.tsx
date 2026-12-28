@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Divider, Typography } from 'antd';
+import { authApi } from '../api/authApi';
+
+type GoogleIdentity = {
+  initialize(options: { client_id: string; callback: (result: { credential: string }) => void }): void;
+  renderButton(container: HTMLElement, options: { theme: string; size: string }): void;
+};
+
+function identity() {
+  return (window as Window & { google?: { accounts?: { id?: GoogleIdentity } } }).google?.accounts?.id;
+}
+
+type Props = { disabled: boolean; onCredential: (credential: string) => void };
+
+export function GoogleAdminButton({ disabled, onCredential }: Props) {
+  const clientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID?.trim();
+  const { data: enabled } = useQuery({
+    queryKey: ['auth', 'googleEnabled'],
+    queryFn: authApi.googleEnabled,
+    enabled: Boolean(clientId),
+    retry: false,
+  });
+  const container = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const handler = useRef(onCredential);
+  useEffect(() => { handler.current = onCredential; }, [onCredential]);
+
+  useEffect(() => {
+    const target = container.current;
+    if (!enabled || !clientId || !target) return;
+    let active = true;
+    const render = () => {
+      const id = identity();
+      if (!id) return setFailed(true);
+      id.initialize({
+        client_id: clientId,
+        callback: ({ credential }) => {
+          if (active && credential) handler.current(credential);
+        },
+      });
+      id.renderButton(target, { theme: 'outline', size: 'large' });
+    };
+    const script = document.createElement('script');
+    if (identity()) render();
+    else {
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.onload = render;
+      script.onerror = () => setFailed(true);
+      document.head.append(script);
+    }
+    return () => {
+      active = false;
+      script.onload = script.onerror = null;
+      script.remove();
+      target.replaceChildren();
+    };
+  }, [clientId, enabled]);
+
+  if (!clientId || !enabled) return null;
+  return (
+    <>
+      <Divider>Administrators only</Divider>
+      {failed && <Typography.Text type="secondary">Google unavailable. Use email and password.</Typography.Text>}
+      <div ref={container} inert={disabled} style={{ display: 'flex', justifyContent: 'center' }} />
+    </>
+  );
+}

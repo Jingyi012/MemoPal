@@ -57,7 +57,8 @@ export function MemoPersonalWordLesson({ objective, games, reading, onReadingCha
     {dialog}
     <MemoLessonStages discovery={{ objective, reading, onReadingChange, starterLesson: true,
       finishLabel: copy.publicCourseStartGame, onFinish: () => setStep(0), onClose: back }}
-      game={step === null ? undefined : { ...games, step, onBack: back, onContentChanged: onClose, onDiscardPending: scored.discardPending,
+      game={step === null ? undefined : { ...games, step, onBack: back,
+        onRestart: () => { skipped.current = null; onReadingChange({ position: 0, finished: false }); setStep(null); }, onContentChanged: onClose, onDiscardPending: scored.discardPending,
         onSkipWriting: () => { if (linkFor(step)) skipped.current ??= step; },
         canCheckAnswer: index => !!linkFor(index), checkAnswer: async (index, response) => {
           const activity = activities[index];
