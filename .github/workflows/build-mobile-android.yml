@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   build-apk:
+    if: github.ref == 'refs/heads/uat'
     name: Build UAT preview APK
     runs-on: ubuntu-latest
     environment: uat

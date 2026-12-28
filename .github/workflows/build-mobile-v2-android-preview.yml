@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   build-apk:
+    if: github.ref == 'refs/heads/uat'
     runs-on: ubuntu-latest
     environment: uat
     timeout-minutes: 90
