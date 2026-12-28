@@ -71,3 +71,23 @@ export default defineConfig([
   },
 ])
 ```
+
+## Administrator Google sign-in
+
+Set VITE_GOOGLE_WEB_CLIENT_ID to a Google **Web** OAuth client ID at build time.
+The Docker deployment accepts the MEMOPAL_ADMIN_GOOGLE_WEB_CLIENT_ID environment
+variable in GitHub, falling back to MEMOPAL_GOOGLE_WEB_CLIENT_ID. Only public
+client IDs belong here. Include the same ID in the API SocialAuth:GoogleClientIds
+list and register the exact portal origin with Google, separately for UAT and
+production. Enable Google in the API login methods. Without the client ID or
+with Google disabled, the portal keeps the existing password form.
+
+POST /auth/google/admin takes googleIdToken and device context. It requires a
+verified email matching a current standard Admin. An existing Google link must
+match the subject. First-time linking requires Gmail or Google Workspace.
+Other users of third-party email addresses should continue with their password.
+The portal never registers a new account through this endpoint.
+
+Before rollout, test an admin and a regular account on the configured origin,
+then log out and retest password access. Confirm the Google sign-in popup can
+open and the admin users page loads only for the admin.

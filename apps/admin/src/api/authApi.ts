@@ -20,6 +20,19 @@ export const authApi = {
     return data.data;
   },
 
+  async googleEnabled(): Promise<boolean> {
+    const { data } = await apiClient.get<ApiResponse<{ google: boolean }>>('/auth/login-methods');
+    return data.data.google === true;
+  },
+
+  async googleAdmin(googleIdToken: string): Promise<AuthResponse> {
+    const { data } = await apiClient.post<ApiResponse<AuthResponse>>('/auth/google/admin', {
+      googleIdToken,
+      ...getDeviceSessionContext(),
+    });
+    return data.data;
+  },
+
   async me(): Promise<AuthUser> {
     const { data } = await apiClient.get<ApiResponse<AuthUser>>('/auth/me');
     return data.data;

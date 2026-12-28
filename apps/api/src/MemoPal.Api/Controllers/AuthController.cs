@@ -53,6 +53,17 @@ public sealed class AuthController : ApiControllerBase
     }
 
     [AllowAnonymous]
+    [HttpPost("google/admin")]
+    [RestrictedLearner(RestrictedLearnerAccess.Allow)]
+    public async Task<IActionResult> AdminGoogleLogin([FromBody] GoogleLoginRequest request, CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(
+            new GoogleLoginCommand(request.GoogleIdToken ?? string.Empty, request.DeviceId, request.DeviceName, AdminOnly: true),
+            cancellationToken);
+        return Ok(result);
+    }
+
+    [AllowAnonymous]
     [HttpPost("google")]
     [RestrictedLearner(RestrictedLearnerAccess.Allow)]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request, CancellationToken cancellationToken)
