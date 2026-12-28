@@ -96,8 +96,8 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.footer}>{lesson.heading}</Text></View>
           <Image source={mascot} onLoadEnd={()=>setMascotReady(true)} resizeMode="contain" accessible={false}
             style={{width:'45%',height:story?'26%':'18%'}}/>
-          {lesson.title && <Text style={[styles.cardTitle,{fontSize:22,lineHeight:27}]} numberOfLines={1} adjustsFontSizeToFit>{lesson.title}</Text>}
-          <Text style={[styles.number,{fontSize:story?54:38,lineHeight:story?62:44}]} numberOfLines={1} adjustsFontSizeToFit>{copy.ratio}</Text>
+          {lesson.title && <Text style={styles.cardTitle} numberOfLines={1} adjustsFontSizeToFit>{lesson.title}</Text>}
+          <Text style={[styles.number,story ? achievementShareTheme.text.celebrationTitle : achievementShareTheme.text.celebrationMetric]} numberOfLines={1} adjustsFontSizeToFit>{copy.ratio}</Text>
           <Text style={styles.metricLabel} numberOfLines={1} adjustsFontSizeToFit>{lesson.recall?(zh?'回忆正确':'Words recalled'):copy.metricLabel}{lesson.xp ? '  ·  +'+lesson.xp+' XP':''}</Text>
           {lesson.artwork}
           <Text style={styles.footer}>{copy.madeWith}</Text>
