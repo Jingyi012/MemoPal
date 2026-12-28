@@ -16,8 +16,8 @@ export type RecallSummary = {
   nextReviewAt?: string | null;
 };
 
-export function RoomRecallComplete({ result, onDone, fromReview }: {
-  result: RecallSummary; onDone: () => void; fromReview: boolean;
+export function RoomRecallComplete({ result, onDone, fromReview, publicCourseId }: {
+  publicCourseId?: string; result: RecallSummary; onDone: () => void; fromReview: boolean;
 }) {
   const { language, t } = useTranslation('onboarding');
   const zh = language === 'zh';
@@ -26,7 +26,7 @@ export function RoomRecallComplete({ result, onDone, fromReview }: {
   const next = result.nextReviewAt ? (zh ? '下次复习 ' : 'Next review · ') + formatReviewTime(result.nextReviewAt, zh) : saved;
   const scheduled = result.reward?.xpSourceType === 'due_review_completed';
   const heading = scheduled ? (zh ? '到期复习完成' : 'Scheduled review complete') : t('guestLessonComplete');
-  return <LessonComplete title={result.title} eyebrow={heading} onBack={onDone}
+  return <LessonComplete publicCourseId={publicCourseId} title={result.title} eyebrow={heading} onBack={onDone}
     reward={result.reward} message={result.skippedWriting ? (zh ? '已跳过听写' : 'Writing skipped') + ' · ' + next : next} places={result.places} room={result}
     share={{ kind: 'lesson', solved: result.correct, total: result.total }}
     stats={[{ value: result.places.length, label: t('guestWordsExplored') },

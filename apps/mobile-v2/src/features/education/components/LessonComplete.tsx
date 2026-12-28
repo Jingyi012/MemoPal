@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { RecallPlace } from '../utils/recallPlaces';
 
 type Props = {
+  publicCourseId?: string;
   reward?: import('../services/submitRoomRecall').RecallReward;
   title: string;
   eyebrow: string;
@@ -33,31 +34,33 @@ type Props = {
   children?: ReactNode;
 };
 
-export function LessonComplete({ reward, title, eyebrow, message, stats, places = [], share, onBack, replay, room, footer, children }: Props) {
+export function LessonComplete({ publicCourseId, reward, title, eyebrow, message, stats, places = [], share, onBack, replay, room, footer, children }: Props) {
   const { styles, theme } = useStyles();
   const { t, language } = useTranslation('onboarding');
   const router = useRouter();
   const [cheers, setCheers] = useState(0);
   const missed = places.filter(place => place.missed);
   const rows = missed.length ? missed : places;
-  return <GuestStarterFrame onBack={onBack} celebration footer={footer}
-    headerAction={share && <MemoAchievementShareButton compact label={t('guestShareResult')} result={share} />}>
+  const perfect = !!share && share.total > 0 && ('solved' in share ? share.solved : share.recalled) === share.total;
+  const zh = language === 'zh';
+  const success = perfect ? (places.length ? (zh ? '全部记住了！' : 'Perfect recall!') : (zh ? '全对了！' : 'Perfect score!')) : eyebrow;
+  return <GuestStarterFrame onBack={onBack} celebration footer={footer}>
     {reward && reward.currentLevel > reward.previousLevel
       ? <MomoLevelUp before={reward.previousLevel} after={reward.currentLevel} />
       : <Pressable style={styles.celebrate} accessibilityRole="button"
       accessibilityLabel={language === 'zh' ? '和 Momo 一起庆祝' : 'Celebrate with Momo'}
       onPress={() => setCheers(value => value + 1)}>
       <View style={styles.halo} />
-      <Momo size={150} mood={cheers % 2 ? 'hello' : 'excited'} level={reward?.currentLevel} />
+      <Momo size={124} mood={cheers % 2 ? 'hello' : 'excited'} level={reward?.currentLevel} />
       <View style={styles.check}>{reward?.xpSourceType === 'due_review_completed'
         ? <Trophy color={theme.ink} size={26} /> : <Check color={theme.onAccent} size={26} />}</View>
       <GuestResultConfetti key={cheers} />
     </Pressable>}
       <View style={styles.guestHeading}>
-        <Text style={styles.resultLabel}>{eyebrow}</Text>
+        <Text style={styles.resultLabel}>{success}</Text>
         <Text accessibilityRole="header" style={styles.guestTitle}>{title}</Text>
       </View>
-    {reward && <LearningRewards reward={reward} />}
+
     {message ? <Text style={styles.guestLabel}>{message}</Text> : null}
     <View style={styles.guestStats}>
       {stats.map(({ value, label }, index) => <View key={label} style={[styles.guestMetric, index > 0 && styles.divider]}>
@@ -65,6 +68,10 @@ export function LessonComplete({ reward, title, eyebrow, message, stats, places 
         <Text style={styles.guestLabel}>{label}</Text>
       </View>)}
     </View>
+    {share && <MemoAchievementShareButton label={zh ? '分享我的成绩' : 'Share my achievement'} result={share}
+      lesson={{ heading: success, xp: reward?.xpEarned, courseId: publicCourseId,
+        title: publicCourseId ? title : undefined, recall: places.length > 0 }} />}
+    {reward && <LearningRewards reward={reward} />}
     {(rows.length > 0 || replay || room) && <View style={styles.missed}>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{rows.length ? t(missed.length ? 'guestMissedPlaces' : 'guestWordPlaces') : null}</Text>
