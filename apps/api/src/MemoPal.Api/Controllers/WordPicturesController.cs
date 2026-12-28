@@ -1,3 +1,4 @@
+using MemoPal.Api.Security;
 using MediatR;
 using MemoPal.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +39,7 @@ public sealed class WordPicturesController(ISender sender, AppDbContext db) : Ap
     }
 
     [HttpGet, AllowAnonymous]
+    [RestrictedLearner(RestrictedLearnerAccess.Allow)]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var pictures = await Library(ct);
@@ -49,6 +51,7 @@ public sealed class WordPicturesController(ISender sender, AppDbContext db) : Ap
 
     private static string Digest(string data) => Convert.ToHexString(SHA256.HashData(Convert.FromBase64String(data)));
     [HttpGet("{key}/{version}/{size}"), AllowAnonymous]
+    [RestrictedLearner(RestrictedLearnerAccess.Allow)]
     public async Task<IActionResult> Read(string key, string version, string size, CancellationToken ct)
     {
         await EnsureTables(ct);
@@ -70,6 +73,7 @@ public sealed class WordPicturesController(ISender sender, AppDbContext db) : Ap
     }
 
     [HttpPut]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Save(Picture picture, [FromQuery] bool replace, CancellationToken ct)
     {
         if (!IsAdmin()) return Forbid();
@@ -91,6 +95,7 @@ public sealed class WordPicturesController(ISender sender, AppDbContext db) : Ap
     }
 
     [HttpPut("links")]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Link(Assignment link, CancellationToken ct)
     {
         if (!IsAdmin()) return Forbid();
