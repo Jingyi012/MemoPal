@@ -71,40 +71,19 @@ jobs:
       - name: Check the V2 workspace
         run: npm run check:mobile-v2
 
-      - name: Install EAS CLI
-        run: npm install --global eas-cli@22.2.0
-
-      - name: Build V2 preview APK with Expo EAS
+      - name: Build UAT on the standard Linux runner
         working-directory: apps/mobile-v2
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          KEYSTORE_BASE64: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.MEMOPAL_V2_UAT_KEYSTORE_PASSWORD }}
+          MEMOPAL_COMPACT_APK: '1'
+          NODE_ENV: production
         run: |
           set -euo pipefail
-          umask 077
-          trap 'rm -f credentials.json v2-uat.p12' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > v2-uat.p12
-          node <<'JS'
-          const fs = require('node:fs');
-          const profile = require('./eas.json');
-          for (const key of ['EXPO_PUBLIC_API_BASE_URL', 'EXPO_PUBLIC_MEDIA_BASE_URL',
-            'EXPO_PUBLIC_ADMIN_PORTAL_URL', 'EXPO_PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID',
-            'EXPO_PUBLIC_GOOGLE_OAUTH_HOSTED_DOMAIN']) {
-            if (process.env[key]) profile.build.preview.env[key] = process.env[key];
-          }
-          fs.writeFileSync('eas.json', JSON.stringify(profile));
-          const password = process.env.KEYSTORE_PASSWORD;
-          const keystore = {
-            keystorePath: 'v2-uat.p12', keystorePassword: password,
-            keyAlias: 'memopal-v2-uat', keyPassword: password
-          };
-          fs.writeFileSync('credentials.json', JSON.stringify({ android: { keystore } }));
-          JS
-          unset KEYSTORE_BASE64 KEYSTORE_PASSWORD
-          eas build --platform android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
-          url=$(node -p "const result = require(process.env.RUNNER_TEMP + '/build.json'); (result[0] ?? result).artifacts.buildUrl")
-          curl --fail --location --retry 3 "$url" --output "$RUNNER_TEMP/eas.apk"
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          sed -i -E "s/versionCode [0-9]+/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          grep -F "versionCode $GITHUB_RUN_NUMBER" app/build.gradle
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --max-workers=2 --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/eas.apk"
 
       - name: Sign the APK with the V2 UAT certificate
         env:
