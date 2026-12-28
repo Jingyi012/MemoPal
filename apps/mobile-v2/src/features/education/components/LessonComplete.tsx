@@ -1,3 +1,4 @@
+import { WordPicture, useWordPictures } from './WordPicture';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MomoLevelUp } from './MomoLevelUp';
 import { GardenResult } from './GardenResult';
@@ -41,6 +42,8 @@ export function LessonComplete({ publicCourseId, reward, title, eyebrow, message
   const [cheers, setCheers] = useState(0);
   const missed = places.filter(place => place.missed);
   const rows = missed.length ? missed : places;
+  const findPicture = useWordPictures();
+  const samples = publicCourseId ? places.filter(({word})=>findPicture(word.name,word.id)).slice(0,4) : [];
   const perfect = !!share && share.total > 0 && ('solved' in share ? share.solved : share.recalled) === share.total;
   const zh = language === 'zh';
   const success = perfect ? (places.length ? (zh ? '全部记住了！' : 'Perfect recall!') : (zh ? '全对了！' : 'Perfect score!')) : eyebrow;
@@ -69,7 +72,10 @@ export function LessonComplete({ publicCourseId, reward, title, eyebrow, message
       </View>)}
     </View>
     {share && <MemoAchievementShareButton label={zh ? '分享我的成绩' : 'Share my achievement'} result={share}
-      lesson={{ heading: success, xp: reward?.xpEarned, courseId: publicCourseId,
+      lesson={{ heading: success,
+        artwork: samples.length ? <View style={styles.samples}>
+          {samples.map(({word})=><WordPicture key={word.id} name={word.name} id={word.id} size={36}/>)}
+        </View> : undefined, xp: reward?.xpEarned, courseId: publicCourseId,
         title: publicCourseId ? title : undefined, recall: places.length > 0 }} />}
     {reward && <LearningRewards reward={reward} />}
     {(rows.length > 0 || replay || room) && <View style={styles.missed}>
@@ -111,6 +117,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   check: { position: 'absolute', top: 22, transform: [{ translateX: 73 }, { rotate: '7deg' }], borderRadius: appRadii.r15, width: 45, height: 45, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.sun },
   guestHeading: { alignItems: 'center', gap: appSpacing.xs },
   guestTitle: { ...appTextStyles.celebrationTitle, color: theme.ink, textAlign: 'center' },
+  samples: {flexDirection:'row', alignItems:'center', justifyContent:'center',gap:appSpacing.sm},
   guestStats: { flexDirection: 'row', alignItems: 'stretch', padding: appSpacing.md, borderRadius: appRadii.r22, backgroundColor: theme.paper },
   guestMetric: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: appSpacing.xs, paddingHorizontal: appSpacing.tight, gap: appSpacing.micro },
   divider: { borderLeftWidth: 1, borderColor: theme.line },
