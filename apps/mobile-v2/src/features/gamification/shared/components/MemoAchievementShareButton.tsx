@@ -24,8 +24,8 @@ export function MemoAchievementShareButton({ result, label, lesson, compact = fa
   const { theme, styles } = useStyles();
   return <>
     {lesson ? <Pressable accessibilityRole="button" onPress={() => setOpen(true)}
-      style={({pressed}) => [styles.shareButton, pressed && {opacity:0.7}]}>
-      <Share2 size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={styles.shareLabel}>{label}</Text>
+      style={styles.shareButton} android_ripple={{ color: theme.line }}>
+      <Share2 size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={styles.resultAction}>{label}</Text>
     </Pressable> : compact ? <HeaderIconButton accessibilityLabel={label} onPress={() => setOpen(true)}>
       <Share2 size={appIconSizes.xlarge} color={theme.ink} />
     </HeaderIconButton> : <MemoButton secondary label={label} onPress={() => setOpen(true)} />}
@@ -143,7 +143,8 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
   shareButton: {alignSelf:'stretch',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:appSpacing.sm,
-    minHeight:54,borderRadius:appRadii.r22,backgroundColor:theme.mintTint,borderWidth:1,borderColor:theme.violetDeep,paddingHorizontal:appSpacing.sm},
+    minHeight:48,borderRadius:appRadii.r15,overflow:'hidden',backgroundColor:theme.mintTint,paddingHorizontal:appSpacing.sm},
+  resultAction: {...achievementShareTheme.text.figmaLabel,color:theme.violetDeep,textAlign:'center',flexShrink:1},
   shareLabel: {...achievementShareTheme.text.label,color:theme.violetDeep,textAlign:'center',flexShrink:1},
   format: {flex:1,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:appRadii.r22},
   selected:{backgroundColor:theme.mintTint,borderWidth:1,borderColor:theme.violetDeep},
