@@ -1,6 +1,6 @@
 import { spokenPrompt, promptLocale } from '../utils/spokenWord';
 import { AnswerChoice } from './AnswerChoice';
-import { clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
+import { dropTile, type TileRect, clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoWordAnswerInput } from '@/components/ui/MemoWordAnswerInput';
 import { MemoButton } from '@/components/ui/MemoPage';
@@ -15,7 +15,7 @@ import { createThemedStyles } from '@/theme/createThemedStyles';
 import { ArrowLeft, Volume2 } from '@/core/icons/lucide';
 import { AppButton } from '@/components/ui/AppButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import type { Activity, Word } from '../types/guestStarter.types';
 import { guestActivityOptions } from '../utils/guestStarter';
 import type { AppTextInputRef } from '@/components/ui/AppTextInput';
@@ -122,6 +122,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const [selected, setSelected] = useState<string>();
   const [retries, setRetries] = useState(0);
   const [feedback, setFeedback] = useState<boolean>();
+  const slotViews = useRef<(View | null)[]>([]);
   const [built, setBuilt] = useState(() => (activity.letters ?? []).map(() => -1));
   const [shuffledLetters] = useState(() => shuffleLetterTiles(activity.letters ?? [], word.name));
   const [typed, setTyped] = useState('');
@@ -238,7 +239,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       onPress={() => { const answer = built.map(id => letters[id]).join(''); void submit(answer, answer.toLocaleLowerCase() === word.name.replace(/\s/g, '').toLocaleLowerCase()); }} />
       {!checkAnswer && !hasSpellingClue ? <MemoButton secondary label={t('guestSkipSpelling')} onPress={onNext} /> : null}</>
       : null}>
-    <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? t('guestTapLetters') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
+    <GuestActivityHeading label={label} title={title} subtitle={listen ? t('guestTapToHear') : spell ? (interfaceLanguage === 'zh' ? '拖动或轻点下方的字块，按顺序排列。' : 'Drag tiles into place or tap them in order.') : write ? t('guestWriteHint') : speak ? t('guestRepeatAloud') : undefined} />
     {listen ? <ListenOrb autoPlay={feedback === undefined} word={word} language={language} /> : <View style={styles.gameArt}>
       <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
@@ -248,15 +249,17 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
     {speak && feedback === undefined ? <GuestSpeakingPractice word={promptWord} language={language} onListening={onListening}
       onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}
     {spell ? <>
-      <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} accessibilityRole="button"
+      <View style={styles.letters}>{built.map((tile, slot) => <Pressable key={slot} ref={node => { slotViews.current[slot] = node; }} collapsable={false} accessibilityRole="button"
         accessibilityLabel={tile < 0 ? String(slot + 1) : t('guestRemoveTile', { letter: letters[tile], slot: slot + 1 })}
         disabled={tile < 0 || checking || failedResponse !== null || feedback !== undefined}
         style={[styles.letter, tile < 0 ? styles.slot : styles.placed, retrySlots?.[slot] === -1 && styles.misplaced]}
         onPress={() => setBuilt(previous => clearSlot(previous, slot))}>
         <Text style={styles.heading}>{letters[tile] ?? ''}</Text>
       </Pressable>)}</View>
-      <View style={styles.letters}>{letters.map((letter, letterId) => <Pressable key={letterId} accessibilityRole="button" disabled={checking || failedResponse !== null || feedback !== undefined || built.includes(letterId)} style={[styles.letter, built.includes(letterId) && styles.used]}
-        onPress={() => setBuilt(previous => placeTile(previous, letterId))}><Text style={styles.heading}>{letter}</Text></Pressable>)}</View>
+      <View style={styles.letters}>{letters.map((letter, letterId) => <DragLetter key={letterId} letter={letter}
+        used={built.includes(letterId)} disabled={checking || failedResponse !== null || feedback !== undefined || built.includes(letterId)}
+        slots={slotViews.current} onTap={() => setBuilt(previous => placeTile(previous, letterId))}
+        onDrop={(boxes, x, y) => setBuilt(previous => dropTile(previous, letterId, boxes, x, y))} />)}</View>
     </> : write ? <>
       <MemoWordAnswerInput key={retries} inputRef={writingInput} label={t('guestWriteWord')} value={typed} onChange={setTyped} disabled={feedback !== undefined || checking || failedResponse !== null}
       maxLength={120} onSubmit={checkWritten} />
@@ -301,3 +304,46 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   title: { ...appTextStyles.title, color: theme.ink },
   body: { ...appTextStyles.figmaBody, color: theme.inkSoft },
 }));
+
+
+function DragLetter({ letter, disabled, used, slots, onTap, onDrop }: {
+  letter: string; disabled: boolean; used: boolean; slots: (View | null)[];
+  onTap: () => void; onDrop: (boxes: TileRect[], x: number, y: number) => void;
+}) {
+  const { styles } = useStyles();
+  const offset = useRef(new Animated.ValueXY()).current;
+  const start = useRef({ x: 0, y: 0 });
+  const rects = useRef<TileRect[]>([]);
+  const [active, setActive] = useState(false);
+  function reset() {
+    offset.setValue({ x: 0, y: 0 });
+    setActive(false);
+  }
+  return <Animated.View accessible accessibilityRole="button" accessibilityLabel={letter}
+    accessibilityState={{ disabled }} onAccessibilityTap={() => { if (!disabled) onTap(); }}
+    accessibilityActions={[{ name: 'activate' }]}
+    onAccessibilityAction={event => { if (!disabled && event.nativeEvent.actionName === 'activate') onTap(); }}
+    onStartShouldSetResponder={() => !disabled}
+    onResponderTerminationRequest={() => false}
+    onResponderTerminate={reset}
+    onResponderGrant={({ nativeEvent: e }) => {
+      start.current = { x: e.pageX, y: e.pageY };
+      const boxes: TileRect[] = [];
+      rects.current = boxes;
+      slots.forEach((node, i) => node?.measure((_x, _y, width, height, x, y) => {
+        boxes[i] = { x, y, width, height };
+      }));
+      setActive(true);
+    }}
+    onResponderMove={({ nativeEvent: e }) => offset.setValue({ x: e.pageX - start.current.x, y: e.pageY - start.current.y })}
+    onResponderRelease={({ nativeEvent: e }) => {
+      reset();
+      if (disabled) return;
+      if (Math.hypot(e.pageX - start.current.x, e.pageY - start.current.y) < 8) onTap();
+      else onDrop(rects.current, e.pageX, e.pageY);
+    }}
+    style={[styles.letter, used && styles.used, active && styles.placed,
+      { transform: offset.getTranslateTransform(), zIndex: active ? 10 : 0, elevation: active ? 6 : 0 }]}>
+    <Text style={styles.heading}>{letter}</Text>
+  </Animated.View>;
+}
