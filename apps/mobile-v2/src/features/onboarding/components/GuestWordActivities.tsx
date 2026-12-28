@@ -1,4 +1,4 @@
-import { spokenPrompt } from '../utils/spokenWord';
+import { spokenPrompt, promptLocale } from '../utils/spokenWord';
 import { AnswerChoice } from './AnswerChoice';
 import { clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -36,11 +36,12 @@ type ActivityProps = {
   onNext: () => void;
 };
 
-export function StarterPracticeGame({ trial, words, activities, language, step, onBack, onNext, finishLabel, checkAnswer, canCheckAnswer, onSkipWriting, onContentChanged, onDiscardPending }: {
+export function StarterPracticeGame({ trial, words, activities, language, step, onBack, onNext, finishLabel, checkAnswer, canCheckAnswer, onSkipWriting, onContentChanged, onDiscardPending, onRestart }: {
   trial?: boolean; words: Word[]; activities: Activity[]; language: string; step: number;
   onBack: () => void; onNext: () => void; finishLabel: string;
   checkAnswer?: (step: number, response: string) => Promise<boolean>;
   canCheckAnswer?: (step: number) => boolean;
+  onRestart?: () => void;
   onSkipWriting?: () => void;
   onContentChanged?: () => void;
   onDiscardPending?: () => Promise<void>;
@@ -48,10 +49,10 @@ export function StarterPracticeGame({ trial, words, activities, language, step, 
   const activity = activities[step];
   const { t } = useTranslation('onboarding');
   const word = words.find(item => item.id === activity.wordId)!;
-  return <GuestWordGame trial={trial} key={step} activity={activity} word={word} words={words} language={word.languageCode ?? language} index={step} total={activities.length}
+  return <GuestWordGame trial={trial} key={step} activity={activity} word={word} words={words} language={promptLocale(word.name, word.languageCode ?? language)} index={step} total={activities.length}
     nextLabel={step === activities.length - 1 ? finishLabel : activity.kind === 'listen' && activities[step + 1]?.kind === 'speak'
       ? t('guestSpeakingGame') : t('guestNext')} onBack={onBack} onNext={onNext}
-    onSkipWriting={onSkipWriting} onContentChanged={onContentChanged} onDiscardPending={onDiscardPending} checkAnswer={checkAnswer && (canCheckAnswer ? canCheckAnswer(step) : activity.kind === 'spell' || activity.kind === 'meaning')
+    onRestart={onRestart} onSkipWriting={onSkipWriting} onContentChanged={onContentChanged} onDiscardPending={onDiscardPending} checkAnswer={checkAnswer && (canCheckAnswer ? canCheckAnswer(step) : activity.kind === 'spell' || activity.kind === 'meaning')
       ? response => checkAnswer(step, response) : undefined} />;
 }
 
@@ -99,11 +100,12 @@ function ListenOrb({ word, language, autoPlay }: { autoPlay: boolean; word: Word
   </View>;
 }
 
-export function GuestWordGame({ trial, activity, words, word, language, onBack, onNext, index, total, nextLabel, checkAnswer, onSkipWriting, onContentChanged, onDiscardPending }: ActivityProps & {
+export function GuestWordGame({ trial, activity, words, word, language, onBack, onNext, index, total, nextLabel, checkAnswer, onSkipWriting, onContentChanged, onDiscardPending, onRestart }: ActivityProps & {
   activity: Activity;
   words: Word[];
   nextLabel: string;
   checkAnswer?: (response: string) => Promise<boolean>;
+  onRestart?: () => void;
   onSkipWriting?: () => void;
   onContentChanged?: () => void;
   onDiscardPending?: () => Promise<void>;
@@ -194,7 +196,11 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       ? t('guestWritingClue', { letter: clue.letter, position: clue.position })
       : t('guestExtraLetters', { position: clue.position }))
     : listen ? t('guestListenAgain') : kind === 'picture' ? t('guestPictureClue') : t('guestMeaningClue');
-  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} headerAction={skipAction} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
+  return <GuestStarterFrame trialStage={trial ? 1 : undefined} keyboardAware={write} headerAction={onRestart && failedResponse === null ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <AppButton variant="tertiary" size="compact" label={interfaceLanguage === 'zh' ? '重新开始' : 'Restart'}
+      disabled={checking || listening} onPress={onRestart} />
+    {skipAction}
+  </View> : skipAction} answerResult={feedback} onBack={() => { if (!checkingRef.current) onBack(); }} progress={(index + 1) / total} stepLabel={`${index + 1}/${total}`}
     footer={failedResponse !== null ? <>
       <Text accessibilityRole="alert" style={styles.body}>{pendingUnreadable
         ? interfaceLanguage === 'zh' ? '无法读取此设备保存的待处理答案。你可以保留它，或放弃后继续。' : 'The pending answer on this device cannot be read. You can keep it or discard it to continue.'
@@ -237,7 +243,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       <GuestWordArt word={word} language={language} size={write ? 84 : 134} showFallback={false} />
       {speak || kind === 'meaning' ? <Text style={styles.heading}>{word.name}</Text> : null}
       {(spell || write) && word.meaning && !word.meaning.toLocaleLowerCase().includes(word.name.trim().toLocaleLowerCase()) ? <Text style={styles.body}>{word.meaning}</Text> : null}
-      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={promptWord} language={language} requiredPrompt={speak} autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
+      {listening ? <View style={styles.listenSpace}><Momo size={48} mood="curious" /></View> : (speak || spell || write) ? <LearningReadAloud text={promptWord} language={language} requiredPrompt autoPlay={!hasRecorded && feedback === undefined} prominent /> : null}
     </View>}
     {speak && feedback === undefined ? <GuestSpeakingPractice word={promptWord} language={language} onListening={onListening}
       onResult={(correct, transcript) => { setHeard(transcript); setFeedback(correct); }} /> : null}

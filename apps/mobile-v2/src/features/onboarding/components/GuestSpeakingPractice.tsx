@@ -72,7 +72,8 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
   const started = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const finishing = useRef(false);
-  const offline = useRef<boolean | undefined>(undefined);
+  const offline = useRef(false);
+  const [retryPhrase, setRetryPhrase] = useState(false);
   const finish = useCallback((message: string, abort = false) => {
     if (!speechRecognitionActive.current) return;
     speechRecognitionActive.current = false;
@@ -122,7 +123,8 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     if (!speechRecognitionActive.current) return;
     const elapsed = Date.now() - started.current;
     // Android can emit nomatch before error. Retry a failed local engine with the system default.
-    if (offline.current) offline.current = false;
+    offline.current = false;
+    if (error === 'no-speech' || error === 'speech-timeout') setRetryPhrase(true);
     if (!['not-allowed', 'service-not-allowed'].includes(error)) setOfferPlayback(true);
     if (error === 'not-allowed' || error === 'service-not-allowed') setShowSettings(true);
     const key = speechErrorKey(error, elapsed);
@@ -168,7 +170,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     try {
       const result = await ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale: speechLanguage(language) });
       if (!active.current) return;
-      offline.current = result.status === 'download_success' ? true : undefined;
+      offline.current = result.status === 'download_success';
       setOfferPack(result.status === 'download_canceled');
       setNotice(offline.current ? t('guestSpeechReady') : t('guestSpeechLanguage'));
     } catch {
@@ -231,14 +233,6 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
         if (!playbackOnly && ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
           const lang = speechLanguage(language);
           if (playback.playing) player.pause();
-          if (offline.current === undefined && Platform.OS === 'android' && Number(Platform.Version) >= 33
-              && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
-            const installed = await Promise.race([
-              ExpoSpeechRecognitionModule.getSupportedLocales({}).then(value => value.installedLocales).catch(() => []),
-              new Promise<string[]>(resolve => setTimeout(() => resolve([]), 900)),
-            ]);
-            offline.current = installed.some(value => value.toLowerCase().replace('_', '-') === lang.toLowerCase());
-          }
           if (!active.current || AppState.currentState !== 'active') {
             if (active.current) { onListening(false); setNotice(''); }
             return;
@@ -251,8 +245,7 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
             lang, interimResults: Platform.OS === 'android', continuous: false, maxAlternatives: 1,
             requiresOnDeviceRecognition: offline.current === true,
             androidIntentOptions: {
-              EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS: 2400,
-              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 1800,
+              EXTRA_LANGUAGE_MODEL: !retryPhrase && !word.trim().includes(' ') ? 'web_search' : 'free_form',
             },
             iosTaskHint: 'confirmation',
           });
@@ -291,6 +284,8 @@ export function GuestSpeakingPractice({ word, language, onResult, onListening }:
     }
   }
   return <View style={styles.group}>
+    {retryPhrase && speechLanguage(language) === 'en-US' && !hasClip ?
+      <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>“I say {word}”</Text> : null}
     <Pressable accessibilityRole="button" accessibilityLabel={isRecording ? t('guestStopRecording') : t('guestStartSpeaking')}
       accessibilityState={{ busy, disabled: busy || downloading }} disabled={busy || downloading} onPress={() => void toggleRecording()}
       style={[styles.mic, isRecording && styles.recording]}>
