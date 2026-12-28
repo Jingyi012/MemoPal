@@ -18,7 +18,7 @@ import { achievementShareCopy, type AchievementShare } from '../utils/achievemen
 import { achievementShareTheme } from '../achievementShareTheme';
 import { useTranslation } from '@/core/i18n/useTranslation';
 
-type LessonCard = { heading: string; title?: string; courseId?: string; xp?: number; recall: boolean };
+type LessonCard = { artwork?: import('react').ReactNode; heading: string; title?: string; courseId?: string; xp?: number; recall: boolean };
 export function MemoAchievementShareButton({ result, label, lesson, compact = false }: { lesson?: LessonCard; result: AchievementShare; label: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const { theme, styles } = useStyles();
@@ -95,10 +95,11 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
           <View style={styles.ribbon}><Star size={16} color={achievementShareTheme.badgeInk} fill={achievementShareTheme.gold}/>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.footer}>{lesson.heading}</Text></View>
           <Image source={mascot} onLoadEnd={()=>setMascotReady(true)} resizeMode="contain" accessible={false}
-            style={{width:'45%',height:story?'26%':'22%'}}/>
+            style={{width:'45%',height:story?'26%':'18%'}}/>
           {lesson.title && <Text style={[styles.cardTitle,{fontSize:22,lineHeight:27}]} numberOfLines={1} adjustsFontSizeToFit>{lesson.title}</Text>}
           <Text style={[styles.number,{fontSize:story?54:38,lineHeight:story?62:44}]} numberOfLines={1} adjustsFontSizeToFit>{copy.ratio}</Text>
           <Text style={styles.metricLabel} numberOfLines={1} adjustsFontSizeToFit>{lesson.recall?(zh?'回忆正确':'Words recalled'):copy.metricLabel}{lesson.xp ? '  ·  +'+lesson.xp+' XP':''}</Text>
+          {lesson.artwork}
           <Text style={styles.footer}>{copy.madeWith}</Text>
         </View> : <View ref={card} collapsable={false} onLayout={event => setSize(event.nativeEvent.layout)}
           style={[styles.card, size.width ? { minHeight: size.width * 1.25 } : undefined]}>
@@ -124,7 +125,7 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
           void shareAchievementText(title,(zh?'和我一起挑战这节课！':'Try this lesson with me!')+' '+(lesson.title??'')+'\n'+link)
             .then(copied=>{if(copied)setStatus(t('achievementShareCopied'));}).catch(()=>setStatus(t('achievementShareExportError')));
         }}><Text style={styles.shareLabel}>{zh?'邀请朋友学习这门课程':'Invite a friend to this course'}</Text></Pressable>}
-        <Text style={styles.privacy}>{t('achievementSharePrivacy')}</Text>
+        <Text style={styles.privacy}>{lesson?.courseId ? (zh?'仅分享公开课程内容和成绩，不包含个人资料。':'Includes public lesson details and your result. Your profile stays private.') : t('achievementSharePrivacy')}</Text>
       </ScrollView>
       <View style={styles.actions}>
         {status ? <Text accessibilityLiveRegion="polite" style={styles.privacy}>{status}</Text> : null}
