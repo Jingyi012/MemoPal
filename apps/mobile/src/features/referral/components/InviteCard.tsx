@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Share, StyleSheet, View } from 'react-native';
+import { Linking, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as ExpoLinking from 'expo-linking';
 import Toast from 'react-native-toast-message';
@@ -19,6 +19,9 @@ export function InviteCard({ summary }: { summary: ReferralSummary }) {
   const { styles, theme } = useStyles();
   const { config, referralCode: code } = summary;
   const [copied, setCopied] = useState(false);
+  const { fontScale } = useWindowDimensions();
+  const [actionWidth, setActionWidth] = useState(0);
+  const stacked = actionWidth < 320 * Math.max(1, fontScale);
   const zh = language === 'zh';
   const CopyIcon = copied ? Check : Copy;
   const mine = rewardText(config.inviterRewardAiCredits, config.inviterRewardPremiumDays, zh);
@@ -85,9 +88,10 @@ export function InviteCard({ summary }: { summary: ReferralSummary }) {
       </View>
       <AppButton leadingContent={<CopyIcon color={theme.violetDeep} size={appIconSizes.large} />} variant="tertiary" label={t(copied ? 'copied' : 'copy')} onPress={copy} />
     </View>
-    <View style={styles.row}>
-      <AppButton leadingContent={<Share2 size={appIconSizes.large} color={theme.onAccent} />} label={t('share')} size="large" style={styles.share} onPress={() => handleShare('native')} />
-      <AppButton leadingContent={<MessageCircle size={appIconSizes.large} color={theme.violetDeep} />} variant="secondary" size="large" label="WhatsApp" onPress={() => handleShare('whatsapp')} />
+    <View onLayout={event => setActionWidth(event.nativeEvent.layout.width)}
+      style={[styles.actions, !stacked && styles.inline]}>
+      <AppButton leadingContent={<Share2 size={appIconSizes.large} color={theme.onAccent} />} label={t('share')} size="large" style={!stacked && styles.share} onPress={() => handleShare('native')} />
+      <AppButton leadingContent={<MessageCircle size={appIconSizes.large} color={theme.violetDeep} />} variant="secondary" size="large" style={!stacked && styles.share} label="WhatsApp" onPress={() => handleShare('whatsapp')} />
     </View>
   </MemoHero>;
 }
@@ -102,5 +106,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   caption: { ...appTextStyles.figmaCaption, color: theme.inkSoft },
   ticket: { backgroundColor: theme.paper, borderRadius: appRadii.control, padding: appSpacing.md },
   code: { ...appTextStyles.figmaHeading, letterSpacing: 2, color: theme.ink },
-  share: { flexGrow: 1 },
+  actions: { gap: appSpacing.sm },
+  inline: { flexDirection: 'row' },
+  share: { flex: 1, paddingHorizontal: appSpacing.sm },
 }));

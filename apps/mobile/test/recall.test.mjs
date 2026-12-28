@@ -105,7 +105,7 @@ test('uses the locus authoring canvas ratio for starter and custom rooms', () =>
   assert.equal(palaceSceneAspectRatio('custom-room'), 4 / 3);
 });
 import { getLevelTitleForLevel } from '../src/features/gamification/shared/utils/levelTitles.ts';
-import { groupMemoryReviews } from '../src/features/practice-attempts/utils/reviewGrouping.ts';
+import { groupCourseReviews, groupMemoryReviews } from '../src/features/practice-attempts/utils/reviewGrouping.ts';
 import { createPalaceAssociation, ensurePalaceAssociations, getAssociationText } from '../src/features/palace-scenes/utils/palaceAuthoring.ts';
 import { buildPalaceMemorySetRequest } from '../src/features/palace-scenes/utils/palaceMemorySetRequest.ts';
 import { getNetworkUiState, isNetworkStateOnline } from '../src/core/network/networkState.ts';
@@ -496,4 +496,18 @@ test('only an already open draft survives a transient refresh failure', () => {
   for (const status of [401, 403, 404, 410]) {
     assert.equal(canRetainDraft(true, [disconnected, { response: { status } }]), false);
   }
+});
+
+test('review groups lessons by course, prioritizes due items and keeps unlinked sets separate', () => {
+  const lesson = (memorySetId, courseId, courseIsPublic = false) => ({
+    review: { memorySetId, courseId, courseIsPublic }, itemCount: 2,
+  });
+  const due = lesson('one', 'shared');
+  const later = lesson('two', 'shared');
+  const courses = groupCourseReviews([due], [
+    later, due, lesson('three', 'shared', true), lesson('four'), lesson('five'),
+  ]);
+  assert.equal(courses.length, 4);
+  assert.deepEqual(courses[0].lessons, [due, later]);
+  assert.deepEqual(courses.map(course => course.dueCount), [2, 0, 0, 0]);
 });

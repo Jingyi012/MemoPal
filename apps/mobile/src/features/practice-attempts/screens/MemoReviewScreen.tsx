@@ -1,7 +1,6 @@
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { formatReviewTime } from '../utils/reviewDate';
 import { MemoShortcut, MemoShortcutGroup } from '@/components/ui/MemoShortcut';
-import { AppBottomSheet } from '@/components/AppBottomSheet';
 import { MemoSectionHeading } from '@/components/ui/MemoSectionHeading';
 import { CourseCover } from '@/features/education/components/CourseCover';
 import { usePersonalStudyCourses } from '@/features/education/hooks/usePersonalStudy';
@@ -9,7 +8,7 @@ import { useEducationPublicCourses } from '@/features/education/hooks/useEducati
 import { AppText as Text } from '@/components/ui/AppText';
 import { Momo } from '@/components/ui/Momo';
 import { AppButton } from '@/components/ui/AppButton';
-import { MemoButton, MemoMenuRow, MemoPage, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoMenuRow, MemoPage } from '@/components/ui/MemoPage';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import {appSpacing, appTextStyles} from '@/theme/designSystem';
@@ -20,7 +19,7 @@ import { ArrowRight, BookOpen, Layers, RotateCw } from '@/core/icons/lucide';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReviewDashboard } from '../hooks/useReviewDashboard';
-import { groupMemoryReviews } from '../utils/reviewGrouping';
+import { groupCourseReviews, groupMemoryReviews } from '../utils/reviewGrouping';
 import type { DueMemoryReview } from '../types/practiceAttempt.types';
 import { reviewLearningRoute } from '../utils/reviewLearningRoute';
 
@@ -34,14 +33,24 @@ function ReviewDashboard() {
   const { t, language } = useTranslation('reviewDashboard');
   const router = useRouter();
   const { due, upcoming, summary } = useReviewDashboard();
-  const [memoryQueuesOpen, setMemoryQueuesOpen] = useState(false);
+  const { t: words } = useTranslation('wordLists');
+  const [courseKey, setCourseKey] = useState<string>();
   const personal = usePersonalStudyCourses();
   const catalog = useEducationPublicCourses('');
   const courseFor = (review: DueMemoryReview) =>
     (review.courseIsPublic ? catalog.data : personal.data)?.find(item => item.id === review.courseId);
+  const lessonTitle = (review: DueMemoryReview) => {
+    const title = review.memorySetTitle;
+    const unit = /^(?:unit|单元)\s*(\d+)$/i.exec(title);
+    const lesson = /^(?:lesson\s*(\d+)|第\s*(\d+)\s*课)$/i.exec(title);
+    if (unit) return t('unit', { number: unit[1] });
+    if (lesson) return t('lesson', { number: lesson[1] ?? lesson[2] });
+    return title;
+  };
   const reviewTitle = (review: DueMemoryReview) => {
     const title = courseFor(review)?.title;
-    return title && title !== review.memorySetTitle ? `${title} · ${review.memorySetTitle}` : review.memorySetTitle;
+    const lesson = lessonTitle(review);
+    return title && title !== lesson ? `${title} · ${lesson}` : lesson;
   };
   const cover = (review: DueMemoryReview) => {
     const course = courseFor(review);
@@ -52,10 +61,9 @@ function ReviewDashboard() {
   const first = rounds[0];
   const planned = groupMemoryReviews([...(upcoming.data ?? [])].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)));
   const dueIds = new Set(rounds.map(item => item.review.memorySetId));
-  const later = planned.filter(item => !dueIds.has(item.review.memorySetId));
-  const schedule = later.slice(first || !due.data ? 0 : 1, first ? 3 : 4);
+  const courses = groupCourseReviews(rounds, planned);
   const next = planned[0]?.review;
-  const hasChoice = rounds.length + later.length > 1;
+  const courseTitle = (review: DueMemoryReview) => courseFor(review)?.title || lessonTitle(review);
   const formatTime = (value: string) => formatReviewTime(value, language === 'zh');
   const nextTime = next && formatTime(next.dueAt);
   const online = useOnline();
@@ -96,36 +104,34 @@ function ReviewDashboard() {
     ) : next ? <AppButton variant="secondary" fullWidth trailingIcon={ArrowRight} label={t('early')} onPress={() => start(next)} />
       : <AppButton fullWidth trailingIcon={ArrowRight} label={t('explore')} onPress={() => router.push('/discover')} />)}
     <MemoShortcutGroup>
+      <MemoShortcut icon={Layers} title={words('title')} tone={theme.mintTint} onPress={() => router.push('/education/word-lists')} />
       <MemoShortcut icon={BookOpen} title={t('vocabulary')} tone={theme.skyTint} onPress={() => router.push('/vocabulary')} />
-      {hasChoice && <MemoShortcut icon={Layers} title={t('reviewByMemory')} tone={theme.mintTint} onPress={() => setMemoryQueuesOpen(true)} />}
     </MemoShortcutGroup>
     {weakCount ? <MemoMenuRow icon={RotateCw} title={t('weakWords')} subtitle={t('weakCount', { count: weakCount })}
       tone={theme.peachTint} onPress={() => router.push('/weak-words')} /> : null}
-    {schedule.length ? <View style={styles.memoryReviewItems}>
-      <MemoSectionHeading title={t('upcoming')} />
-      {schedule.map(({ review }) => (
-        <MemoMenuRow key={review.memorySetId} disabled={reviewUnavailable} icon={RotateCw} leading={cover(review)} title={reviewTitle(review)}
-          subtitle={formatTime(review.dueAt)} onPress={() => start(review)} />
-      ))}
-
+    {courses.length > 1 || courses[0]?.lessons.length > 1 ? <View style={styles.memoryReviewItems}>
+      <MemoSectionHeading title={t('byCourse')} />
+      {courses.map(({ key, lessons, dueCount }) => {
+        const { review } = lessons[0];
+        const timing = dueCount ? t('wordsDue', { count: dueCount }) : formatTime(review.dueAt);
+        const multiple = lessons.length > 1;
+        const expanded = multiple && courseKey === key;
+        const action = dueCount ? t('startReview') : t('early');
+        return <MemoShortcutGroup key={key}>
+          <MemoMenuRow embedded disabled={reviewUnavailable} icon={RotateCw} leading={cover(review)}
+            expanded={multiple ? expanded : undefined} title={courseTitle(review)}
+            subtitle={`${multiple ? t('roundCount', { count: lessons.length }) : action} · ${timing}`}
+            onPress={() => multiple ? setCourseKey(expanded ? undefined : key) : start(review)} />
+          {expanded && lessons.map(({ review: lesson, itemCount }, index) => (
+            <MemoMenuRow embedded key={lesson.memorySetId} disabled={reviewUnavailable}
+              icon={RotateCw} tone={theme.mintTint} title={`${index + 1}. ${lessonTitle(lesson)}`}
+              subtitle={dueIds.has(lesson.memorySetId) ? t('wordsDue', { count: itemCount })
+                : t('early') + ' · ' + formatTime(lesson.dueAt)}
+              onPress={() => start(lesson)} />
+          ))}
+        </MemoShortcutGroup>;
+      })}
     </View> : null}
-    <AppBottomSheet scrollable visible={memoryQueuesOpen} onClose={() => setMemoryQueuesOpen(false)}>
-      <View style={styles.memoryReviewItems}>
-        <MemoSectionHeading title={t('reviewByMemory')} />
-        {notice}
-        {rounds.map(({ review, itemCount }) => <MemoMenuRow key={review.memorySetId} disabled={reviewUnavailable} icon={RotateCw}
-          leading={cover(review)} title={reviewTitle(review)} subtitle={t('dueCount', { count: itemCount })}
-          onPress={() => { setMemoryQueuesOpen(false); start(review); }} />)}
-        {later.length ? <MemoSectionHeading title={t('early')} /> : null}
-        {later.map(({ review }) => <MemoMenuRow key={review.memorySetId} disabled={reviewUnavailable} icon={RotateCw}
-          leading={cover(review)} title={reviewTitle(review)} subtitle={formatTime(review.dueAt)}
-          onPress={() => { setMemoryQueuesOpen(false); start(review); }} />)}
-        {!rounds.length && !later.length && due.data && upcoming.data ? <>
-          <MemoStatus message={t('firstLesson')} />
-          <MemoButton label={t('explore')} onPress={() => { setMemoryQueuesOpen(false); router.push('/discover'); }} />
-        </> : null}
-      </View>
-    </AppBottomSheet>
   </MemoPage>;
 }
 

@@ -450,8 +450,12 @@ test('Review dashboard copy is complete and interpolated in both supported langu
     }
   }
 
-  assert.equal(interpolateTranslation(translations.en.reviewDashboard.memoryQueuesMany, { count: 4 }), '4 more memories');
-  assert.equal(interpolateTranslation(translations.zh.reviewDashboard.memoryQueuesMany, { count: 4 }), '还有 4 份记忆');
+  assert.equal(interpolateTranslation(translations.en.reviewDashboard.roundCount, { count: 4 }), '4 rounds');
+  assert.equal(interpolateTranslation(translations.zh.reviewDashboard.roundCount, { count: 4 }), '4 轮');
+  assert.equal(interpolateTranslation(translations.en.reviewDashboard.wordsDue, { count: 2 }), '2 due');
+  assert.equal(interpolateTranslation(translations.zh.reviewDashboard.wordsDue, { count: 2 }), '2 个词待复习');
+  assert.equal(interpolateTranslation(translations.en.reviewDashboard.unit, { number: 3 }), 'Unit 3');
+  assert.equal(interpolateTranslation(translations.zh.reviewDashboard.lesson, { number: 3 }), '第 3 课');
 });
 
 test('Tutorial screen copy is complete in both supported languages', () => {

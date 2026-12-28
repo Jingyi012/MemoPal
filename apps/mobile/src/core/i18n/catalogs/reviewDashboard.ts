@@ -5,10 +5,10 @@ export const en = { reviewDashboard: {
       firstLesson: 'Save words from a lesson and we’ll plan your reviews.', loadError: 'Your reviews could not load.',
       offline: 'Connect to load your reviews.', loading: 'Loading your reviews…', upcomingError: 'Upcoming reviews could not load.',
       firstReviewTitle: 'Remember your first words',
-      upcoming: 'Coming up',
+      unit: 'Unit {number}', lesson: 'Lesson {number}',
+      byCourse: 'Review by course', roundCount: '{count} rounds', wordsDue: '{count} due',
       weakWords: 'Weak Words', weakCount: '{count} to practice again',
       vocabulary: 'My Vocabulary', vocabularySubtitle: 'Browse your saved words',
-      reviewByMemory: 'Choose a lesson', memoryQueuesOne: '{count} more memory', memoryQueuesMany: '{count} more memories',
       dueCount: 'This round · {count} due',
     } } as const;
 export const zh = { reviewDashboard: {
@@ -18,9 +18,9 @@ export const zh = { reviewDashboard: {
       firstLesson: '学完一课并保存词语，这里会自动安排复习。', loadError: '无法加载复习内容。',
       offline: '连接网络后即可加载复习内容。', loading: '正在加载复习内容…', upcomingError: '无法加载即将到期的复习。',
       firstReviewTitle: '记住第一组词',
-      upcoming: '即将到期',
+      unit: '单元 {number}', lesson: '第 {number} 课',
+      byCourse: '按课程复习', roundCount: '{count} 轮', wordsDue: '{count} 个词待复习',
       weakWords: '薄弱词汇', weakCount: '还有 {count} 个需要练习',
       vocabulary: '我的词汇', vocabularySubtitle: '浏览已保存的词汇',
-      reviewByMemory: '选择课节', memoryQueuesOne: '还有 {count} 份记忆', memoryQueuesMany: '还有 {count} 份记忆',
       dueCount: '本轮复习 · {count} 个词',
     } } as const;

@@ -1,5 +1,5 @@
 export const en = { memoryAcademy: {
-      collectionTitle: 'Memory', collectionEyebrow: 'YOUR MEMORY ROOMS', collectionHero: 'Words have a place',
+      collectionTitle: 'Memory', collectionEyebrow: 'SAVED WORDS', collectionHero: 'Words have a place',
       collectionBody: 'Explore saved rooms and memories, then continue learning in their courses.',
       collectionRooms: 'Your rooms', collectionMemories: 'Your memories', collectionItems: '{count} items',
       collectionOpenCourse: 'Open course', collectionOpenMemory: 'View memory', collectionChooseCourse: 'Choose a course for this room',
@@ -53,7 +53,7 @@ export const en = { memoryAcademy: {
       techniqueSpacingStep3Title: 'Give weak items more practice', techniqueSpacingStep3Body: 'When a recall needs help, revisit it when it returns to Review.',
     } } as const;
 export const zh = { memoryAcademy: {
-      collectionTitle: '记忆', collectionEyebrow: '你的记忆房间', collectionHero: '让词语有个家',
+      collectionTitle: '记忆', collectionEyebrow: '已存词汇', collectionHero: '让词语有个家',
       collectionBody: '查看保存的房间和记忆，然后在对应课程中继续学习。',
       collectionRooms: '你的房间', collectionMemories: '你的记忆', collectionItems: '{count} 条内容',
       collectionOpenCourse: '打开课程', collectionOpenMemory: '查看记忆', collectionChooseCourse: '为房间选择课程',
