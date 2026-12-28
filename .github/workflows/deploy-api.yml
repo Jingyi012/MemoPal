@@ -43,17 +43,19 @@ jobs:
   verify:
     name: Verify API
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_PASSWORD: ephemeral-ci-only
-        ports:
-          - 5432/tcp
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
+      - name: Start isolated PostgreSQL 16 on loopback
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          docker run -d --rm --name test-db -e POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 postgres:16-alpine
+          for i in {1..30}; do
+            if docker exec test-db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          docker exec test-db pg_isready -h 127.0.0.1 -U postgres
+          echo "DB_TEST_PASS=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -69,9 +71,13 @@ jobs:
         run: dotnet build MemoPal.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test MemoPal.slnx --configuration Release --no-build --no-restore
-        env:
-          MEMOPAL_CREDIT_TEST_CONNECTION: "Host=127.0.0.1;Port=${{ job.services.postgres.ports['5432'] }};Username=postgres;Password=ephemeral-ci-only;Database=postgres"
+        run: |
+          export MEMOPAL_CREDIT_TEST_CONNECTION="Host=127.0.0.1;Username=postgres;Password=$DB_TEST_PASS;Database=postgres"
+          dotnet test MemoPal.slnx --configuration Release --no-build --no-restore
+      - name: Remove temporary database
+        if: always()
+        run: docker rm -f test-db || true
+
 
   deploy:
     if: >-
