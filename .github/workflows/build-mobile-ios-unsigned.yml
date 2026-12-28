@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   build-ipa:
+    if: github.ref == 'refs/heads/uat'
     name: Build unsigned iOS IPA
     runs-on: macos-15
     environment: uat

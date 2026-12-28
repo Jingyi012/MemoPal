@@ -16,6 +16,18 @@ MemoPal uses the [existing Expo project](https://expo.dev/accounts/jingyi012/pro
 
 The [CI workflow](../../.github/workflows/mobile-ci.yml) checks this workspace and the packaged Journey content mapping, then exports the Web, Android, and iOS bundles. Signed artifacts use the app credentials when configured.
 
+## Releases
+
+Run preview and unsigned iOS jobs from `uat`. Production Android jobs require
+`main`, the `prod` environment and the confirmation `BUILD-PROD`.
+
+- [EAS](../../.github/workflows/build-mobile-production.yml) uses the linked Expo project, increments its remote build number and publishes a GitHub release.
+- [Gradle](../../.github/workflows/build-mobile-production-gradle.yml) builds on the runner using the supplied version code and the production signing credentials. It checks the configured certificate fingerprint and uploads a short-lived artifact.
+
+Use the same signing identity and a higher version code for each update. Coordinate
+version codes across both workflows. Keep the existing `MEMOPAL_V2_*` environment
+keys for signing and OAuth. Both paths build only `apps/mobile`.
+
 ## Android UAT preview
 
 Download `memopal-uat.apk` from the latest **MemoPal Android UAT** prerelease in [GitHub Releases](https://github.com/Jingyi012/MemoPal/releases). The [Android UAT workflow](../../.github/workflows/build-mobile-android-preview.yml) builds for ARM64 and x86-64, signs with the dedicated UAT certificate, then checks the package, bundled JS, native libraries, certificate fingerprint and v1/v2/v3 signatures. It also retains an Actions artifact for 14 days.

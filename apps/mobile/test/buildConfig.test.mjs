@@ -89,7 +89,7 @@ test('MemoPal speech recognition declares focused microphone and recognition per
   assert.ok(plugin);
   assert.match(plugin[1].microphonePermission, /practise words and record spoken assignments/);
   assert.match(plugin[1].speechRecognitionPermission, /speaking practice/);
-  assert.deepEqual(plugin[1].androidSpeechServicePackages, ['com.google.android.googlequicksearchbox']);
+  assert.deepEqual(plugin[1].androidSpeechServicePackages, ['com.google.android.googlequicksearchbox', 'com.google.android.tts']);
 });
 
 test('MemoPal resolves bundled launch and Momo art from shared assets', () => {

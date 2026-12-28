@@ -14,7 +14,7 @@ on:
       - "package-lock.json"
       - ".github/workflows/mobile-ci.yml"
   push:
-    branches: [main]
+    branches: [main, uat, 'feat/**', 'feature/**', 'fix/**', 'hotfix/**']
     paths:
       - "apps/mobile/**"
       - "apps/admin/package.json"

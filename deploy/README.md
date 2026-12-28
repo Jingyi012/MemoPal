@@ -40,9 +40,12 @@ does not migrate existing data; copy the existing folder (or use `pg_dump` and
 4. Ensure the VPS can pull the GHCR images (authenticate to GHCR first when
    the packages are private).
 
-The GitHub Actions workflows upload the compose manifest and pull/restart the
-API and admin images. They deliberately do not overwrite the server's private
-`.env` file.
+Pushes to `uat` deploy the affected services after verification. Pull requests
+to `main` must come from `uat` or a same-repository `hotfix/*` branch.
+Production deployment requires a manual run on `main` with target `prod` and
+confirmation `DEPLOY-PROD`. The API workflow uploads the Compose manifest.
+Both workflows use the image tagged with the triggering commit and check
+the running container. Keep the server's private `.env` outside Git.
 
 The API deploy workflow enables `AdminBootstrap__SeedStarterContent` and
 `EducationStarterCatalog__Enabled` for UAT deployments so missing starter

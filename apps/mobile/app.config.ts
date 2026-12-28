@@ -14,7 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   plugins.push(['expo-speech-recognition', {
     microphonePermission: 'Use the microphone to practise words and record spoken assignments.',
     speechRecognitionPermission: 'Recognize the words you say during speaking practice.',
-    androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'],
+    androidSpeechServicePackages: ['com.google.android.googlequicksearchbox', 'com.google.android.tts'],
   }]);
   const buildEnvironment = process.env.EXPO_PUBLIC_BUILD_ENV?.trim() || 'development';
   const googleIosClient = process.env.EXPO_PUBLIC_GOOGLE_OAUTH_IOS_CLIENT_ID?.trim();

@@ -69,6 +69,10 @@ public sealed class GoogleTokenValidator : IGoogleTokenValidator
             ProviderUserId: payload.Subject,
             Email: payload.Email,
             DisplayName: payload.Name,
-            AvatarUrl: payload.Picture);
+            AvatarUrl: payload.Picture)
+        {
+            GoogleOwnsEmail = payload.Email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase)
+                || !string.IsNullOrWhiteSpace(payload.HostedDomain)
+        };
     }
 }

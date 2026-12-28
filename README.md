@@ -47,8 +47,9 @@ with Expo and the local Android SDK. It does not use EAS or a cloud build. The
 local build uses the debug signing certificate, so register that SHA-1 with
 Google OAuth when testing native Google Sign-In locally. EAS preview and production builds use the profiles in
 `apps/mobile/eas.json`. Use `Build MemoPal Android UAT APK` for downloadable
-UAT APKs and the protected `Build MemoPal Android Production` workflow for a
-versioned production APK. EAS preview builds receive an automatically increasing
+UAT APKs from `uat`. The two protected Android production workflows run on
+`main` with `BUILD-PROD`. See the [release guide](apps/mobile/README.md).
+EAS preview builds receive an automatically increasing
 Android build number, so `app.json` does not need to be edited for every APK.
 
 Copy each checked-in `.env.example` to its local `.env` file as needed. Real

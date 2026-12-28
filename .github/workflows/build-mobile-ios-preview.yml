@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   build-simulator:
+    if: github.ref == 'refs/heads/uat'
     runs-on: macos-15
     environment: uat
     timeout-minutes: 60

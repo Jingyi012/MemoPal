@@ -362,6 +362,14 @@ function Course({ rules }: { rules: PracticeRules }) {
               else startAssessment(studyPrelude.assessmentId);
             }, onMemory: openMemory }}
           game={starterPractice && gameStep !== null ? { ...starterPractice, step: gameStep,
+            onRestart: () => {
+              if (gameCheckInFlightRef.current || gameCheckRef.current) return;
+              skippedWriting.current = null;
+              setReading({ position: 0, finished: false });
+              setGameStep(null);
+              activity.touch({ source: 'public', courseId, lessonId: studyPrelude.assessmentId,
+                sectionId: preludeObjective.id, position: 0, finished: false, gameStep: null, gameRevision: null });
+            },
             onSkipWriting: () => { if (integratedPractice) skippedWriting.current ??= gameStep; },
             checkAnswer: integratedPractice ? checkStarterAnswer : undefined,
             canCheckAnswer: integratedPractice ? index =>

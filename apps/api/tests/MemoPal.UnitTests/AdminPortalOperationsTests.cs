@@ -1,5 +1,9 @@
+using MemoPal.Application;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using MemoPal.Application.Common.Exceptions;
 using MemoPal.Application.Common.Interfaces;
+using MemoPal.Application.Features.Auth.Commands;
 using MemoPal.Application.Features.Dashboard.Admin.Queries;
 using MemoPal.Application.Features.Users.Commands;
 using MemoPal.Application.Features.Users.DTOs;
@@ -114,6 +118,84 @@ public sealed class AdminPortalOperationsTests
         Assert.False((await db.Users.SingleAsync()).IsDeleted);
         Assert.False((await db.UserStats.SingleAsync()).IsDeleted);
         Assert.Null((await db.UserStats.SingleAsync()).DeletedAt);
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("member")]
+    [InlineData("deleted")]
+    [InlineData("restricted")]
+    [InlineData("other-subject")]
+    [InlineData("other-owner")]
+    [InlineData("third-party")]
+    [InlineData("invalid-token")]
+    public async Task AdminGoogle_Denied_DoesNotWriteOrIssueSession(string scenario)
+    {
+        await using var db = CreateDb("admin");
+        var user = CreateUser("admin", scenario == "member" ? UserRoles.User : UserRoles.Admin);
+        user.IsDeleted = scenario == "deleted";
+        if (scenario == "restricted") user.AccountMode = AccountMode.RestrictedLearner;
+        if (scenario != "unknown") db.Users.Add(user);
+        if (scenario is "other-owner" or "other-subject")
+            db.UserAuthIdentities.Add(new UserAuthIdentity
+            {
+                Id = "link", Provider = AuthProviders.Google,
+                UserId = scenario == "other-owner" ? "member" : "admin",
+                ProviderUserId = scenario == "other-subject" ? "different" : "subject"
+            });
+        await db.SaveChangesAsync();
+        var handler = new GoogleLoginCommandHandler(db, new GoogleStub(scenario != "third-party"),
+            new StubPasswordHasher(), new AdminTokens());
+        await Assert.ThrowsAsync<UnauthorizedAppException>(() => handler.Handle(
+            new GoogleLoginCommand(scenario, AdminOnly: true), default));
+        Assert.False(db.ChangeTracker.HasChanges());
+        Assert.Empty(db.RefreshTokenSessions);
+        Assert.Empty(db.UserStats);
+        Assert.Equal(scenario == "unknown" ? 0 : 1, await db.Users.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(scenario is "other-owner" or "other-subject" ? 1 : 0, await db.UserAuthIdentities.CountAsync());
+    }
+
+    [Fact]
+    public async Task AdminGoogle_LinksOnce_PreservesPasswordAndRechecksRole()
+    {
+        await using var db = CreateDb("admin");
+        new ServiceCollection().AddApplication(new ConfigurationBuilder().Build());
+        var user = CreateUser("admin", UserRoles.Admin);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var command = new GoogleLoginCommand("valid", AdminOnly: true);
+        var handler = new GoogleLoginCommandHandler(db, new GoogleStub(true), new StubPasswordHasher(), new AdminTokens());
+        Assert.Equal(user.Id, (await handler.Handle(command, default)).Data!.User.Id);
+        Assert.Single(db.RefreshTokenSessions);
+        Assert.True((await handler.Handle(command, default)).Success);
+        Assert.Equal("subject", (await db.UserAuthIdentities.SingleAsync()).ProviderUserId);
+        Assert.Equal("hash", user.PasswordHash);
+        Assert.Equal("admin", user.DisplayName);
+        user.Role = UserRoles.User;
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<UnauthorizedAppException>(() => handler.Handle(command, default));
+    }
+
+    private sealed class GoogleStub(bool authoritative) : IGoogleTokenValidator
+    {
+        public Task<ExternalAuthUserInfo> ValidateIdTokenAsync(string idToken, CancellationToken cancellationToken = default)
+        {
+            if (idToken == "invalid-token") throw new UnauthorizedAppException("Invalid token.");
+            return Task.FromResult(new ExternalAuthUserInfo("subject", "Admin@example.com", "New name", null)
+                { GoogleOwnsEmail = authoritative });
+        }
+    }
+
+    private sealed class AdminTokens : IJwtTokenGenerator
+    {
+        public GeneratedAccessToken GenerateAccessToken(string userId, string email, string role)
+        {
+            Assert.Equal(UserRoles.Admin, role);
+            return new("access", DateTime.UtcNow.AddMinutes(5));
+        }
+        public GeneratedRefreshToken GenerateRefreshToken() => new("refresh", Guid.NewGuid().ToString(), DateTime.UtcNow.AddDays(1));
+        public string HashRefreshToken(string refreshToken) => refreshToken;
+        public int GetMaxActiveRefreshTokensPerUser() => 5;
     }
 
     private static AppDbContext CreateDb(string userId) =>

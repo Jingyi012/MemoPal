@@ -1,5 +1,13 @@
 # MemoPal implementation progress
 
+## 合并 main 与发布检查
+
+- 将远端 `879109e1` 的课程朗读、听写节奏、中英文拖拽拼词、重练和跟读反馈迁到 `apps/mobile`。保留本地可配置语种、接近的候选结果判断、离线语音包和失败后继续练习的操作。
+- 合并 Admin Google 登录与服务端身份校验，保留密码登录。配置入口见 [Admin 说明](../../apps/admin/README.md)。
+- UAT 和生产发布按分支隔离，保留按提交部署、数据保护密钥迁移、Stripe 路由检查和 Admin 资源检查。发布前核对移动端应用名、版本及原生标识。
+- 本地验证通过 471 项移动端、94 项 Admin、4 项部署、427 项后端单元和 211 项集成测试。使用隔离 PostgreSQL 16，三端 Expo 导出成功。两个 Linux 镜像启动后核验登录页、API 健康、房间图片、六门课程及十个地标。九个工作流通过 actionlint 和 Bash 语法检查。
+- 未执行远端 Actions、生产签名、真实 Google OAuth 或 VPS 部署。NuGet 报告现有依赖安全警告，需单独升级评估。
+
 ## Android 模拟器覆盖安装验证
 
 - 在 Medium Phone API 36.1 上用同签名调试包覆盖安装，未卸载或清除 MemoPal 数据。安装前为 MemoPal 2（2.0.0），从安装后设备取回 APK 核对为 MemoPal（1.0.0）。包名、构建编号、首次安装时间和数据目录标识均保持不变。

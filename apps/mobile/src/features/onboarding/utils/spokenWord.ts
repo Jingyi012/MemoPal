@@ -1,3 +1,5 @@
+import { resolveSpeechLocale as speechLanguage } from '../../../../../../shared/learning/speechRules.ts';
+
 /** Match complete recognized words, not a target embedded in a different word. */
 export function matchesSpokenWord(transcript: string, target: string): boolean {
   const tokens = (value: string) => value.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
@@ -11,7 +13,7 @@ export function matchesSpokenWord(transcript: string, target: string): boolean {
   return heard.some((_, start) => expected.every((token, offset) => heard[start + offset] === token));
 }
 
-export { resolveSpeechLocale as speechLanguage } from '../../../../../../shared/learning/speechRules.ts';
+export { speechLanguage };
 
 // Examples are prompts only. Never substitute them for the recognition result.
 export function speakingExample(target: string, language: string) {
@@ -29,11 +31,12 @@ type RecognitionCandidate = { transcript: string; confidence?: number };
 export function spokenVerdict(event: { isFinal: boolean; results: readonly RecognitionCandidate[] }, target: string, acceptCloseAlternative = true) {
   const [first, second] = event.results;
   if (!event.isFinal || !first?.transcript.trim()) return undefined;
-  if (matchesSpokenWord(first.transcript, target)) return { correct: true };
+  if (matchesSpokenWord(first.transcript, target)) return { correct: true, heard: first.transcript.trim() };
   const best = first.confidence ?? -1;
   const alternative = second?.confidence ?? -1;
   const nearTie = best <= 1 && alternative >= 0.7 && alternative <= best && best - alternative <= 0.1;
-  return { correct: acceptCloseAlternative && nearTie && matchesSpokenWord(second.transcript, target) };
+  const correct = acceptCloseAlternative && nearTie && matchesSpokenWord(second.transcript, target);
+  return { correct, heard: (correct ? second : first).transcript.trim() };
 }
 
 // Android can list an assistant as a recognition service even when none is selected.
@@ -76,4 +79,18 @@ export function speechErrorKey(error: string, elapsed: number, android = false) 
     case 'speech-timeout': return elapsed < 900 ? 'guestSpeechUnavailable' : 'guestCouldNotHear';
     default: return 'guestSpeechUnavailable';
   }
+}
+
+// Some imported cards put the translation in the same field as the phrase.
+export function spokenPrompt(label: string, language: string): string {
+  const text = label.trim();
+  const locale = speechLanguage(language);
+  if (locale !== 'en-US' && locale !== 'ms-MY') return text;
+  const prefix = text.split(/\p{Script=Han}/u, 1)[0].replace(/[\s(（【]+$/u, '');
+  return /\p{Script=Latin}/u.test(prefix) ? prefix : text;
+}
+
+export function promptLocale(label: string, code?: string | null): string {
+  if (/^\s*\p{Script=Han}/u.test(label)) return speechLanguage(code?.toLowerCase().startsWith('zh') ? code : 'zh') ?? 'zh-CN';
+  return code ? (/^(en|ms|zh)$/i.test(code) ? speechLanguage(code) ?? code : code) : 'en-US';
 }
