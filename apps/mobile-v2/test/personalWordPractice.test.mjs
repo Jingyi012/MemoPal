@@ -3,7 +3,7 @@ import { reviewLearningRoute } from '../src/features/practice-attempts/utils/rev
 import test from 'node:test';
 import { integratesAllPersonalQuestions, personalWordGameRevision, personalWordPractice, personalWordQuestionPrompt, supportsPersonalWordPractice } from '../src/features/education/utils/personalWordPractice.ts';
 import { normalizeWrittenWord } from '../src/features/onboarding/utils/writtenWord.ts';
-import { spokenPrompt, matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
+import { promptLocale, spokenPrompt, matchesSpokenWord, speechLanguage, spokenVerdict, speechErrorKey } from '../src/features/onboarding/utils/spokenWord.ts';
 import { shuffleLetterTiles } from '../src/features/onboarding/utils/shuffleLetterTiles.ts';
 import { checkPersonalWordAnswer, parsePendingPersonalWordCheck } from '../src/features/education/utils/personalWordCheck.ts';
 import { nextPublicStudyStep, restorePublicGameStep, shouldShowPublicStudyPrelude } from '../src/features/education/utils/publicWordStudyFlow.ts';
@@ -366,4 +366,13 @@ test('spoken prompts separate bilingual labels without changing the cards', () =
   }
   assert.equal(spokenPrompt('pencil', 'en'), 'pencil');
   assert.equal(spokenPrompt('玩具盒', 'zh-Hans'), '玩具盒');
+});
+
+test('Chinese discovery cards and English phrase retries use the intended language', () => {
+  assert.equal(promptLocale('非洲', 'en'), 'zh-CN');
+  assert.equal(promptLocale('非洲', 'zh-Hant'), 'zh-TW');
+  assert.equal(promptLocale('rhythm', 'en'), 'en-US');
+  assert.equal(promptLocale('Toy box 玩具盒', 'en'), 'en-US');
+  assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: 'I say rhythm.' }] }, 'rhythm').correct, true);
+  assert.equal(spokenVerdict({ isFinal: true, results: [{ transcript: 'I say river.' }] }, 'rhythm').correct, false);
 });
