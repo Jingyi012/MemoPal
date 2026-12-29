@@ -7,7 +7,10 @@ export function usePalaceSceneMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = async (sceneId?: string) => {
-    await queryClient.invalidateQueries({ queryKey: PALACE_SCENE_KEYS.list() });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: PALACE_SCENE_KEYS.list() }),
+      queryClient.invalidateQueries({ queryKey: ['feature-limits'] }),
+    ]);
     if (sceneId) {
       await queryClient.invalidateQueries({ queryKey: PALACE_SCENE_KEYS.detail(sceneId) });
     }

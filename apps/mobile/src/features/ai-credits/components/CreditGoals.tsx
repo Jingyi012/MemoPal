@@ -20,7 +20,7 @@ export function useRewardLabels(): Record<string, string> {
   };
 }
 
-export function CreditGoals({ goals, onClose }: { goals: CreditGoal[]; onClose: () => void }) {
+export function CreditGoals({ goals }: { goals: CreditGoal[] }) {
   const { t } = useTranslation('numberPeg');
   const labels = useRewardLabels();
   const { styles } = useStyles();
@@ -34,7 +34,6 @@ export function CreditGoals({ goals, onClose }: { goals: CreditGoal[]; onClose: 
       <AiCreditToken size={appIconSizes.xlargePlus} />
     </View>)}
     <MemoMenuRow embedded icon={UsersRound} title={t('walletInvite')} onPress={() => {
-      onClose();
       router.push('/referral');
     }} />
   </>;

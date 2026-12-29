@@ -1,3 +1,5 @@
+import { router, useNavigationContainerRef } from 'expo-router';
+import { checkoutReturnDepth } from '../utils/checkoutOptions';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +17,7 @@ export function useConfirmingPayment(userId?: string) {
 export function useCheckoutSync(userId?: string) {
   const client = useQueryClient();
   const online = useOnline();
+  const navigation = useNavigationContainerRef();
   useEffect(() => {
     if (!directAndroid || !userId || !online) return;
     const owner = userId;
@@ -43,6 +46,17 @@ export function useCheckoutSync(userId?: string) {
             return result ?? null;
           },
         });
+        if (!disposed && navigation.current?.isReady()) {
+          // Expo wraps the app stack in a generated root navigator.
+          const root = navigation.current.getRootState();
+          const stack = root?.routes[root.index]?.state ?? root;
+          const pages = stack?.routes.map(route => {
+            const tabs = route.name === '(tabs)' ? route.state : undefined;
+            return tabs?.routes[tabs.index ?? 0]?.name ?? route.name;
+          });
+          const depth = checkoutReturnDepth(pages ?? [], status);
+          if (depth && router.canDismiss()) router.dismiss(depth);
+        }
         if (!disposed && status === 'pending' && attempt < 3) timer = setTimeout(() => void sync(attempt + 1), 3000);
       } catch {
         // Keep the order for recovery on reconnect, resume or restart.
@@ -54,5 +68,5 @@ export function useCheckoutSync(userId?: string) {
     const listener = AppState.addEventListener('change', state => { if (state === 'active') void sync(); });
     void sync();
     return () => { disposed = true; clearTimeout(timer); listener.remove(); };
-  }, [client, online, userId]);
+  }, [client, online, userId, navigation]);
 }

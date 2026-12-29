@@ -24,18 +24,18 @@ public sealed class GetFeatureLimitsQueryHandler : IRequestHandler<GetFeatureLim
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == request.UserId && !x.IsDeleted, cancellationToken)
             ?? throw new NotFoundAppException("User not found.");
 
-        var customPalaces = await _db.GetCustomPalaceLimitAsync(user.IsPremium, cancellationToken);
-        var customLessonsPerPalace = await _db.GetCustomLessonsPerPalaceLimitAsync(user.IsPremium, cancellationToken);
-        var customLocationsPerPalace = await _db.GetCustomLocationsPerPalaceLimitAsync(user.IsPremium, cancellationToken);
-        var customWordsPerLesson = await _db.GetCustomWordsPerLessonLimitAsync(user.IsPremium, cancellationToken);
-
-        var access = await CourseAccess.ForUserAsync(_db, user.Id, cancellationToken);
-        var dto = new FeatureLimitsDto(
-            user.IsPremium,
-            customPalaces,
-            customLessonsPerPalace,
-            customLocationsPerPalace,
-            customWordsPerLesson, access.MultiLessonPremiumOnly, access.WordPhotosPremiumOnly, access.CustomCoverPremiumOnly);
+        var config = await _db.GetFeatureLimitsConfigAsync(cancellationToken);
+        int Current(SystemSettingExtensions.FeatureLimitTier tier) => user.IsPremium ? tier.Premium : tier.Free;
+        var used = await _db.PalaceScenes.CountAsync(
+            scene => scene.UserId == user.Id && !scene.IsTemplate && !scene.IsDeleted, cancellationToken);
+        var rooms = new RoomAllowanceDto(used, config.CustomPalaces.Free, config.CustomPalaces.Premium,
+            config.CustomLocationsPerPalace.Free, config.CustomLocationsPerPalace.Premium);
+        var rules = await CourseAccess.RulesAsync(_db, cancellationToken);
+        var access = await CourseAccess.HasSubscriptionAsync(_db, user.Id, cancellationToken) ? new CourseAccess() : rules;
+        var dto = new FeatureLimitsDto(user.IsPremium, Current(config.CustomPalaces),
+            Current(config.CustomLessonsPerPalace), Current(config.CustomLocationsPerPalace),
+            Current(config.CustomWordsPerLesson), access.MultiLessonPremiumOnly, access.WordPhotosPremiumOnly,
+            access.CustomCoverPremiumOnly, rooms, rules);
 
         return ApiResponse<FeatureLimitsDto>.Ok(dto);
     }

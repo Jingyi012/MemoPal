@@ -86,7 +86,7 @@ public sealed class CreateCustomPalaceSceneCommandHandler(IAppDbContext db)
             x => x.UserId == request.UserId && !x.IsTemplate && !x.IsDeleted,
             cancellationToken);
         if (existingCount >= palaceLimit)
-            throw new ConflictAppException("Custom Palace limit reached. Upgrade your plan to create another Palace.");
+            throw new ConflictAppException("Custom room limit reached. Use an existing room or review your plan.");
 
         var locationLimit = await db.GetCustomLocationsPerPalaceLimitAsync(user.IsPremium, cancellationToken);
         if (request.Request.Loci.Count > locationLimit)
@@ -130,7 +130,8 @@ public sealed class UpdateCustomPalaceSceneCommandHandler(IAppDbContext db)
             .FirstOrDefaultAsync(x => x.Id == request.UserId && !x.IsDeleted, cancellationToken)
             ?? throw new NotFoundAppException("User account is unavailable.");
         var locationLimit = await db.GetCustomLocationsPerPalaceLimitAsync(user.IsPremium, cancellationToken);
-        if (request.Request.Loci.Count > locationLimit)
+        // A downgrade must not force removal of existing landmarks to rename a room.
+        if (request.Request.Loci.Count > Math.Max(locationLimit, scene.Loci.Count(x => !x.IsDeleted)))
             throw new ValidationAppException($"This plan allows up to {locationLimit} loci in a custom Palace.");
 
         PalaceSceneAggregate.Validate(request.Request);

@@ -285,6 +285,8 @@ test('Premium plan and account copy is complete and interpolated in both languag
 
 test('AI Credits screen copy is complete and interpolated in both languages', () => {
   const keys = [
+    'planFree', 'planUpgrade', 'planManage', 'planActive', 'planTrial', 'planDue', 'planRenews',
+    'planEnds', 'planEnding', 'planDetails', 'planMonthly', 'planBuy', 'planOnce', 'planHistory', 'planEarned',
     'walletBadgeReward', 'walletDetails', 'walletPacks', 'walletActivity', 'walletAdjustment', 'aiCreditsRefund',
     'aiCreditsTitle', 'aiCreditsHeroBadge', 'aiCreditsAvailable', 'aiCreditsStory', 'aiCreditsImage',
     'aiCreditsOpenWallet', 'aiCreditsExpiring', 'aiCreditsAvailableShort', 'aiCreditsWalletAccessibility',
@@ -512,7 +514,7 @@ test('Room detail copy is translated and interpolated in both supported language
   }
 
   assert.equal(interpolateTranslation(translations.en.palace.roomDetailEyebrow, { memories: 4, landmarks: 12 }), '4 WORDS · 12 LANDMARKS');
-  assert.equal(interpolateTranslation(translations.zh.palace.roomDetailEyebrow, { memories: 4, landmarks: 12 }), '4 个词 · 12 个地标');
+  assert.equal(interpolateTranslation(translations.zh.palace.roomDetailEyebrow, { memories: 4, landmarks: 12 }), '4 个词 · 12 个记忆点');
 });
 
 test('Custom Palace editor copy is translated and interpolated in both supported languages', () => {

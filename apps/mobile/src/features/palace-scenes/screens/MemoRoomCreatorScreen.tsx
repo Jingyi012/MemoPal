@@ -1,3 +1,5 @@
+import { UNLIMITED_ROOMS } from '@/core/settings/roomLimits';
+import { RoomQuota, canAddRoom } from '../components/RoomQuota';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { AppTextInput } from '@/components/ui/AppTextInput';
@@ -35,7 +37,8 @@ function RoomCreator() {
   const scenes = usePalaceScenes();
   const { user, query: account } = useCurrentUser();
   const connected = useOnline();
-  const { limits } = useFeatureLimits();
+  const access = useFeatureLimits();
+  const { limits } = access;
   const { language, t } = useTranslation('palace');
   const { createCustom } = usePalaceSceneMutations();
   const [name, setName] = useState('');
@@ -53,7 +56,7 @@ function RoomCreator() {
   const templates = (scenes.data ?? []).filter(scene => scene.isTemplate && scene.status === 'published' && scene.loci.length > 0);
   const available = (scene: PalaceScene) => !!user && !!scene.imageUrl && isPalaceSceneUnlocked(scene, user.level ?? 1, !!user.isPremium);
   const ordered = [...templates.filter(available), ...templates.filter(scene => !available(scene))];
-  const canCreate = limits.customPalaces > 0;
+  const canCreate = canAddRoom(access);
   const resetCreate = createCustom.reset;
   const back = useCallback(() => {
     if (inFlight.current) return;
@@ -85,10 +88,11 @@ function RoomCreator() {
   }
 
   const zh = language === 'zh';
-  const footer = preview && (canCreate
-    ? <MemoButton disabled={!connected || !name.trim() || createCustom.isPending || !available(preview.template)}
-        label={!connected ? (zh ? '联网后保存' : 'Connect to save') : createCustom.isPending ? t('roomCreatorSaving') : t('roomCreatorSave')} onPress={save} />
-    : <MemoButton label={t('roomCreatorSeePremium')} onPress={() => router.push('/premium')} />);
+  if (!canCreate && !createCustom.isPending) return <RoomQuota access={access} back={() => router.back()} />;
+  const tooMany = preview && preview.request.loci.length > limits.customLocationsPerPalace;
+  const footer = preview && (tooMany ? null :
+    <MemoButton disabled={!connected || !name.trim() || createCustom.isPending || !available(preview.template)}
+      label={!connected ? (zh ? '联网后保存' : 'Connect to save') : createCustom.isPending ? t('roomCreatorSaving') : t('roomCreatorSave')} onPress={save} />);
 
   return <MemoPage title={preview ? t('roomCreatorPreview') : t('roomCreatorTitle')}
     eyebrow={preview ? '2 / 2 · ' + getPalaceSceneName(preview.template, language) : '1 / 2 · ' + t('roomChooseTemplate')}
@@ -100,12 +104,17 @@ function RoomCreator() {
       {landmark ? <Text style={[appTextStyles.figmaLabel, styles.text]}>{getPalaceLocusName(preview.template.loci.find(locus => locus.id === landmark)!, language)}</Text> : null}
       <View style={styles.note}><Check size={appIconSizes.xlarge} color={theme.violetDeep} /><Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomCreatorLandmarksReady', { count: preview.request.loci.length })}</Text></View>
       {createCustom.isError ? <MemoStatus message={getNumberPegErrorMessage(createCustom.error, t('roomCreatorSaveError'))} /> : null}
-      {canCreate ? <>
+      {tooMany ? <>
+        <MemoStatus message={zh ? `每间房可用 ${limits.customLocationsPerPalace} 个记忆点，请选择较小的模板。` : `Choose a template with up to ${limits.customLocationsPerPalace} landmarks.`} />
+        {!limits.isPremium && (limits.roomAllowance?.premiumLandmarks ?? 0) >= preview.request.loci.length &&
+          <MemoButton secondary label={t('roomCreatorSeePremium')} onPress={() => router.push('/premium')} />}
+      </> : <>
         <Text style={[appTextStyles.figmaLabel, styles.text]}>{t('roomName')}</Text>
         <AppTextInput accessibilityLabel={t('roomName')} placeholder={t('roomName')} value={name}
           editable={!createCustom.isPending} onChangeText={setName} maxLength={200} style={styles.field} />
-      </> : <MemoStatus message={t('roomCreatorTemplateOnly')} />}
+      </>}
     </> : <>
+      {limits.customPalaces !== UNLIMITED_ROOMS && limits.roomAllowance && <Text style={[appTextStyles.figmaCaption, styles.body]}>{zh ? '已用自建房间' : 'Custom rooms used'} · {limits.roomAllowance.used}/{limits.customPalaces}</Text>}
       <MemoMenuRow icon={Camera} title={t('roomOwnPhoto')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: fromWordListRoom === '1' && courseId && unitId ? { fromWordListRoom: '1', courseId, unitId } : fromWordList === '1' ? { fromWordList: '1', ...(memoryFolderId ? { memoryFolderId } : {}) } : {} })} />
       <Text accessibilityRole="header" style={[appTextStyles.figmaHeading, styles.text]}>{t('roomStartTemplate')}</Text>
       <QueryNotice sources={[scenes, account]} loading={t('roomCreatorLoadingTemplates')} error={t('roomCreatorTemplatesError')} />
@@ -117,7 +126,8 @@ function RoomCreator() {
         const detail = locked ? (scene.isPremium && !user?.isPremium ? t('roomCreatorPremiumRoom') : t('roomCreatorUnlockLevel', { level: scene.unlockLevel })) : t('roomCreatorLandmarks', { count: scene.loci.length });
         return <MemoRoomCard key={scene.id} scene={scene} name={getPalaceSceneName(scene, language)} compact
           detail={qualifier.key === 'roomCreatorStarterTemplate' && !locked ? t('roomCreatorStarterTemplate') + ' · ' + detail : qualifier.number ? `#${qualifier.number} · ${detail}` : detail}
-          locked={locked} disabled={locked} onPress={() => {
+          locked={locked} disabled={locked && !(scene.isPremium && !user?.isPremium)} onPress={() => {
+            if (scene.isPremium && !user?.isPremium) return router.push('/premium');
             if (!available(scene)) return;
             const initialName = getPalaceSceneName(scene, language);
             setName(initialName);

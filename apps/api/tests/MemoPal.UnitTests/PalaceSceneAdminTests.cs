@@ -1,3 +1,4 @@
+using MemoPal.Application.Features.Users.Queries;
 using MemoPal.Application.Common.Exceptions;
 using MemoPal.Application.Common.Interfaces;
 using MemoPal.Application.Features.MemorySets.Commands;
@@ -82,6 +83,33 @@ public sealed class PalaceSceneAdminTests
             new UpdatePalaceSceneCommandHandler(db).Handle(
                 new UpdatePalaceSceneCommand(create.Data.Id, updateRequest),
                 default));
+    }
+
+    [Fact]
+    public async Task Free_room_limit_matches_usage_and_deletion_frees_the_slot()
+    {
+        const string id = "free-room-user";
+        await using var db = CreateDbContext(id);
+        db.Users.Add(new User { Id = id, DisplayName = "Free", Email = "free-room@example.com" });
+        await db.SaveChangesAsync();
+        var handler = new CreateCustomPalaceSceneCommandHandler(db);
+        var command = new CreateCustomPalaceSceneCommand(id, new PalaceSceneUpsertRequest
+        {
+            Name = "My room", ImageUrl = "/content/palace/study.webp", Status = PalaceSceneStatuses.Published,
+            Loci = [new PalaceLocusInput { Position = 1, Name = "Desk", XPercent = 50, YPercent = 50 }]
+        });
+        var created = await handler.Handle(command, default);
+        var query = new GetFeatureLimitsQueryHandler(db);
+        var limits = (await query.Handle(new GetFeatureLimitsQuery(id), default)).Data!;
+        Assert.Equal(1, limits.RoomAllowance!.Used);
+        Assert.Equal(limits.CustomPalaces, limits.RoomAllowance.FreeRooms);
+        Assert.Equal(5, limits.CustomPalaces);
+        Assert.Equal(int.MaxValue, limits.RoomAllowance.PremiumRooms);
+        for (var i = 1; i < limits.CustomPalaces; i++)
+            await handler.Handle(command, default);
+        await Assert.ThrowsAsync<MemoPal.Application.Common.Exceptions.ConflictAppException>(() => handler.Handle(command, default));
+        await new DeleteCustomPalaceSceneCommandHandler(db).Handle(new DeleteCustomPalaceSceneCommand(id, created.Data!.Id), default);
+        Assert.Equal(4, (await query.Handle(new GetFeatureLimitsQuery(id), default)).Data!.RoomAllowance!.Used);
     }
 
     [Fact]

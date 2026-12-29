@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useFeatureLimits } from '@/features/subscription/hooks/useFeatureLimits';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton, MemoStatus } from '@/components/ui/MemoPage';
@@ -14,6 +15,7 @@ import { CourseCover } from './CourseCover';
 export function CourseCoverPicker({ wordImage, hideHeading, title, value, onChange, disabled, onBusy }: {
   wordImage?: boolean; hideHeading?: boolean; title: string; value?: string | null; onChange: (path?: string) => void; disabled?: boolean; onBusy: (busy: boolean) => void;
 }) {
+  const router = useRouter();
   const { limits } = useFeatureLimits();
   const { t, language } = useTranslation('wordImport');
   const { styles } = useStyles();
@@ -46,7 +48,8 @@ export function CourseCoverPicker({ wordImage, hideHeading, title, value, onChan
         </Pressable>)}
     </ScrollView>}
     {!locked && <Text style={styles.hint}>{t('coverHint')}</Text>}
-    {locked ? <MemoStatus message={language === 'zh' ? '自选图片需要高级会员' : 'Custom photos require Premium'} /> :
+    {locked ? <MemoButton secondary label={language === 'zh' ? '上传自选图片 · Premium' : 'Upload a photo · Premium'}
+      disabled={disabled} onPress={() => router.push('/premium')} /> :
     <MemoButton secondary label={wordImage && !busy ? (language === 'zh' ? '选择词语图片' : 'Choose word image') : t(busy ? 'uploadingCover' : 'customCover')} disabled={busy || disabled} onPress={() => void pick()} />}
     {error && !locked ? <MemoStatus message={t('coverError')} retry={() => void pick()} /> : null}
   </View>;

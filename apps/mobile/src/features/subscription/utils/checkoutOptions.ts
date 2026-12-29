@@ -19,3 +19,18 @@ export function checkoutChoices<T extends { key: string }, U extends { sku: stri
   const current = visible.some(item => item.key === selected) ? selected : visible[0]?.key;
   return { visible, current, offer: stripeSelected ? offers.find(item => item.sku === current) : undefined };
 }
+
+const returnRoutes = new Set([
+  'profile', 'ai-credits',
+  'education/create-course', 'education/word-list-import', 'palaces/create-room', 'palaces/create-custom',
+]);
+
+// A browser deep link may have opened the wallet above the shop. Only pop
+// those screens when the original page is still mounted underneath.
+export function checkoutReturnDepth(routes: readonly string[], status?: string | null) {
+  if (status !== 'paid') return 0;
+  const depth = routes.at(-1) === 'ai-credits' ? 2 : 1;
+  const shop = routes.at(-depth);
+  if (shop !== 'premium' && shop !== 'buy-ai-credits') return 0;
+  return returnRoutes.has(routes.at(-depth - 1) ?? '') ? depth : 0;
+}

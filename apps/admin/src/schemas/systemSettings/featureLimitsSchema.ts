@@ -1,3 +1,5 @@
+export const UNLIMITED_ROOMS = 2_147_483_647;
+
 export interface FeatureLimitsTier {
   free: number;
   premium: number;
@@ -30,13 +32,13 @@ export const FEATURE_LIMITS_SCHEMA = {
           type: "number",
           title: "Free Plan",
           minimum: 0,
-          default: 0,
+          default: 5,
         },
         premium: {
           type: "number",
           title: "Premium Plan",
           minimum: 0,
-          default: 20,
+          default: UNLIMITED_ROOMS,
         },
       },
       required: ["free", "premium"],
@@ -69,13 +71,13 @@ export const FEATURE_LIMITS_SCHEMA = {
         free: {
           type: "number",
           title: "Free Plan",
-          minimum: 0,
+          minimum: 1,
           default: 15,
         },
         premium: {
           type: "number",
           title: "Premium Plan",
-          minimum: 0,
+          minimum: 1,
           default: 100,
         },
       },
@@ -112,8 +114,8 @@ export const FEATURE_LIMITS_SCHEMA = {
 
 export const FEATURE_LIMITS_DEFAULT: FeatureLimits = {
   customPalaces: {
-    free: 0,
-    premium: 20,
+    free: 5,
+    premium: UNLIMITED_ROOMS,
   },
   customLessonsPerPalace: {
     free: 5,

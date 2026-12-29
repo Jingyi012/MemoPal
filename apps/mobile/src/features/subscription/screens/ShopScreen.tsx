@@ -120,7 +120,7 @@ function PremiumOffers({ config, days, enabled, selection, select }: OfferSelect
   return <>
     <ShopHero premium eyebrow={config.hero.title || t('title')}
       title={monthlyAiCredits ? t('monthly', { count }) : config.hero.title || t('title')}
-      body={[config.features.length ? t('planBody') : t('planOnly'),
+      body={[t('planBody'),
         monthlyAiCredits && days ? t('validDays', { days }) : ''].filter(Boolean).join(' ')} />
     <ShopOffer channelOffers={channelOffers} choices={choices} selected={selected.key} select={select} store={store}
       heading={t('planChoice')} action={store.trial(selected.key) ? t('afterTrial', { days: store.trial(selected.key) }) : subscribeButton.label || t('subAction')}

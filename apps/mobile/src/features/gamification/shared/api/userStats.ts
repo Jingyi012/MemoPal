@@ -11,6 +11,8 @@ export interface UserStats {
 }
 
 export interface FeatureLimits {
+  roomAllowance?: { used: number; freeRooms: number; premiumRooms: number; freeLandmarks: number; premiumLandmarks: number };
+  courseRules?: { multiLessonPremiumOnly: boolean; wordPhotosPremiumOnly: boolean; customCoverPremiumOnly: boolean };
   multiLessonLocked?: boolean;
   wordPhotosLocked?: boolean;
   customCoverLocked?: boolean;

@@ -35,8 +35,8 @@ public static class CompanionBondStageDefaults
 
 public static class SystemSettingDefaults
 {
-    public const int CustomPalacesFree = 0;
-    public const int CustomPalacesPremium = 20;
+    public const int CustomPalacesFree = 5;
+    public const int CustomPalacesPremium = int.MaxValue; // Unlimited within the existing integer quota contract.
     public const int CustomLessonsPerPalaceFree = 5;
     public const int CustomLessonsPerPalacePremium = 50;
     public const int CustomLocationsPerPalaceFree = 15;

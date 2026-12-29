@@ -99,6 +99,12 @@ function RoomDetail({ sceneId, initialMemoryId, initialLocus, courseView, varian
         <MemoButton secondary label={t(courseView ? 'roomDetailBack' : 'roomDetailShowRoom')} onPress={() => courseView ? router.back() : setChosenMemoryId('')} />
       </> : <RoomContents picker={picker} courseView={courseView} key={memory?.id ?? sceneId} scene={scene} memory={memory} initialLocus={memory?.id === initialMemoryId ? initialLocus : undefined} unlocked={unlocked}
         onEditingChange={editing => setEditingSnapshot(editing && memory ? { memory, scene } : undefined)} />}
+      {user && !unlocked && scene.isTemplate && (
+        isPalaceSceneUnlocked(scene, user.level ?? 1, true) ? <>
+          <MemoStatus message={t('roomDetailPremiumRequired')} />
+          <MemoButton secondary label={language === 'zh' ? '查看 Premium 权益' : 'Explore Premium'} onPress={() => router.push('/premium')} />
+        </> : <MemoStatus message={t('roomDetailUnlockLevel', { level: scene.unlockLevel })} />
+      )}
       {!courseView && !editingAssociation && !scene.isTemplate ? <MemoMenuRow icon={Pencil} title={t('roomDetailEditRoom')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: { sceneId } })} /> : null}
     </> : null}
   </MemoPage>;
@@ -247,7 +253,6 @@ function RoomContents({ picker, scene, memory, initialLocus, unlocked, onEditing
           growth={growth} selected={association.item.id} hidden={concealing} onToggle={() => setHidden(!concealing)} />
       </>}
     </View> : null}
-    {!unlocked && scene.isTemplate ? <MemoStatus message={scene.isPremium ? t('roomDetailPremiumRequired') : t('roomDetailUnlockLevel', { level: scene.unlockLevel })} /> : null}
     {draft && association && active ? <MemoActionSheet title={t('roomDetailEditAssociations')} busy={updateMemorySet.isPending}
       onClose={() => { setDraft(undefined); setFailure(''); onEditingChange(false); }}>
       <View style={styles.tools}>

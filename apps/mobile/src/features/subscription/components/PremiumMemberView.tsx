@@ -75,7 +75,7 @@ export function PremiumMemberView({ available, config, subscription, onRefresh, 
     <View style={styles.planCard}>
       <View style={styles.detailGrid}>
         <View style={styles.detailCell}>
-          <Text style={styles.detailLabel}>{t('periodEndsLabel')}</Text>
+          <Text style={styles.detailLabel}>{t(subscription.autoRenew ? 'renewalDate' : 'periodEndsLabel')}</Text>
           <Text style={styles.detailValue}>{periodDate}</Text>
         </View>
         <View style={styles.detailCell}>

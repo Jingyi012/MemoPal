@@ -118,3 +118,35 @@ test('Stripe-only checkout skips unavailable defaults without hiding native plan
   assert.equal(checkoutChoices(plans, 'annual', [offers[0]], true).offer, undefined);
   assert.equal(checkoutChoices(plans, 'annual', [], true).visible.length, 0);
 });
+
+test('only a confirmed purchase resumes the interrupted editor, with or without a wallet deep link', async () => {
+  const { checkoutReturnDepth } = await import('../src/features/subscription/utils/checkoutOptions.ts');
+  const course = ['education/word-list-import', 'buy-ai-credits', 'ai-credits'];
+  assert.equal(checkoutReturnDepth(course, 'paid'), 2);
+  assert.equal(checkoutReturnDepth(['palaces/create-room', 'premium'], 'paid'), 1);
+  assert.equal(checkoutReturnDepth(['(tabs)', 'premium', 'ai-credits'], 'paid'), 0);
+  assert.equal(checkoutReturnDepth(['ai-credits'], 'paid'), 0);
+  assert.equal(checkoutReturnDepth(['profile', 'premium', 'ai-credits'], 'paid'), 2);
+  assert.equal(checkoutReturnDepth(['profile', 'buy-ai-credits'], 'paid'), 1);
+  assert.equal(checkoutReturnDepth(['profile', 'ai-credits', 'premium', 'ai-credits'], 'paid'), 2);
+  assert.equal(checkoutReturnDepth(['profile', 'premium'], 'pending'), 0);
+  for (const status of ['pending', 'open', 'refunded', 'payment_failed']) {
+    assert.equal(checkoutReturnDepth(course, status), 0);
+  }
+});
+
+test('plan summary distinguishes billing problems, trials, nonrenewing members and an unknown plan', async () => {
+  const { planSummary, membershipChanging } = await import('../src/features/subscription/utils/planSummary.ts');
+  assert.equal(membershipChanging({ isPremium: false }, true), true);
+  assert.equal(membershipChanging({ isPremium: true }, false), true);
+  assert.equal(membershipChanging({ isPremium: true }, true), false);
+  assert.equal(planSummary(), 'unknown');
+  assert.equal(planSummary(undefined, false), 'free');
+  assert.equal(planSummary({ isPremium: true, autoRenew: false, status: 'canceled' }), 'active');
+  assert.equal(planSummary({ isPremium: true, autoRenew: false, expiresAt: '2027-02-28', status: 'canceled' }), 'ending');
+  assert.equal(planSummary({ isPremium: true, autoRenew: true, expiresAt: '2027-02-28' }), 'active');
+  assert.equal(planSummary({ isPremium: true, status: 'trialing' }), 'trial');
+  assert.equal(planSummary({ isPremium: false, status: 'expired' }, true), 'free');
+  assert.equal(planSummary({ isPremium: false, status: 'past_due' }), 'payment');
+  assert.equal(planSummary({ isPremium: false, status: 'disputed' }), 'payment');
+});

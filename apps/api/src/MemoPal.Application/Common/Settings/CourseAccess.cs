@@ -8,11 +8,16 @@ namespace MemoPal.Application.Common.Settings;
 public sealed record CourseAccess(bool MultiLessonPremiumOnly = false, bool WordPhotosPremiumOnly = false,
     bool CustomCoverPremiumOnly = false)
 {
-    public static async Task<CourseAccess> ForUserAsync(IAppDbContext db, string userId, CancellationToken ct)
+    public static async Task<CourseAccess> RulesAsync(IAppDbContext db, CancellationToken ct)
     {
         var raw = await db.SystemSettings.AsNoTracking().Where(x => !x.IsDeleted && x.Key == SystemSettingKeys.FeatureLimits)
             .Select(x => x.Value).FirstOrDefaultAsync(ct);
-        var rules = raw is null ? new CourseAccess() : Parse(raw);
+        return raw is null ? new CourseAccess() : Parse(raw);
+    }
+
+    public static async Task<CourseAccess> ForUserAsync(IAppDbContext db, string userId, CancellationToken ct)
+    {
+        var rules = await RulesAsync(db, ct);
         if (rules == new CourseAccess() || !await HasSubscriptionAsync(db, userId, ct)) return rules;
         return new CourseAccess();
     }

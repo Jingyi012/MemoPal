@@ -27,8 +27,7 @@ export function StorePreview({ data, premium, zh, tab }: {
             : zh ? '无试用' : 'Trial off'}</Tag>
         </>}
       </Card>)}
-      {tab === 'features' && data.features?.filter(item => item?.isActive).sort((a,b) => a.sortOrder - b.sortOrder).map((item,i) =>
-        <div key={i}><strong>{local(item.title, item.titleZh)}</strong><div>{local(item.description, item.descriptionZh)}</div></div>)}
+      {tab === 'features' && <Tag>{data.monthlyAiCredits ?? 0} {zh ? '积分／月' : 'credits per month'}</Tag>}
       {tab === 'copy' && <>{local(data.hero?.subtitle, data.hero?.subtitleZh)}
         <Tag>{local(data.subscribeButton?.label, data.subscribeButton?.labelZh)}</Tag>
         <div>{local(data.footer?.finePrint, data.footer?.finePrintZh)}</div></>}

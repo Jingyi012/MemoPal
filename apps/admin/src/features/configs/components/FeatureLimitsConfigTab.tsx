@@ -2,6 +2,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Col,
   Form,
   InputNumber,
@@ -12,6 +13,8 @@ import {
   Typography,
   message,
 } from 'antd';
+import { useRef } from 'react';
+import { UNLIMITED_ROOMS } from '../../../schemas/systemSettings/featureLimitsSchema';
 import { useConfigEditor } from '../../../hooks/useConfigEditor';
 import { FEATURE_LIMITS_DEFAULT } from '../../../schemas/systemSettings';
 
@@ -25,6 +28,33 @@ const limits = [
   ['customPalaces', 'Custom rooms'],
   ['customLocationsPerPalace', 'Landmarks per room'],
 ] as const;
+
+function PremiumRoomLimit({ value, onChange }: { value?: number; onChange?: (n: number) => void }) {
+  const previous = useRef<number>(20);
+  const unlimited = value === UNLIMITED_ROOMS;
+  return (
+    <Space direction="vertical">
+      <Checkbox
+        checked={unlimited}
+        onChange={({ target }) => {
+          if (!unlimited && value != null) previous.current = value;
+          onChange?.(target.checked ? UNLIMITED_ROOMS : previous.current);
+        }}
+      >
+        Unlimited rooms
+      </Checkbox>
+      {!unlimited && (
+        <InputNumber
+          aria-label="Premium room limit"
+          min={0}
+          max={UNLIMITED_ROOMS - 1}
+          value={value}
+          onChange={(limit) => onChange?.(limit ?? 0)}
+        />
+      )}
+    </Space>
+  );
+}
 
 export default function FeatureLimitsTab() {
   const editor = useConfigEditor({
@@ -97,7 +127,7 @@ export default function FeatureLimitsTab() {
           <Col xs={24} lg={12}>
             <Card title="Memory rooms">
               <Typography.Paragraph type="secondary">
-                Set the maximum for each plan. A zero room limit disables new custom rooms.
+                Set room and landmark limits separately. Zero rooms blocks new rooms. Existing rooms stay available.
               </Typography.Paragraph>
               {limits.map(([name, label]) => (
                 <div key={name}>
@@ -112,13 +142,17 @@ export default function FeatureLimitsTab() {
                             {
                               required: true,
                               type: 'integer',
-                              min: 0,
+                              min: name === 'customPalaces' ? 0 : 1,
                               max: 2147483647,
-                              message: 'Enter a non-negative whole number.',
+                              message: name === 'customPalaces' ? 'Enter a non-negative whole number.' : 'Enter at least one landmark.',
                             },
                           ]}
                         >
-                          <InputNumber min={0} style={{ width: '100%' }} />
+                          {name === 'customPalaces' && tier === 'premium' ? (
+                            <PremiumRoomLimit />
+                          ) : (
+                            <InputNumber min={name === 'customPalaces' ? 0 : 1} style={{ width: '100%' }} />
+                          )}
                         </Form.Item>
                       </Col>
                     ))}

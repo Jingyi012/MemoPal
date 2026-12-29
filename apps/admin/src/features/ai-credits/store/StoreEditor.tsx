@@ -1,3 +1,4 @@
+import { adminPaths } from '../../../navigation/adminPaths';
 import { useState } from 'react';
 import { Alert, App, Button, Card, Col, Form, Input, InputNumber, Row, Skeleton, Space, Switch, Tabs, Typography } from 'antd';
 import { useConfigEditor } from '../../../hooks/useConfigEditor';
@@ -60,7 +61,11 @@ function Editor({ premium, zh, onDirty, onCheckout, editor }: Props & { editor: 
           </Row>
           {premium ? <Tabs activeKey={tab} onChange={setTab} items={[
             { key: 'plans', label: zh ? '方案与试用' : 'Plans & trials', children: <StoreFields {...common} type="plans" /> },
-            { key: 'features', label: zh ? '会员权益' : 'Benefits', children: <StoreFields {...common} type="features" /> },
+            { key: 'features', label: zh ? '会员权益' : 'Benefits', children: <Space direction="vertical">
+              <Typography.Text>{zh ? '会员页根据实际额度展示方案对比。每月积分在上方设置，房间和制课权限在功能限制中设置。' :
+                'The app compares actual allowances. Set the monthly credits above and configure rooms and course access in feature limits.'}</Typography.Text>
+              <Button href={adminPaths.configLimits} target="_blank" rel="noopener noreferrer">{zh ? '设置免费与会员额度' : 'Edit plan limits'}</Button>
+            </Space> },
             { key: 'copy', label: zh ? '页面文案' : 'Page copy', children: <PageCopy zh={zh} /> },
             { key: 'terms', label: zh ? '订阅条款' : 'Terms', children: <StoreFields {...common} type="terms" /> },
           ].map(item => ({ ...item, forceRender: true }))} /> : <StoreFields {...common} type="purchasePacks" />}
