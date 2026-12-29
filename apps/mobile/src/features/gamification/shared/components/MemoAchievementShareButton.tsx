@@ -1,4 +1,6 @@
-import * as Linking from 'expo-linking';
+import * as Clipboard from 'expo-clipboard';
+import { achievementInvite } from '../utils/courseInvite';
+import { CourseQR } from './CourseQR';
 import { BackButton, HeaderIconButton } from '@/components/ui/HeaderIconButton';
 import { AppText as Text } from '@/components/ui/AppText';
 import { MemoButton } from '@/components/ui/MemoPage';
@@ -49,6 +51,10 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
   const { top, bottom } = useSafeAreaInsets();
   const reducedMotion = useMemoReducedMotion();
   const copy = achievementShareCopy(result, t);
+  const inviteOrigin = process.env.EXPO_PUBLIC_BUILD_ENV === 'uat'
+    ? 'https://memopal-uat.resplendenthinny8.chatgpt.site'
+    : process.env.EXPO_PUBLIC_INVITE_URL || process.env.EXPO_PUBLIC_ADMIN_PORTAL_URL;
+  const invite = achievementInvite(inviteOrigin, lesson?.courseId, copy.ratio, zh);
   const mascot = momoReactionForLevel(useMomoLevel(), 'celebrate');
   const title = t('achievementShareTitle');
   const ready = mascotReady && (lesson ? measured : roomReady) && size.width > 0 && size.height > 0;
@@ -62,9 +68,9 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
     setStatus('');
     try {
       if (action === 'share' && Platform.OS === 'web') {
-        if (await shareAchievementText(title, copy.summary)) setStatus(t('achievementShareCopied'));
+        if (await shareAchievementText(title, invite?.caption ?? copy.summary)) setStatus(t('achievementShareCopied'));
       } else if (await exportAchievementImage({
-        view, width: size.width, height: lesson ? size.width * (story ? 16 / 9 : 1) : size.height, action, title, copy,
+        view, width: size.width, height: lesson ? size.width * (story ? 16 / 9 : 1) : size.height, action, title, copy, caption: invite?.caption,
       }) === 'saved') {
         setStatus(t('achievementShareImageSaved'));
       }
@@ -95,12 +101,17 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
           <View style={styles.ribbon}><Star size={appIconSizes.medium} color={achievementShareTheme.badgeInk} fill={achievementShareTheme.gold}/>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.footer}>{lesson.heading}</Text></View>
           <Image source={mascot} onLoadEnd={()=>setMascotReady(true)} resizeMode="contain" accessible={false}
-            style={{width:'45%',height:story?'26%':'18%'}}/>
+            style={{width:'45%',height:story?'26%':invite?'14%':'18%'}}/>
           {lesson.title && <Text style={styles.cardTitle} numberOfLines={1} adjustsFontSizeToFit>{lesson.title}</Text>}
           <Text style={[styles.number,story ? achievementShareTheme.text.celebrationTitle : achievementShareTheme.text.celebrationMetric]} numberOfLines={1} adjustsFontSizeToFit>{copy.ratio}</Text>
           <Text style={styles.metricLabel} numberOfLines={1} adjustsFontSizeToFit>{lesson.recall?(zh?'回忆正确':'Words recalled'):copy.metricLabel}{lesson.xp ? '  ·  +'+lesson.xp+' XP':''}</Text>
-          {lesson.artwork}
-          <Text style={styles.footer}>{copy.madeWith}</Text>
+          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:appSpacing.md}}>
+            <View style={{alignItems:'center',flexShrink:1}}>
+              {lesson.artwork}
+              <Text style={styles.footer}>{copy.madeWith}</Text>
+            </View>
+            {invite && <CourseQR url={invite.url} size={Math.round((size.width || 320) * (story ? 0.29 : 0.235))} />}
+          </View>
         </View> : <View ref={card} collapsable={false} onLayout={event => setSize(event.nativeEvent.layout)}
           style={[styles.card, size.width ? { minHeight: size.width * 1.25 } : undefined]}>
           <LinearGradient colors={[achievementShareTheme.paper, achievementShareTheme.gradientEnd]} style={StyleSheet.absoluteFillObject} />
@@ -118,19 +129,34 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
             {copy.xp === undefined ? null : <View style={styles.metric}><Text style={styles.number}>{copy.xp}</Text><Text style={styles.metricLabel}>XP</Text></View>}
           </View>
           <View style={styles.badge}><Star size={appIconSizes.display} color={achievementShareTheme.badgeInk} fill={achievementShareTheme.gold} /></View>
+          {invite && <CourseQR url={invite.url} size={80} />}
           <Text style={styles.footer}>{copy.madeWith}</Text>
         </View>}
-        {lesson?.courseId && <Pressable accessibilityRole="button" disabled={busy} style={styles.continue} onPress={()=>{
-          const link=Linking.createURL('community/education/'+encodeURIComponent(lesson.courseId!));
-          void shareAchievementText(title,(zh?'和我一起挑战这节课！':'Try this lesson with me!')+' '+(lesson.title??'')+'\n'+link)
-            .then(copied=>{if(copied)setStatus(t('achievementShareCopied'));}).catch(()=>setStatus(t('achievementShareExportError')));
-        }}><Text style={styles.shareLabel}>{zh?'邀请朋友学习这门课程':'Invite a friend to this course'}</Text></Pressable>}
-        <Text style={styles.privacy}>{lesson?.courseId ? (zh?'仅分享公开课程内容和成绩，不包含个人资料。':'Includes public lesson details and your result. Your profile stays private.') : t('achievementSharePrivacy')}</Text>
+        {invite ? <View style={styles.invite}>
+          <Text style={styles.shareLabel}>{invite.publicCourse
+            ? (zh ? '分享图片和课程链接' : 'Image + course link')
+            : (zh ? '分享图片和 MemoPal 邀请链接' : 'Image + MemoPal invite')}</Text>
+          <Text selectable style={styles.privacy}>{invite.url}</Text>
+          <View style={styles.actionRow}>
+            <Pressable accessibilityRole="button" disabled={busy} style={styles.linkAction}
+              onPress={() => void shareAchievementText(title, invite.caption)
+                .catch(() => setStatus(t('achievementShareExportError')))}>
+              <Text style={styles.shareLabel}>{zh ? '邀请朋友' : 'Invite a friend'}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={busy} style={styles.linkAction}
+              onPress={() => void Clipboard.setStringAsync(invite.url)
+                .then(() => setStatus(zh ? '链接已复制' : 'Link copied'))
+                .catch(() => setStatus(t('achievementShareExportError')))}>
+              <Text style={styles.shareLabel}>{zh ? '复制链接' : 'Copy link'}</Text>
+            </Pressable>
+          </View>
+        </View> : null}
+        <Text style={styles.privacy}>{invite?.publicCourse ? (zh?'仅分享公开课程内容和成绩，不包含个人资料。':'Includes public lesson details and your result. Your profile stays private.') : t('achievementSharePrivacy')}</Text>
       </ScrollView>
       <View style={styles.actions}>
         {status ? <Text accessibilityLiveRegion="polite" style={styles.privacy}>{status}</Text> : null}
         <View style={styles.actionRow}>
-          <View style={styles.action}><MemoButton label={busy ? t('achievementSharePreparing') : t('achievementShareAction')} disabled={!ready || busy} onPress={() => void perform('share')} /></View>
+          <View style={styles.action}><MemoButton label={busy ? t('achievementSharePreparing') : invite && Platform.OS === 'android' ? (zh ? '分享图片和链接' : 'Share + link') : t('achievementShareAction')} disabled={!ready || busy} onPress={() => void perform('share')} /></View>
           <View style={styles.action}><MemoButton secondary label={t('achievementShareSaveImage')} disabled={!ready || busy} onPress={() => void perform('save')} /></View>
         </View>
         <Pressable accessibilityRole="button" disabled={busy} style={styles.continue} onPress={close}>
@@ -142,6 +168,8 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
 }
 
 const useStyles = createThemedStyles(theme => StyleSheet.create({
+  invite: { backgroundColor:achievementShareTheme.paper, borderRadius:appRadii.r15, padding:appSpacing.md, gap:appSpacing.sm },
+  linkAction: { flex:1, minHeight:44, alignItems:'center', justifyContent:'center', backgroundColor:theme.mintTint, borderRadius:appRadii.r15 },
   shareButton: {alignSelf:'stretch',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:appSpacing.sm,
     minHeight:48,borderRadius:appRadii.r15,overflow:'hidden',backgroundColor:theme.mintTint,paddingHorizontal:appSpacing.sm},
   resultAction: {...achievementShareTheme.text.figmaLabel,color:theme.violetDeep,textAlign:'center',flexShrink:1},

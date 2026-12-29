@@ -63,7 +63,7 @@ export function EducationGuidedLearningSummary({ session, classroomId, personalC
       { value: `${solved}/${session.questions.length}`, label: integrated ? copy.learningSummarySolvedOverall : copy.learningSummarySolved },
       { value: `${firstTry}/${session.questions.length}`, label: integrated ? copy.learningSummaryFirstTryOverall : copy.learningSummaryFirstTry },
     ];
-    return <LessonComplete title={session.assessmentTitle} eyebrow={copy.learningSummaryComplete} onBack={onExit}
+    return <LessonComplete publicCourseId={target.publicCourseId || undefined} title={session.assessmentTitle} eyebrow={copy.learningSummaryComplete} onBack={onExit}
       message={starterRoomResult && !savedRoom ? (ui.zh ? '本次没有保存房间。' : 'This room wasn’t saved.')
         : disabled ? undefined : copy.learningSummaryProgressSaved}
       reward={savedRoom?.reward} stats={integrated || savedRoom?.reward ? stats : [...stats, { value: profile.user?.totalXp ?? '—', label: copy.learningSummaryTotalXp }]}

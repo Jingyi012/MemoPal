@@ -1,3 +1,4 @@
+import { loginFailure } from '../auth/loginFailure';
 import "../components/portal.css";
 import { BookOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Form, Input, Typography } from 'antd';
@@ -33,10 +34,8 @@ export default function LoginPage() {
         : await login(values.email, values.password);
       const state = location.state as { returnTo?: unknown } | null;
       navigate(getPostLoginDestination(state?.returnTo, authenticatedUser), { replace: true });
-    } catch {
-      setError(typeof values === 'string'
-        ? 'Google sign-in failed. Use an existing admin account or sign in with your password.'
-        : 'Login failed. Check credentials.');
+    } catch (cause) {
+      setError(loginFailure(cause, typeof values === 'string'));
     } finally {
       busy.current = false;
       setLoading(false);
