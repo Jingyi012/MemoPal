@@ -1,4 +1,4 @@
-name: UAT 6 activity checks
+name: UAT 8 activity checks
 on:
   push:
     branches: [qa/uat6-activity-check]
@@ -16,12 +16,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools emulator system-images;android-33;google_apis;x86_64'
-      - name: Wait for signed UAT 6
+      - name: Wait for signed UAT 8
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..90}; do
-            if gh release download memopal-android-uat-6 -R "$GITHUB_REPOSITORY" -p memopal-uat.apk --clobber; then break; fi
+            if gh release download memopal-android-uat-8 -R "$GITHUB_REPOSITORY" -p memopal-uat.apk --clobber; then break; fi
             sleep 30
           done
           test -s memopal-uat.apk
@@ -141,6 +141,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: uat6-screens
+          name: uat8-screens
           path: evidence/*.png
           retention-days: 3
