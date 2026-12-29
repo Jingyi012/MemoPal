@@ -125,6 +125,11 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const [selected, setSelected] = useState<string>();
   const [retries, setRetries] = useState(0);
   const [feedback, setFeedback] = useState<boolean>();
+  // Keep grading indices flat while wrapping the answer by authored words.
+  const parts = word.name.trim().split(/\s+/u);
+  const groups = parts.length > 1 && parts.join('').length === (activity.letters?.length ?? 0)
+    ? parts : [word.name];
+  const groupOrigins = useRef<TileRect[]>([]);
   const boxes = useRef<TileRect[]>([]);
   const bank = useRef({ x: 0, y: 0 });
   const slots = useRef({ x: 0, y: 0 });
@@ -261,17 +266,34 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
       onNoMatch={() => setMissedSpeech(true)}
       onMatch={transcript => { setHeard(transcript); setFeedback(true); }} /> : null}
     {spell ? <GestureHandlerRootView style={{ flexGrow: 0, gap: appSpacing.sm }}>
-      <View style={styles.letters} onLayout={e => { slots.current = e.nativeEvent.layout; }}>{built.map((tile, slot) => <Pressable key={slot} onLayout={e => { boxes.current[slot] = e.nativeEvent.layout; }} accessibilityRole="button"
+      <View style={[styles.letters, { columnGap: appSpacing.xxl }]} onLayout={e => { slots.current = e.nativeEvent.layout; }}>{groups.map((part, group) => {
+        const start = groups.slice(0, group).join('').length;
+        return <View key={group} style={[styles.letters, { maxWidth: '100%' }]}
+          onLayout={e => { groupOrigins.current[group] = e.nativeEvent.layout; }}>
+          {built.slice(start, groups.length === 1 ? undefined : start + part.length).map((tile, index) => {
+            const slot = start + index;
+            return <Pressable key={slot} onLayout={e => { boxes.current[slot] = e.nativeEvent.layout; }} accessibilityRole="button"
         accessibilityLabel={tile < 0 ? String(slot + 1) : t('guestRemoveTile', { letter: letters[tile], slot: slot + 1 })}
         disabled={tile < 0 || checking || failedResponse !== null || feedback !== undefined}
         style={[styles.letter, tile < 0 ? styles.slot : styles.placed, retrySlots?.[slot] === -1 && styles.misplaced]}
         onPress={() => setBuilt(previous => clearSlot(previous, slot))}>
         <Text style={styles.heading}>{letters[tile] ?? ''}</Text>
-      </Pressable>)}</View>
+            </Pressable>;
+          })}
+        </View>;
+      })}</View>
       <View style={styles.letters} onLayout={e => { bank.current = e.nativeEvent.layout; }}>{letters.map((letter, letterId) => <DragLetter key={letterId} letter={letter}
         used={built.includes(letterId)} disabled={checking || failedResponse !== null || feedback !== undefined || built.includes(letterId)}
         onTap={() => setBuilt(previous => placeTile(previous, letterId))}
-        onDrop={(x, y) => setBuilt(previous => dropTile(previous, letterId, boxes.current,
+        onDrop={(x, y) => setBuilt(previous => dropTile(previous, letterId, boxes.current.map((box, index) => {
+            let g = 0;
+            while (g + 1 < groups.length && index >= groups[g].length) {
+              index -= groups[g].length;
+              g++;
+            }
+            const origin = groupOrigins.current[g];
+            return { ...box, x: box.x + (origin?.x ?? 0), y: box.y + (origin?.y ?? 0) };
+          }),
           x + bank.current.x - slots.current.x, y + bank.current.y - slots.current.y))} />)}</View>
     </GestureHandlerRootView> : write ? <>
       <MemoWordAnswerInput key={retries} inputRef={writingInput} label={t('guestWriteWord')} value={typed} onChange={setTyped} disabled={feedback !== undefined || checking || failedResponse !== null}
