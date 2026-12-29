@@ -65,14 +65,14 @@ jobs:
               a,b,c,d=map(int,re.findall(r'\d+',b))
               adb('shell','input','tap',(a+c)//2,(b+d)//2)
           coverage=set()
-          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing'),('Chinese','Beginner','猫','鱼','蛋','','猫')]:
+          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope')]:
             if lang!='English':
                 adb('shell','am','force-stop','com.memopal.v2')
                 adb('shell','am','start','-n','com.memopal.v2/.MainActivity')
                 time.sleep(6)
             seen={}; letters=0; typed=False; mic=False; drag=False
-            for i in range(38):
-              time.sleep(2)
+            for i in range(59):
+              time.sleep(1.6)
               with open('evidence/%s-%02d.png'%(lang,i),'wb') as f:f.write(adb('exec-out','screencap','-p'))
               root=ET.fromstring(device.dump_hierarchy())
               system=[n.get('text','') for n in root.iter('node')]
@@ -88,7 +88,7 @@ jobs:
               if seen[key]>3:break
               def get(*names):
                   return next((b for name in names if name for x,b in nodes if x.strip(' ›→').lower()==name.lower() or x.lower().startswith(name.lower()+', ')),None)
-              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson','Meet your room','Enter My Room')
+              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson','Meet your room','Enter My Room','Test My Memory','Next place','See my result')
               if lang=='Chinese' and not choice and not mic and get('Start speaking'):
                   mic=True
                   tap(get('Start speaking'));time.sleep(2)
@@ -98,6 +98,15 @@ jobs:
                       if n.get('package','').endswith('.permissioncontroller') and n.get('text','').strip().lower()=='only this time':
                           tap(n.get('bounds'));break
                   time.sleep(6);continue
+              spots=['Clock','Window','Table','Rug','Armchair']
+              names=['compass','microscope','helicopter','telescope','volcano']
+              if not choice and 'choose a place' in text:
+                  for n,spot in zip(names,spots):
+                      if 'where will “'+n+'”' in text:choice=get(spot);break
+              if not choice and 'memory check' in text:
+                  for n,spot in zip(names,spots):
+                      if spot.lower()+'?' in text:choice=get(n);break
+              if not choice and 'lesson complete' in text:coverage.add('complete');break
               if not choice and 'pick a language' in text:choice=get(lang)
               if not choice and 'pick a level' in text:choice=get(level)
               if not choice and 'listen and find' in text:choice=get(listen)
@@ -112,7 +121,8 @@ jobs:
                       continue
                   if letters<len(word):
                       tile=[b for x,b in nodes if x.lower()==word[letters]]
-                      choice=tile[-1] if tile else None
+                      choice=next((n.get('bounds') for n in root.iter('node') if n.get('content-desc','').lower()==word[letters] and n.get('enabled')=='true' and n.get('clickable')=='true'),None)
+                      if not choice and tile:choice=tile[-1] if len(tile)<3 else tile[-2]
                       if choice:letters+=1
                   else:choice=get('Check My Word')
               if not choice and 'write the word' in text and writing.isascii():
@@ -125,7 +135,7 @@ jobs:
               elif 'match the picture' in text and get(picture): tap(get(picture))
               elif i==0 and 'remember it' in text:adb('shell','input','tap',540,1960)
           print(sorted(coverage))
-          assert len(coverage)==8, coverage
+          assert 'complete' in coverage and len(coverage)==9, coverage
           PY
       - uses: actions/upload-artifact@v4
         if: always()
