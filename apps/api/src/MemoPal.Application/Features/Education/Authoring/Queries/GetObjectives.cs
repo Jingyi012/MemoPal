@@ -16,7 +16,12 @@ public sealed class GetObjectivesQueryHandler(IAppDbContext db) : IRequestHandle
         await AuthoringValidation.OwnedCourse(db, query.UserId, query.CourseId, ct, query.IsAdmin);
         var objectives = await db.EducationObjectives.AsNoTracking()
             .Where(objective => objective.CourseId == query.CourseId && !objective.IsDeleted)
-            .OrderBy(objective => objective.Title)
+            .OrderBy(objective => db.EducationCourseUnits
+                .Where(unit => unit.Id == objective.UnitId && unit.CourseId == query.CourseId && !unit.IsDeleted)
+                .Select(unit => (int?)unit.Position).FirstOrDefault() ?? int.MaxValue)
+            .ThenBy(objective => objective.UnitPosition)
+            .ThenBy(objective => objective.Title)
+            .ThenBy(objective => objective.Id)
             .Select(objective => new EducationObjectiveDto(objective.Id, objective.CourseId, objective.Title, objective.CreatedAt,
                 objective.RecommendedMemorySetId, objective.MemoryContentType.ToString(), objective.LanguageCode,
                 objective.GradeCode, objective.CurriculumCode, objective.SubjectCode,

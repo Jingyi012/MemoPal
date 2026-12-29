@@ -134,3 +134,34 @@ export interface EducationAssessmentDto {
 export type EducationQuestionRequest = Omit<EducationQuestionDto, "id"> & {
   id?: string | null;
 };
+
+export interface WorkbookPreview {
+  targets: ({ courseId: string; title: string; number: number } | null)[];
+  missingPictures: string[];
+}
+
+export interface CourseWorkbookInput {
+  destinationId?: string;
+  title: string;
+  languageCode: string;
+  subjectCode: string;
+  learningStage: string;
+  units: {
+    title: string;
+    unitTitle: string;
+    continueUnit: boolean;
+    entries: {
+      text: string;
+      meaning: string | null;
+      pictureKey?: string;
+      phonetic?: string;
+      extra?: string;
+      hint?: string;
+    }[];
+  }[];
+}
+
+export interface WorkbookResult {
+  courseId: string;
+  alreadyExists: boolean;
+}

@@ -97,12 +97,12 @@ export function plan(t:Tables){
     lessons.add(id);
     const continueUnit=groups.has(unit);
     groups.add(unit);
-    const entries=rows.filter(r=>r[0]===id).map(([,text,meaning])=>{
+    const entries=rows.filter(r=>r[0]===id).map(([,text,meaning,pictureKey,phonetic,extra,hint])=>{
       if(!text||words.has(normalize(text))) throw Error('Empty or duplicate word · '+text);
-      words.add(normalize(text));return {text,meaning:meaning||null};
+      words.add(normalize(text));return {text,meaning:meaning||null,pictureKey,phonetic,extra,hint};
     });
     if(!entries.length) throw Error('Empty lesson · '+id);
-    return {title:label||name,continueUnit,entries};
+    return {title:label||name,unitTitle:name,continueUnit,entries};
   });
   if(words.size!==rows.length) throw Error('Check the lesson key on each word.');
   return {input:{title,languageCode,units,ensureWordPractice:true,startLearning:false},subjectCode,learningStage,rows};

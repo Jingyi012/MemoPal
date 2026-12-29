@@ -151,6 +151,10 @@ builder.Services.AddCors(options =>
 
 var adminBootstrapOptions = builder.Configuration.GetSection(AdminBootstrapOptions.SectionName).Get<AdminBootstrapOptions>() ?? new AdminBootstrapOptions();
 builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(adminBootstrapOptions));
+builder.Services.AddScoped<MemoPal.Application.Features.Education.Authoring.IWorkbookPictures>(services =>
+    new MemoPal.Infrastructure.Persistence.WorkbookPictures(
+        services.GetRequiredService<MemoPal.Infrastructure.Persistence.AppDbContext>(),
+        MemoPal.Api.Controllers.SchoolPictures.All.Select(p => p.Key).ToHashSet()));
 builder.Services.AddScoped<AdminBootstrapper>();
 var seedEducationStarterCatalog = builder.Configuration.GetValue(
     $"{EducationStarterCatalogOptions.SectionName}:Enabled", true);

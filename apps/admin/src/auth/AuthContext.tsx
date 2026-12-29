@@ -1,3 +1,4 @@
+import { useAdminLanguage } from '../i18n/adminLanguage';
 import {
   createContext,
   useCallback,
@@ -67,6 +68,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const zh = useAdminLanguage().language === 'zh-Hans';
   const { login: loginApi, me, logout: logoutApi } = useAuthApi();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -164,18 +166,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (disconnected) {
     return (
       <main style={{ maxWidth: 420, margin: "12vh auto", padding: 24 }}>
-        <h2>Couldn’t verify your MemoPal session</h2>
-        <p role="alert">The connection was interrupted. Retry to check your session before opening the workspace.</p>
+        <h2>{zh ? '暂时无法验证登录状态' : 'Couldn’t verify your MemoPal session'}</h2>
+        <p role="alert">{zh ? '网络连接已中断。重新验证登录状态后即可进入工作区。' : 'The connection was interrupted. Retry to check your session before opening the workspace.'}</p>
         <button type="button" onClick={() => {
           setLoading(true);
           setDisconnected(false);
           setRetry(value => value + 1);
-        }}>Retry connection</button>
+        }}>{zh ? '重新连接' : 'Retry connection'}</button>
         <button type="button" style={{ marginLeft: 12 }} onClick={() => {
           clearStoredAuthSession();
           setUser(null);
           setDisconnected(false);
-        }}>Forget session</button>
+        }}>{zh ? '清除登录状态' : 'Forget session'}</button>
       </main>
     );
   }

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { educationAuthoringApi } from '../../../api/educationAuthoringApi';
 import { extractApiErrorMessage } from '../../../lib/errorMessage';
 import type { EducationCourseOutlineDto, EducationCourseOutlineRequest, EducationObjectiveDto } from '../../../types/educationAuthoring';
+import { educationAuthoringKeys } from '../hooks/useEducationAuthoring';
 import { useEducationText } from '../i18n/useEducationText';
 
 export function EducationCourseOutlineEditor({ userId, courseId, objectives }: {
@@ -18,7 +19,11 @@ export function EducationCourseOutlineEditor({ userId, courseId, objectives }: {
   const query = useQuery({ queryKey, queryFn: () => educationAuthoringApi.getCourseOutline(courseId), enabled: !!userId && !!courseId, refetchOnWindowFocus: false });
   const save = useMutation({
     mutationFn: (input: EducationCourseOutlineRequest) => educationAuthoringApi.updateCourseOutline(courseId, input),
-    onSuccess: result => { client.setQueryData(queryKey, result); message.success(zh ? '学习路径已保存' : 'Learning path saved'); },
+    onSuccess: result => {
+      client.setQueryData(queryKey, result);
+      void client.invalidateQueries({ queryKey: educationAuthoringKeys.objectives(userId, courseId) });
+      message.success(zh ? '学习路径已保存' : 'Learning path saved');
+    },
     onError: error => { void message.error(extractApiErrorMessage(error, zh ? '保存失败，草稿已保留' : 'Could not save. Your draft is still here.')); },
     retry: false, meta: { suppressGlobalErrorToast: true },
   });

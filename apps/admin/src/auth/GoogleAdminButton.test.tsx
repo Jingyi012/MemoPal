@@ -1,3 +1,4 @@
+import { AdminLanguageProvider } from '../i18n/adminLanguage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,9 +22,9 @@ function mount(enabled = true) {
   const renderButton = vi.fn((target: HTMLElement) => { target.textContent = 'Google'; });
   vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
   const client = new QueryClient();
-  render(<QueryClientProvider client={client}><MemoryRouter><AuthProvider>
+  render(<QueryClientProvider client={client}><MemoryRouter><AdminLanguageProvider><AuthProvider>
     <LoginPage />
-  </AuthProvider></MemoryRouter></QueryClientProvider>);
+  </AuthProvider></AdminLanguageProvider></MemoryRouter></QueryClientProvider>);
   return { initialize, client };
 }
 
@@ -56,13 +57,21 @@ it('submits the existing password flow without Google configuration', async () =
   const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
     data: { data: { user: { role: 'Admin' }, token: 'password-session' } },
   });
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AuthProvider>
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AdminLanguageProvider><AuthProvider>
     <LoginPage />
-  </AuthProvider></MemoryRouter></QueryClientProvider>);
+  </AuthProvider></AdminLanguageProvider></MemoryRouter></QueryClientProvider>);
   fireEvent.change(screen.getByPlaceholderText('admin@memopal.local'), { target: { value: 'admin@example.com' } });
   fireEvent.change(screen.getByPlaceholderText('Enter password'), { target: { value: 'test-only' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => expect(post).toHaveBeenCalledWith('/auth/login',
     expect.objectContaining({ email: 'admin@example.com', password: 'test-only' })));
   await waitFor(() => expect(localStorage.getItem(tokenStorageKey)).toBe('password-session'));
+});
+
+it('switches sign-in and validation to Chinese using the global preference', async () => {
+  mount(false);
+  fireEvent.click(screen.getByText('简体中文'));
+  fireEvent.click(screen.getByRole('button', { name: /登\s*录/ }));
+  await screen.findByText('请输入邮箱。');
+  expect(localStorage.getItem('memopal.admin.language')).toBe('zh-Hans');
 });

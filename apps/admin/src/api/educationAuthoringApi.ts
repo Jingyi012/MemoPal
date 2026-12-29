@@ -1,3 +1,4 @@
+import type { CourseWorkbookInput, WorkbookPreview, WorkbookResult } from '../types/educationAuthoring';
 import { apiClient } from '../lib/apiClient';
 import type { StudyCourseDraftRequest, StudyCourseDraftResult } from '../types/educationAuthoring';
 import type { EducationCourseAudienceRequest } from '../types/educationAuthoring';
@@ -6,6 +7,16 @@ import type { ApiResponse } from '../types/api';
 import type { EducationAssessmentDto, EducationCourseDto, EducationLearnerStudyItemDto, EducationObjectiveDto, EducationQuestionRequest, EducationStudyItemAuthorDto, EducationStudyItemImportResult, EducationStudyItemRequest } from '../types/educationAuthoring';
 
 export const educationAuthoringApi = {
+  async previewWorkbooks(books: CourseWorkbookInput[]) {
+    const { data } = await apiClient.post<ApiResponse<WorkbookPreview>>('/v1/education/workbooks/preview', { books });
+    return data.data;
+  },
+  async importWorkbooks(books: CourseWorkbookInput[], confirmPublicAppend: boolean) {
+    const { data } = await apiClient.post<ApiResponse<WorkbookResult[]>>(
+      '/v1/education/workbooks/import', { books, confirmPublicAppend }, { timeout: 120000 },
+    );
+    return data.data;
+  },
   async publishWordLesson(courseId: string, objectiveId: string) {
     return (await apiClient.post<ApiResponse<string>>(`/v1/education/courses/${courseId}/objectives/${objectiveId}/word-lesson`)).data.data;
   },
