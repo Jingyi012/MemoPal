@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Learn together · MemoPal</title>
+<style>
+body{margin:0;background:#edf9f5;color:#203940;font:1.1rem system-ui;display:grid;min-height:100svh;place-items:center}
+main{padding:2rem;background:white;border-radius:2rem;text-align:center;max-width:22rem;margin:1rem}
+strong{color:#10766e;letter-spacing:.12em}a{display:block;padding:1rem;background:#10766e;color:white;font-weight:bold;border-radius:1rem;text-decoration:none}small{display:block;margin-top:1rem;line-height:1.6}
+</style>
+<main><strong>MEMOPAL</strong><h1>Learn with me!</h1>
+<a hidden id="open">Open course in MemoPal</a>
+<small id="help">Open this link on a phone with MemoPal installed.</small></main>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+const button = document.getElementById('open');
+if (location.search === '?invite=1') {
+  button.href = 'memopal-v2://';
+  button.textContent = 'Open MemoPal';
+  button.hidden = false;
+} else if (id && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
+  button.href = 'memopal-v2://community/education/' + id;
+  button.hidden = false;
+} else {
+  button.remove();
+  document.getElementById('help').textContent = 'This course link is incomplete. Ask your friend to share it again.';
+}
+</script></html>

@@ -18,6 +18,31 @@ import { authApi } from "../api/authApi";
 import type { AuthResponse, AuthUser } from "../types/auth";
 import { useAuthApi } from "./useAuthApi";
 
+import { isAxiosError } from "axios";
+
+function transientProfileFailure(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  const status = error.response?.status;
+  if (status !== undefined) return [408, 502, 503, 504].includes(status);
+  return ["ERR_NETWORK", "ETIMEDOUT", "ECONNABORTED"].includes(error.code ?? "");
+}
+
+async function verifyProfile(
+  read: () => Promise<AuthUser>,
+  active: () => boolean,
+  pause: (ms: number) => Promise<void>,
+) {
+  for (let attempt = 0; active(); attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!transientProfileFailure(error) || attempt >= 2) throw error;
+      if (!active()) return;
+      await pause(800 * (attempt + 1));
+    }
+  }
+}
+
 function readRoleFromJwt(token: string): "User" | "Admin" | undefined {
   try {
     const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
@@ -46,26 +71,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [retry, setRetry] = useState(0);
+  const [disconnected, setDisconnected] = useState(false);
+
   useEffect(() => {
+    let cancelled = false;
     const init = async () => {
       const token = getStoredAccessToken();
       if (!token) {
         setLoading(false);
         return;
       }
-
       try {
-        const profile = await me();
-        setUser({ ...profile, role: profile.role ?? readRoleFromJwt(token) });
-      } catch {
-        clearStoredAuthSession();
+        const profile = await verifyProfile(me,
+          () => !cancelled && getStoredAccessToken() === token,
+          ms => new Promise(resolve => window.setTimeout(resolve, ms)));
+        if (cancelled) return;
+        if (profile && getStoredAccessToken()) {
+          setUser({ ...profile, role: profile.role ?? readRoleFromJwt(token) });
+        }
+      } catch (error) {
+        if (cancelled) return;
+        if (transientProfileFailure(error) && getStoredAccessToken() === token) {
+          setDisconnected(true);
+        } else if (getStoredAccessToken() === token) {
+          clearStoredAuthSession();
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     void init();
-  }, [me]);
+    return () => { cancelled = true; };
+  }, [me, retry]);
 
   useEffect(() => {
     const handleAuthSessionExpired = () => {
@@ -122,6 +161,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, loading, loginApi, logoutApi, startSession],
   );
 
+  if (disconnected) {
+    return (
+      <main style={{ maxWidth: 420, margin: "12vh auto", padding: 24 }}>
+        <h2>Couldn’t verify your MemoPal session</h2>
+        <p role="alert">The connection was interrupted. Retry to check your session before opening the workspace.</p>
+        <button type="button" onClick={() => {
+          setLoading(true);
+          setDisconnected(false);
+          setRetry(value => value + 1);
+        }}>Retry connection</button>
+        <button type="button" style={{ marginLeft: 12 }} onClick={() => {
+          clearStoredAuthSession();
+          setUser(null);
+          setDisconnected(false);
+        }}>Forget session</button>
+      </main>
+    );
+  }
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
@@ -130,3 +188,4 @@ export function useAuth() {
   if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
 }
+

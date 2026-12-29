@@ -34,3 +34,32 @@ test('guided lesson cards label solved questions without repurposing account XP'
   assert.equal(result.ratio, '3/4');
   assert.equal(result.xp, undefined);
 });
+
+import { achievementInvite, courseInvite } from '../src/features/gamification/shared/utils/courseInvite.ts';
+
+test('public course QR and caption use the same HTTPS URL in both languages', () => {
+  for (const zh of [true, false]) {
+    const invite = courseInvite('https://example.org/', 'ab-123', '10/10', zh);
+    assert.equal(invite.url, 'https://example.org/course.html?id=ab-123');
+    assert.ok(invite.caption.endsWith('\n' + invite.url));
+    assert.match(invite.caption, /10\/10/);
+  }
+});
+
+test('no invitation for private lessons, malformed identifiers or insecure origins', () => {
+  for (const id of [undefined, '', '../bad', 'x&token=private']) {
+    assert.equal(courseInvite('https://example.org', id, '1/2', false), undefined);
+  }
+  assert.equal(courseInvite('http://example.org', '1', '1/2', false), undefined);
+});
+
+test('scheduled review retains a safe invitation when the course is unavailable', () => {
+  for (const id of [undefined, '', '../private']) {
+    const result = achievementInvite('https://example.org/', id, '2/3', false);
+    assert.equal(result.url, 'https://example.org/course.html?invite=1');
+    assert.equal(result.publicCourse, false);
+    assert.equal(result.caption, 'I scored 2/3 on MemoPal! Learn with me!\n' + result.url);
+  }
+  assert.equal(achievementInvite('https://example.org', 'public1', '2/3', true).url,
+    'https://example.org/course.html?id=public1');
+});

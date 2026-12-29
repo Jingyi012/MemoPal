@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Divider, Typography } from 'antd';
+import { retryDiscovery } from './loginFailure';
+import { Button, Divider, Typography } from 'antd';
 import { authApi } from '../api/authApi';
 
 type GoogleIdentity = {
@@ -16,11 +17,13 @@ type Props = { disabled: boolean; onCredential: (credential: string) => void };
 
 export function GoogleAdminButton({ disabled, onCredential }: Props) {
   const clientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID?.trim();
-  const { data: enabled } = useQuery({
+  const { data: enabled, isError, refetch, isFetching } = useQuery({
     queryKey: ['auth', 'googleEnabled'],
     queryFn: authApi.googleEnabled,
     enabled: Boolean(clientId),
-    retry: false,
+    retry: retryDiscovery,
+    retryDelay: attempt => 800 * (attempt + 1),
+    refetchOnWindowFocus: false,
   });
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -59,6 +62,10 @@ export function GoogleAdminButton({ disabled, onCredential }: Props) {
     };
   }, [clientId, enabled]);
 
+  if (clientId && isError && !enabled) return <div role="alert">
+    Could not check whether Google sign-in is available.
+    <Button type="link" disabled={disabled || isFetching} onClick={() => void refetch()}>Check again</Button>
+  </div>;
   if (!clientId || !enabled) return null;
   return (
     <>
