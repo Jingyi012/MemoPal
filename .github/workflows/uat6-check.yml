@@ -71,7 +71,7 @@ jobs:
                 adb('shell','am','start','-n','com.memopal.v2/.MainActivity')
                 time.sleep(6)
             seen={}; letters=0; typed=False; mic=False; drag=False
-            for i in range(59):
+            for i in range(68):
               time.sleep(1.6)
               with open('evidence/%s-%02d.png'%(lang,i),'wb') as f:f.write(adb('exec-out','screencap','-p'))
               root=ET.fromstring(device.dump_hierarchy())
@@ -88,7 +88,7 @@ jobs:
               if seen[key]>3:break
               def get(*names):
                   return next((b for name in names if name for x,b in nodes if x.strip(' ›→').lower()==name.lower() or x.lower().startswith(name.lower()+', ')),None)
-              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson','Meet your room','Enter My Room','Test My Memory','Next place','See my result')
+              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson','Test My Memory','See my result','Next place','Enter My Room','Meet your room')
               if lang=='Chinese' and not choice and not mic and get('Start speaking'):
                   mic=True
                   tap(get('Start speaking'));time.sleep(2)
@@ -105,8 +105,9 @@ jobs:
                       if 'where will “'+n+'”' in text:choice=get(spot);break
               if not choice and 'memory check' in text:
                   for n,spot in zip(names,spots):
-                      if spot.lower()+'?' in text:choice=get(n);break
-              if not choice and 'lesson complete' in text:coverage.add('complete');break
+                      if spot.lower()+'?' in text:
+                          choice=get(n) or next((b for x,b in nodes if x.lower().startswith(n+' ')),None);break
+              if 'lesson complete' in text or 'words recalled' in text:coverage.add('complete');break
               if not choice and 'pick a language' in text:choice=get(lang)
               if not choice and 'pick a level' in text:choice=get(level)
               if not choice and 'listen and find' in text:choice=get(listen)
