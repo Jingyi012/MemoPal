@@ -40,27 +40,30 @@ function CourseMemoryRow({ source, embedded, alternatives = [] }: {
   const scene = usePalaceScene(sceneId ?? '');
   const due = [source, ...alternatives].flatMap(item => item.reviews).filter(review => Date.parse(review.dueAt) <= Date.now()).length;
   const bindings = memory.data?.techniquePlan?.palaceBindings ?? [];
-  if (scene.data && sceneId && memory.data && bindings.length &&
-    bindings.every(binding => scene.data.loci.some(locus => locus.id === binding.locusId))) {
+  if (!memory.data && (memory.isError || memory.isPaused)) return <QueryNotice sources={[memory]} />;
+  // Keep the room action stable while its name and artwork load.
+  const roomPending = !memory.data || (!scene.data && !scene.isError);
+  const validRoom = scene.data && bindings.length &&
+    bindings.every(binding => scene.data.loci.some(locus => locus.id === binding.locusId));
+  if (sceneId && (roomPending || validRoom)) {
     return <MemoMenuRow embedded={embedded} icon={DoorOpen} title={zh ? '查看记忆房间' : 'View memory room'}
-      leading={scene.data.imageSource || scene.data.imageUrl ? <View style={styles.roomThumbnail}><PreviewImage key={sceneId} imageUrl={scene.data.imageUrl} imageSource={scene.data.imageSource}
+      leading={scene.data?.imageSource || scene.data?.imageUrl ? <View style={styles.roomThumbnail}><PreviewImage key={sceneId} imageUrl={scene.data.imageUrl} imageSource={scene.data.imageSource}
         style={styles.roomThumbnail} contentFit="cover" accessible={false} /></View> : undefined}
-      subtitle={getPalaceSceneName(scene.data, language) +
-        (alternatives.length ? (zh ? ` · ${alternatives.length + 1} 套摆法` : ` · ${alternatives.length + 1} layouts`) : '') + (due ? (zh ? ' · 待复习 ' : ' · Due ') + due : '')}
+      subtitle={[scene.data && getPalaceSceneName(scene.data, language),
+        alternatives.length ? (alternatives.length + 1) + (zh ? ' 套摆法' : ' layouts') : '',
+        due ? (zh ? '待复习 ' : 'Due ') + due : ''].filter(Boolean).join(' · ')}
       onPress={() => router.push({ pathname: '/palaces/rooms/[sceneId]', params: { fromCourse: '1', sceneId, memorySetId: source.memorySetId, variants: alternatives.map(item => item.memorySetId).join(',') } })} />;
-  }
-  if (!memory.data || (sceneId && !scene.data && !scene.isError)) {
-    return <QueryNotice sources={sceneId ? [memory, scene] : [memory]} />;
   }
   if (alternatives.length) return <>
     {[source, ...alternatives].map(item => <CourseMemoryRow key={item.memorySetId} source={item} embedded={embedded} />)}
   </>;
-  const count = memory.data.items.length;
+  const count = memory.data?.items.length ?? source.reviews.length;
+  const title = memory.data?.title ?? '';
   const words = zh ? `${count} 个词` : `${count} ${count === 1 ? 'word' : 'words'}`;
   const timing = due ? (zh ? ` · ${due} 个待复习` : ` · ${due} due`) : '';
   return <MemoMenuRow embedded={embedded} icon={BookOpen}
     title={zh ? '查看已存词汇' : 'View saved words'}
-    subtitle={[/^(unit|单元)\s*\d+$/i.test(memory.data.title) ? '' : memory.data.title, words + timing].filter(Boolean).join(' · ')}
+    subtitle={[/^(unit|单元)\s*\d+$/i.test(title) ? '' : title, words + timing].filter(Boolean).join(' · ')}
     onPress={() => router.push({ pathname: '/education/memory/[memorySetId]',
       params: { memorySetId: source.memorySetId, fromCourse: '1' } })} />;
 }

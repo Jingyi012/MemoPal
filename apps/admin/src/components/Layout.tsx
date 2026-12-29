@@ -5,6 +5,7 @@ import {
   DashboardOutlined,
   ThunderboltOutlined,
   EyeOutlined,
+  GlobalOutlined,
   LogoutOutlined,
   ReadOutlined,
   SettingOutlined,
@@ -13,7 +14,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import { ProLayout } from '@ant-design/pro-components';
-import { Button, Flex, Popover, Space, Typography } from 'antd';
+import { Button, Dropdown, Flex, Popover, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -25,7 +26,6 @@ import { educationKeys } from '../features/education/hooks/useEducationRelations
 import { isVerifiedGuardian } from '../features/education/utils/educationWorkspaceCapabilities';
 import { LearningNav } from './LearningNav';
 import { learningSection } from '../navigation/learningSetup';
-import { EducationLanguageSwitch } from '../features/education/components/EducationLanguageSwitch';
 import { useEducationText } from '../features/education/i18n/useEducationText';
 
 type LayoutMenuItem = Omit<AdminMenuItem, 'icon' | 'routes'> & {
@@ -56,7 +56,7 @@ function mapMenuWithIcons(items: AdminMenuItem[]): LayoutMenuItem[] {
 
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
-  const { t, language } = useEducationText();
+  const { t, language, setLanguage } = useEducationText();
   const location = useLocation();
   const navigate = useNavigate();
   const userId = user?.id ?? '';
@@ -72,10 +72,6 @@ export default function Layout() {
       <Typography.Text type="secondary">{t('signedInAs')}</Typography.Text>
       <Typography.Text className="education-profile-email">{user.email}</Typography.Text>
     </>}
-    <Space className="education-profile-language" align="center">
-      <Typography.Text>{t('language')}</Typography.Text>
-      <EducationLanguageSwitch />
-    </Space>
     <Button block icon={<LogoutOutlined />} onClick={() => {
       logout();
       navigate(adminPaths.login);
@@ -112,6 +108,15 @@ export default function Layout() {
         route={{ routes: mapMenuWithIcons(menuItems) }}
         menuItemRender={(item, dom) => item.path ? <Link to={item.path} aria-label={item.name} title={item.name}>{dom}</Link> : dom}
         actionsRender={() => [
+          <Dropdown key="language" trigger={['click']} placement="topLeft" menu={{
+            selectable: true, selectedKeys: [language],
+            items: [{ key: 'zh-Hans', label: t('zhHans') }, { key: 'en', label: t('english') }],
+            onClick: ({ key }) => setLanguage(key === 'zh-Hans' ? 'zh-Hans' : 'en'),
+          }}>
+            <Button type="text" className="education-profile-trigger" aria-label={t('language')} icon={<GlobalOutlined />}>
+              <span className="education-profile-username">{language === 'zh-Hans' ? t('zhHans') : t('english')}</span>
+            </Button>
+          </Dropdown>,
           <Popover key="profile" trigger="click" placement="rightBottom" title={t('profile')} content={profileContent}>
             <Button className="education-profile-trigger" type="text" aria-label={t('profile')} icon={<UserOutlined />}>
               <span className="education-profile-username">{user?.displayName?.trim() || t('profile')}</span>

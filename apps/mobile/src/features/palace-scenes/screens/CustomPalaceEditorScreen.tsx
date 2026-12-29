@@ -1,6 +1,7 @@
+import { RoomQuota, canAddRoom } from '../components/RoomQuota';
 import { AppText as Text } from '@/components/ui/AppText';
 import { type AppTextInputRef } from '@/components/ui/AppTextInput';
-import {appIconSizes, appArtworkSizes, appLayout, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
+import {appIconSizes, appLayout, appRadii, appSpacing, appTextStyles} from '@/theme/designSystem';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppImage } from '@/components/AppImage';
 import { MemoButton } from '@/components/ui/MemoPage';
@@ -15,7 +16,7 @@ import { CustomPalaceDetailsStep } from '@/features/palace-scenes/components/Cus
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { typography } from '@/theme/typography';
 import { firstParam } from '@/features/memory-composer/utils/composerParams';
-import { Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,7 +33,8 @@ export default function CustomPalaceEditorScreen() {
   const params = useLocalSearchParams<{ sceneId?: string | string[]; fromWordList?: string | string[]; memoryFolderId?: string | string[]; fromWordListRoom?: string | string[]; courseId?: string | string[]; unitId?: string | string[] }>();
   const sceneId = firstParam(params.sceneId);
   const { user } = useCurrentUser();
-  const { limits } = useFeatureLimits();
+  const access = useFeatureLimits();
+  const { limits } = access;
   const maxLoci = Math.max(1, limits.customLocationsPerPalace);
   const editor = useCustomPalaceEditorState({ sceneId, userId: user?.id, maxLoci });
   const palaceSave = useCustomPalaceSave({ sceneId, userId: user?.id });
@@ -53,7 +55,7 @@ export default function CustomPalaceEditorScreen() {
     if (draftRestored) setMessage(t('draftRestored'));
   }, [draftRestored, t]);
 
-  const canCreate = limits.customPalaces > 0;
+  const canCreate = canAddRoom(access);
   const canSave = canCreate || Boolean(sceneId);
   const isSaving = palaceSave.isSaving;
 
@@ -111,10 +113,7 @@ export default function CustomPalaceEditorScreen() {
 
   const save = async () => {
     if (palaceSave.isSavingRef.current) return;
-    if (!canSave) {
-      router.push('/premium' as Href);
-      return;
-    }
+    if (!canSave) return;
     if (!name.trim()) return setMessage(t('givePalaceName'));
     if (!imageUri) return setMessage(t('choosePalacePhoto'));
     if (!loci.length) return setMessage(t('addMemorableSpot'));
@@ -166,13 +165,15 @@ export default function CustomPalaceEditorScreen() {
   const getSaveButtonLabel = () => {
     if (palaceSave.isUploading) return t('uploadingImage');
     if (isSaving) return t('saving');
-    if (!canSave) return t('unlockCustomPalaces');
+
     return sceneId ? t('savePalaceChanges') : t('savePalace');
   };
 
   const notice = message ? <View style={styles.messageCard} accessibilityLiveRegion="polite">
     <Text style={styles.messageText}>{message}</Text>
   </View> : null;
+
+  if (!canSave && !isSaving) return <RoomQuota access={access} back={leave} />;
 
   return (
     <KeyboardAvoidingView
@@ -219,23 +220,6 @@ export default function CustomPalaceEditorScreen() {
           {t('draftUnavailable')}
         </Text> : null}
 
-        {!canSave ? (
-          <View style={styles.upgradeCard}>
-            <View style={styles.upgradeIcon}>
-              <Text style={styles.upgradeEmoji}>👑</Text>
-            </View>
-            <Text style={styles.upgradeTitle}>{t('customPremium')}</Text>
-            <Text style={styles.upgradeBody}>
-              {t('customPremiumBody')}
-            </Text>
-            <AnimatedPressable
-              onPress={() => router.push('/premium' as Href)}
-              style={styles.upgradeButton}>
-              <Text style={styles.upgradeButtonText}>{t('seePremium')}</Text>
-            </AnimatedPressable>
-          </View>
-        ) : null}
-
         {editorStep === 1 ? <CustomPalaceDetailsStep
           name={name}
           description={description}
@@ -275,6 +259,8 @@ export default function CustomPalaceEditorScreen() {
           </View>
         </View> : null}
 
+        {editorStep === 3 && loci.length >= maxLoci && !limits.isPremium && (limits.roomAllowance?.premiumLandmarks ?? 0) > maxLoci &&
+          <MemoButton secondary label={t('seePremium')} onPress={() => router.push('/premium')} />}
         {editorStep === 3 ? <CustomPalaceLocusStep
           imageUri={imageUri}
           loci={loci}
@@ -369,48 +355,6 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   },
   stepActions: { flexDirection: 'row', gap: appSpacing.compact, marginTop: appSpacing.lg },
   rowAction: { flex: 1 },
-  upgradeCard: {
-    marginTop: appSpacing.comfortable,
-    borderRadius: appRadii.r19,
-    borderWidth: 1.5,
-    borderColor: theme.sunLine,
-    backgroundColor: theme.sunTint,
-    padding: appSpacing.lgTight,
-    alignItems: 'center',
-  },
-  upgradeIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: appRadii.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  upgradeEmoji: { fontSize: appArtworkSizes.tiny },
-  upgradeTitle: {
-    color: theme.ink,
-    fontFamily: typography.bodyExtraBold,
-    fontSize: appTextStyles.figmaLabel.fontSize,
-    textAlign: 'center',
-    marginTop: appSpacing.sm,
-  },
-  upgradeBody: {
-    color: theme.inkSoft,
-    fontFamily: typography.bodyBold,
-    fontSize: appTextStyles.figmaCaption.fontSize,
-    lineHeight: appTextStyles.figmaCaption.lineHeight,
-    textAlign: 'center',
-    marginTop: appSpacing.microPlus,
-  },
-  upgradeButton: {
-    minHeight: 44,
-    borderRadius: appRadii.r11,
-    backgroundColor: theme.violetDeep,
-    paddingHorizontal: appSpacing.lgTight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: appSpacing.mdTight,
-  },
-  upgradeButtonText: { color: theme.onAccent, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaCaption.fontSize },
   imageButton: {
     width: '100%',
     height: 185,

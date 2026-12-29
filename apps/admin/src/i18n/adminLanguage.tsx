@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type AdminLanguage = 'zh-Hans' | 'en';
 const storageKey = 'memopal.admin.language';
@@ -11,6 +11,7 @@ const LanguageContext = createContext<{ language: AdminLanguage; setLanguage: (l
 
 export function AdminLanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<AdminLanguage>(preferredLanguage);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
   const value = useMemo(() => ({ language, setLanguage: (next: AdminLanguage) => { localStorage.setItem(storageKey, next); setLanguageState(next); } }), [language]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

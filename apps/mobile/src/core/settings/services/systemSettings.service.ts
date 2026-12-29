@@ -1,3 +1,4 @@
+import { UNLIMITED_ROOMS } from '../roomLimits';
 import { systemSettingsApi } from '@/core/settings/api/systemSettings';
 import type { SystemSettingDto } from '@/core/settings/types/systemSettings';
 import type { PrivacyPolicyConfig } from '@/features/profile/types/privacyPolicyConfig';
@@ -118,7 +119,7 @@ export async function getNumberPegDefinitions(): Promise<void> {
 function getSilentFallbackLimits(isPremium = false) {
   return {
     isPremium,
-    customPalaces: { free: 0, premium: 20 },
+    customPalaces: { free: 5, premium: UNLIMITED_ROOMS },
     customLessonsPerPalace: { free: 5, premium: 50 },
     customLocationsPerPalace: { free: 15, premium: 100 },
     customWordsPerLesson: { free: 25, premium: 200 },

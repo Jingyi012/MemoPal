@@ -25,6 +25,7 @@ it('saves explicit access flags and retains unrelated legacy limits', async () =
       expect.objectContaining({
         ...editor.config,
         multiLessonPremiumOnly: true,
+        customPalaces: { free: 5, premium: 2147483647 },
         wordPhotosPremiumOnly: false,
       }),
     ),
@@ -37,4 +38,15 @@ it('keeps defaults out of the form when the server cannot be reached', () => {
   expect(screen.queryByText('Save access and limits')).toBeNull();
   fireEvent.click(screen.getByText('Retry'));
   expect(editor.refreshConfig).toHaveBeenCalledOnce();
+});
+
+it('lets administrators choose a finite Premium room limit without changing landmarks', async () => {
+  render(<FeatureLimitsTab />);
+  fireEvent.click(screen.getByText('Unlimited rooms'));
+  fireEvent.change(screen.getByLabelText('Premium room limit'), { target: { value: '35' } });
+  fireEvent.click(screen.getByText('Save access and limits'));
+  await waitFor(() => expect(editor.saveConfig).toHaveBeenCalledWith(expect.objectContaining({
+    customPalaces: { free: 5, premium: 35 },
+    customLocationsPerPalace: { free: 15, premium: 100 },
+  })));
 });

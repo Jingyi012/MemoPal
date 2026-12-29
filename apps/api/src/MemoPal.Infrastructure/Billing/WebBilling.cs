@@ -45,20 +45,21 @@ internal sealed class WebBilling(AppDbContext db, AiCreditService wallet, StoreB
     public async Task<WebCatalog> CatalogAsync(string userId, CancellationToken ct)
     {
         RequireStripe();
-        var checkoutEnabled = await StoreCatalog.WebCheckoutEnabledAsync(db, ct);
-        return new(checkoutEnabled ? await OffersAsync(ct) : [], await db.WebOrders.AnyAsync(x => x.UserId == userId, ct),
+        var checkout = await StoreCatalog.CheckoutSettingsAsync(db, ct);
+        return new(checkout.Enabled ? await OffersAsync(ct) : [], await db.WebOrders.AnyAsync(x => x.UserId == userId, ct),
             await PremiumAsync(userId, ct), await db.WebOrders.AnyAsync(o => o.UserId == userId &&
                 o.Interval != null && o.Status == "payment_failed", ct),
-            await db.WebOrders.AnyAsync(o => o.UserId == userId && o.Interval != null && o.Status == "disputed", ct), checkoutEnabled, settings.IsLiveMode);
+            await db.WebOrders.AnyAsync(o => o.UserId == userId && o.Interval != null && o.Status == "disputed", ct), checkout.Enabled, settings.IsLiveMode, checkout.AndroidProvider);
     }
 
-    public async Task<WebCheckout> StartAsync(string userId, string sku, CancellationToken ct)
-        => await StartAsync(userId, sku, true, ct);
+    public async Task<WebCheckout> StartAsync(string userId, string sku, CancellationToken ct, bool android = false)
+        => await StartAsync(userId, sku, true, android, ct);
 
-    private async Task<WebCheckout> StartAsync(string userId, string sku, bool retryExpired, CancellationToken ct)
+    private async Task<WebCheckout> StartAsync(string userId, string sku, bool retryExpired, bool android, CancellationToken ct)
     {
         RequireStripe();
-        if (!await StoreCatalog.WebCheckoutEnabledAsync(db, ct))
+        var checkout = await StoreCatalog.CheckoutSettingsAsync(db, ct);
+        if (!checkout.Enabled || (android && checkout.AndroidProvider != "stripe"))
             throw new AppException("Web checkout is disabled by the administrator.", 503);
         var offer = (await OffersAsync(ct)).SingleOrDefault(x => x.Sku == sku)
             ?? throw new ValidationAppException("Offer unavailable.");
@@ -88,7 +89,7 @@ internal sealed class WebBilling(AppDbContext db, AiCreditService wallet, StoreB
             result = await SyncAsync(saved, ct);
         }
         if (result.Status == "expired" && retryExpired)
-            return await StartAsync(userId, sku, false, ct);
+            return await StartAsync(userId, sku, false, android, ct);
         return result;
     }
 

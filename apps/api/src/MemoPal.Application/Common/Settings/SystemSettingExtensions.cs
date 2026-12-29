@@ -16,9 +16,9 @@ public static class SystemSettingExtensions
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly record struct FeatureLimitTier(int Free, int Premium);
+    internal readonly record struct FeatureLimitTier(int Free, int Premium);
 
-    private readonly record struct FeatureLimitsConfig(
+    internal readonly record struct FeatureLimitsConfig(
         FeatureLimitTier CustomPalaces,
         FeatureLimitTier CustomLessonsPerPalace,
         FeatureLimitTier CustomLocationsPerPalace,
@@ -158,7 +158,7 @@ public static class SystemSettingExtensions
         }
     }
 
-    private static async Task<FeatureLimitsConfig> GetFeatureLimitsConfigAsync(
+    internal static async Task<FeatureLimitsConfig> GetFeatureLimitsConfigAsync(
         this IAppDbContext db,
         CancellationToken cancellationToken = default)
     {

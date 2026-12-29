@@ -99,6 +99,12 @@ function RoomDetail({ sceneId, initialMemoryId, initialLocus, courseView, varian
         <MemoButton secondary label={t(courseView ? 'roomDetailBack' : 'roomDetailShowRoom')} onPress={() => courseView ? router.back() : setChosenMemoryId('')} />
       </> : <RoomContents picker={picker} courseView={courseView} key={memory?.id ?? sceneId} scene={scene} memory={memory} initialLocus={memory?.id === initialMemoryId ? initialLocus : undefined} unlocked={unlocked}
         onEditingChange={editing => setEditingSnapshot(editing && memory ? { memory, scene } : undefined)} />}
+      {user && !unlocked && scene.isTemplate && (
+        isPalaceSceneUnlocked(scene, user.level ?? 1, true) ? <>
+          <MemoStatus message={t('roomDetailPremiumRequired')} />
+          <MemoButton secondary label={language === 'zh' ? '查看 Premium 权益' : 'Explore Premium'} onPress={() => router.push('/premium')} />
+        </> : <MemoStatus message={t('roomDetailUnlockLevel', { level: scene.unlockLevel })} />
+      )}
       {!courseView && !editingAssociation && !scene.isTemplate ? <MemoMenuRow icon={Pencil} title={t('roomDetailEditRoom')} onPress={() => router.push({ pathname: '/palaces/create-custom', params: { sceneId } })} /> : null}
     </> : null}
   </MemoPage>;
@@ -223,26 +229,30 @@ function RoomContents({ picker, scene, memory, initialLocus, unlocked, onEditing
         <Text numberOfLines={1} style={[appTextStyles.figmaCaption, styles.wordLine, styles.caption]}>{getPalaceLocusName(locus, language)}</Text>
       </Pressable>)}
     </ScrollView> : null}
-    {association && unlocked && !draft && <>
-      <QueryNotice sources={[progress]} />
-      <RoomGarden key={association.item.id + String(concealing)} answer={association.item.answer} growth={growth} selected={association.item.id} hidden={concealing} onToggle={() => setHidden(!concealing)} />
-    </>}
     {!memory && unlocked ? <Text style={[appTextStyles.figmaBody, styles.body]}>{t('roomDetailEmptyRoom')}</Text> : null}
-    {!concealing && active && memory ? <View style={styles.place}>
-      <View style={styles.tools}>
-        <Text accessibilityRole="header" style={[appTextStyles.figmaLabel, styles.headingText, { flex: 1 }]}>
-          {association ? association.item.answer + ' · ' : ''}{getPalaceLocusName(active, language)}
-        </Text>
-        {!courseView && unlocked && association && memory ? <Pressable accessibilityRole="button" style={styles.edit}
-          onPress={() => { setSaved(false); setDraft({ memory, bindingId: association.binding.id, text: associationLabel }); onEditingChange(true); }}>
-          <Pencil size={appIconSizes.medium} color={theme.violetDeep} />
-          <Text style={[appTextStyles.figmaCaption, styles.landmarkToggleText, { flexShrink: 1 }]}>{t('roomDetailEditAssociations')}</Text>
-        </Pressable> : null}
-      </View>
-      {association || memory ? <Text style={[appTextStyles.figmaBody, styles.body]}>{associationLabel || t('roomDetailNoAssociation')}</Text> : null}
-      {saved ? <Text accessibilityLiveRegion="polite" style={[appTextStyles.figmaLabel, { color: theme.successText }]}>{t('roomDetailAssociationSaved')}</Text> : null}
+    {active && memory ? <View style={styles.place}>
+      {!concealing && <View style={styles.association}>
+        <View style={styles.story}>
+          <Text accessibilityRole="header" style={[appTextStyles.figmaLabel, styles.headingText]}>
+            {association ? association.item.answer + ' · ' : ''}{getPalaceLocusName(active, language)}
+          </Text>
+          <Text style={[appTextStyles.figmaBody, styles.body]}>{associationLabel || t('roomDetailNoAssociation')}</Text>
+          {saved ? <Text accessibilityLiveRegion="polite" style={[appTextStyles.figmaCaption, { color: theme.successText }]}>{t('roomDetailAssociationSaved')}</Text> : null}
+        </View>
+        {!courseView && unlocked && association ? <HeaderIconButton icon={Pencil} iconSize={appIconSizes.large}
+          accessibilityLabel={t('roomDetailEditAssociations')}
+          onPress={() => {
+            setSaved(false);
+            setDraft({ memory, bindingId: association.binding.id, text: associationLabel });
+            onEditingChange(true);
+          }} /> : null}
+      </View>}
+      {association && unlocked && !draft && <>
+        <QueryNotice sources={[progress]} />
+        <RoomGarden key={association.item.id + String(concealing)} answer={association.item.answer}
+          growth={growth} selected={association.item.id} hidden={concealing} onToggle={() => setHidden(!concealing)} />
+      </>}
     </View> : null}
-    {!unlocked && scene.isTemplate ? <MemoStatus message={scene.isPremium ? t('roomDetailPremiumRequired') : t('roomDetailUnlockLevel', { level: scene.unlockLevel })} /> : null}
     {draft && association && active ? <MemoActionSheet title={t('roomDetailEditAssociations')} busy={updateMemorySet.isPending}
       onClose={() => { setDraft(undefined); setFailure(''); onEditingChange(false); }}>
       <View style={styles.tools}>
@@ -282,7 +292,8 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   navigation: { backgroundColor: theme.paper, borderRadius: appRadii.button, paddingHorizontal: appSpacing.xs, ...appShadows.menu },
   strip: { flexGrow: 1, gap: appSpacing.smTight },
   tools: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm },
-  edit: { maxWidth: '45%', flexDirection: 'row', gap: appSpacing.xs, alignItems: 'center', minHeight: 44 },
+  association: { flexDirection: 'row', alignItems: 'center', gap: appSpacing.sm, padding: appSpacing.sm },
+  story: { flex: 1, gap: appSpacing.fine },
   landmarkToggle: { flexDirection: 'row', gap: appSpacing.md, flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center' },
   landmarkToggleText: { flexShrink: 1, color: theme.violetDeep },
   wordArt: { width: '100%', minHeight: 48, alignItems: 'center', justifyContent: 'center' },
@@ -290,7 +301,7 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   wordLine: { width: '100%', textAlign: 'center' },
   word: { flexGrow: 1, minHeight: 62, padding: appSpacing.sm, gap: appSpacing.micro, borderRadius: appRadii.r15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line },
   selected: { borderColor: theme.violetDeep, backgroundColor: theme.violetTint },
-  place: { ...appShadows.menu, padding: appSpacing.md, backgroundColor: theme.paper, borderRadius: appRadii.card, gap: appSpacing.xs },
+  place: { ...appShadows.menu, padding: appSpacing.fine, backgroundColor: theme.paper, borderRadius: appRadii.card, gap: appSpacing.xs },
   marker: { width: 36, height: 36, borderRadius: appRadii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.violetDeep },
   field: { minHeight: 90, borderWidth: 1, borderColor: theme.line, borderRadius: appRadii.largeControl, backgroundColor: theme.paper, padding: appSpacing.mdPlus, color: theme.ink },
 }));

@@ -1,7 +1,8 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appSpacing } from '@/theme/designSystem';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,7 +34,7 @@ export function EducationFamilyStudyPreparation({ assignmentId, disabled }: { as
   const objectives = content.data ?? [];
   const objective = objectives[objectiveIndex];
   if (disabled) return null;
-  if (content.isPending) return <View style={s.row}><ActivityIndicator color={theme.violetDeep} /><Text style={s.small}>{copy.familyStudyLoading}</Text></View>;
+  if (content.isPending) return <MemoLoading compact message={copy.familyStudyLoading} />;
   if (content.isError) return <View style={{ gap: appSpacing.sm }}><Text accessibilityRole="alert" style={s.small}>{copy.familyStudyLoadError}</Text>
     <AnimatedPressable accessibilityRole="button" onPress={() => void content.refetch()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[s.small, { color: theme.violetDeep }]}>{copy.familyStudyRetry}</Text></AnimatedPressable></View>;
   if (!objectives.length) return null;

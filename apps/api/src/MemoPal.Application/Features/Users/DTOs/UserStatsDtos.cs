@@ -12,6 +12,8 @@ public sealed record UserStatsDto(
 
 public sealed record UserLevelDto(int Level, int Xp);
 
+public sealed record RoomAllowanceDto(int Used, int FreeRooms, int PremiumRooms, int FreeLandmarks, int PremiumLandmarks);
+
 public sealed record FeatureLimitsDto(
     bool IsPremium,
     int CustomPalaces,
@@ -20,7 +22,9 @@ public sealed record FeatureLimitsDto(
     int CustomWordsPerLesson,
     bool MultiLessonLocked = false,
     bool WordPhotosLocked = false,
-    bool CustomCoverLocked = false
+    bool CustomCoverLocked = false,
+    RoomAllowanceDto? RoomAllowance = null,
+    MemoPal.Application.Common.Settings.CourseAccess? CourseRules = null
 );
 
 public sealed record ManagedUserDto(

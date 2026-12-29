@@ -1,53 +1,59 @@
-import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { Coins, Crown, Gift, History } from '@/core/icons/lucide';
+import { useState } from 'react';
 import { useTranslation } from '@/core/i18n/useTranslation';
-import { MemoPage } from '@/components/ui/MemoPage';
-import { MemoShortcut, MemoShortcutGroup } from '@/components/ui/MemoShortcut';
-import { MemoActionSheet } from '@/components/ui/MemoActionSheet';
+import { History } from '@/core/icons/lucide';
+import AnimatedPressable from '@/components/AnimatedPressable';
+import { AppText as Text } from '@/components/ui/AppText';
+import { MemoButton, MemoPage } from '@/components/ui/MemoPage';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
+import { PlanSummaryRow } from '@/features/subscription/components/PlanSummaryRow';
+import { usePlanOverview } from '@/features/subscription/hooks/usePlanOverview';
 import { createThemedStyles } from '@/theme/createThemedStyles';
-import { useWalletScreen } from '../hooks/useAiCredits';
+import { appIconSizes, appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { CreditGoals } from '../components/CreditGoals';
-import { CreditBalanceHero, CreditDetails } from '../components/CreditBalanceHero';
+import { CreditBalanceHero, CreditCosts } from '../components/CreditBalanceHero';
 
 export default function AiCreditsScreen() {
-  const { t, language } = useTranslation('numberPeg');
+  const { t } = useTranslation('numberPeg');
+  const overview = usePlanOverview();
+  const { balance, plan, syncing, confirming } = overview;
   const router = useRouter();
   const online = useOnline();
-  const { theme } = useStyles();
-  const { balance, refreshing, onRefresh } = useWalletScreen();
+  const { theme, styles } = useStyles();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await overview.refresh(); }
+    finally { setRefreshing(false); }
+  };
   const data = balance.data;
-  const [sheet, setSheet] = useState<'details' | 'earn' | null>(null);
-  const close = () => setSheet(null);
-  const monthly = data?.monthlyCredits?.toLocaleString(language === 'zh' ? 'zh-CN' : 'en-MY');
 
   return <MemoPage title={t('aiCreditsTitle')} onBack={() => router.back()}
+    actions={<AnimatedPressable accessibilityRole="button" style={styles.history}
+      onPress={() => router.push('/ai-credit-activity' as Href)}>
+      <History color={theme.violetDeep} size={appIconSizes.large} />
+      <Text style={styles.link}>{t('planHistory')}</Text>
+    </AnimatedPressable>}
     refreshControl={<RefreshControl enabled={online} refreshing={refreshing} onRefresh={onRefresh} />}>
-    <QueryNotice sources={[balance]} />
+    <QueryNotice sources={[balance, plan]} />
     {data && <>
-      <CreditBalanceHero balance={data} onDetails={() => setSheet('details')} />
-      <MemoShortcutGroup>
-        <MemoShortcut icon={Gift} title={t('walletEarn')} tone={theme.mintTint}
-          onPress={() => setSheet('earn')} />
-        <MemoShortcut icon={Coins} title={t('walletPacks')} tone={theme.sunTint}
-          subtitle={data.purchasesEnabled ? undefined : t('aiCreditsUnavailableNote')}
-          onPress={() => router.push('/buy-ai-credits')} />
-        <MemoShortcut icon={Crown} title={data.premiumActive ? 'Premium' : t('walletExplore')}
-          subtitle={data.monthlyCredits ? monthly + ' ' + t('walletMonthly') : undefined}
-          tone={theme.peachTint} onPress={() => router.push('/premium')} />
-      </MemoShortcutGroup>
-      {sheet && <MemoActionSheet title={t(sheet === 'details' ? 'walletDetails' : 'walletEarn')} onClose={close}>
-        {sheet === 'details' ? <CreditDetails balance={data} /> :
-          <CreditGoals goals={data.goals ?? []} onClose={close} />}
-      </MemoActionSheet>}
+      <CreditBalanceHero confirming={confirming} syncing={syncing} balance={data} />
+      {data.purchasesEnabled && <MemoButton label={[t('planBuy'), t('planOnce')].join(' · ')}
+        disabled={!online || syncing} onPress={() => router.push('/buy-ai-credits')} />}
+      <PlanSummaryRow overview={overview} />
+      <View style={styles.panel}>
+        <Text accessibilityRole="header" style={styles.title}>{t('walletEarn')}</Text>
+        <CreditGoals goals={data.goals ?? []} />
+        <CreditCosts balance={data} />
+      </View>
     </>}
-    <MemoShortcutGroup>
-      <MemoShortcut icon={History} title={t('walletActivity')} tone={theme.skyTint}
-        onPress={() => router.push('/ai-credit-activity' as Href)} />
-    </MemoShortcutGroup>
   </MemoPage>;
 }
 
-const useStyles = createThemedStyles(() => ({}));
+const useStyles = createThemedStyles(theme => StyleSheet.create({
+  history: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs },
+  link: { ...appTextStyles.figmaLabel, color: theme.violetDeep },
+  panel: { backgroundColor: theme.paper, padding: appSpacing.lgTight, borderRadius: appRadii.card, gap: appSpacing.sm },
+  title: { ...appTextStyles.figmaHeading, color: theme.ink },
+}));

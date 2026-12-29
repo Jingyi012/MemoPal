@@ -5,7 +5,7 @@ import { androidOffer, appleTrial, type TrialPolicy } from '@/features/subscript
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useStoreSession } from './StoreProvider';
 export function useStoreCheckout(enabled: boolean, ids: string[], subscription: boolean, policies: Record<string, TrialPolicy> = {}) {
-  const { store, message, notify: setMessage, connecting } = useStoreSession();
+  const { configured, store, message, notify: setMessage, connecting } = useStoreSession();
   const { t } = useTranslation('numberPeg');
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<{ id: string; price: string; trial: number; token?: string }[]>([]);
@@ -70,7 +70,7 @@ export function useStoreCheckout(enabled: boolean, ids: string[], subscription: 
     } catch { setMessage('walletFailed'); }
   };
   return {
-    buy, busy, connecting: connecting || loading, restore: subscription ? store?.restore : undefined, status: message ? t(message) : null,
+    configured, connected: !!store, buy, busy, connecting: connecting || loading, restore: subscription ? store?.restore : undefined, status: message ? t(message) : null,
     price: (sku?: string) => products.find(product => product.id === sku)?.price,
     trial: (sku: string) => products.find(product => product.id === sku)?.trial ?? 0,
   };

@@ -23,6 +23,25 @@ function render() {
     identity:(sessionStorage.shopAccount || '') + (balance ? ' · ' + balance.available + t(' 积分',' credits') : '')
   };
   for (const [id,value] of Object.entries(copy)) $(id).textContent = value;
+  const portalReturn = args.get('portal') === 'return';
+  // App checkout has no website session. Only the app can verify the order.
+  if (!signed && (portalReturn || ((order || args.has('cancelled')) && (/Android/i.test(navigator.userAgent) || ['localhost', '127.0.0.1'].includes(location.hostname))))) {
+    $('login').hidden = true;
+    $('heading').textContent = t('返回 MemoPal', 'Back to MemoPal');
+    $('intro').textContent = portalReturn ? t('回到应用查看订阅状态。', 'Return to the app to check your subscription.') : order
+      ? t('回到应用，自动确认付款并刷新权益。', 'Return to the app to verify payment and refresh your account.')
+      : t('已离开结账页面。', 'You left checkout.');
+    const back = document.createElement('button');
+    back.className = 'primary';
+    back.textContent = t('打开 MemoPal', 'Open MemoPal');
+    const page = portalReturn ? 'premium' : 'ai-credits';
+    back.onclick = () => location.assign(/Android/i.test(navigator.userAgent)
+      ? 'intent://' + page + '#Intent;scheme=memopal-v2;package=com.memopal.v2;end'
+      : 'memopal-v2://' + page);
+    $('notice').hidden = false;
+    $('notice').replaceChildren(back);
+    return;
+  }
   const messages = {
     paid:t('付款已确认，权益已更新。','Payment confirmed. Your account is updated.'),
     pending:t('付款确认中，请稍后刷新。','Payment pending. Refresh shortly.'),

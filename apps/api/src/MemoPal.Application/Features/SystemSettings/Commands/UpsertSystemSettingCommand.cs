@@ -35,7 +35,7 @@ public sealed class UpsertSystemSettingCommandHandler
             return ApiResponse<SystemSettingDto>.Fail("This archived setting cannot be edited through system settings.");
         var normalizedValue = request.Request.Value ?? string.Empty;
         if (key == SystemSettingKeys.WebCheckout && !WebCheckoutSettings.IsValid(normalizedValue))
-            return ApiResponse<SystemSettingDto>.Fail("Web checkout configuration must contain one boolean enabled value.");
+            return ApiResponse<SystemSettingDto>.Fail("Web checkout configuration requires a boolean enabled flag and an optional androidProvider of stripe or googlePlay.");
         if (key == SystemSettingKeys.PremiumSubscription && PremiumOffers.Validate(normalizedValue) is { } offerError)
             return ApiResponse<SystemSettingDto>.Fail(offerError);
         if (key == SystemSettingKeys.TrialRules)

@@ -318,7 +318,7 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
       {aiLocked ? <Pressable accessibilityRole="link" onPress={() => router.push('/premium')}>
         <Text style={text.label}>{zh ? '了解 Premium' : 'Explore Premium'} ›</Text>
       </Pressable> : automatic && credits.data && estimatedCost > credits.data.available ?
-        <CourseCreditOptions missing={estimatedCost - credits.data.available} zh={zh} />
+        <CourseCreditOptions missing={estimatedCost - credits.data.available} zh={zh} inlineFree={false} free={() => setAutomatic(false)} />
       : automatic && credits.data && estimatedCost > 0 ? <Pressable accessibilityRole="link" onPress={() => router.push('/ai-credits')}>
         <Text style={text.label}>{zh ? `预计最多 ${estimatedCost} 积分 · 可用 ${credits.data.available}` :
           `Up to ${estimatedCost} credits · ${credits.data.available} available`} ›</Text>
@@ -351,7 +351,7 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
           {needsClues ? (zh ? ' · 部分词义待补充' : ' · Some meanings missing') : ''}</Text> : null}
       </View> : null}
       {automatic && needsClues && !ai.result && shortage > 0 && !ai.working && !preparingCourse ?
-        <CourseCreditOptions missing={shortage} zh={zh} /> : null}
+        <CourseCreditOptions missing={shortage} zh={zh} inlineFree={false} free={() => setAutomatic(false)} /> : null}
       {ai.result && !ai.result.value.charged && needsClues && automatic && !ai.working ?
         <MemoStatus message={zh ? 'AI 暂未补全词义，未扣积分。可免费创建。' : 'AI returned no meanings. No credits used. You can still create for free.'}
           retry={() => { acceptedCost.current = estimatedCost; ai.defer(); setPrepareRequested(true); }} /> : null}
@@ -360,7 +360,8 @@ function ImportList({ userId, initialWords, initialTitle, initialRoom }: { userI
             ? (zh ? `价格已更新，重试最多使用 ${quote.maxCredits} 积分。` : `Price changed. Retry for up to ${quote.maxCredits} credits.`)
             : (zh ? '词义未补全，可手动填写或直接创建。' : 'Some meanings are missing. Edit them or create now.')}
           retry={ai.estimate.data?.available && ai.estimate.data.maxCredits <= ai.estimate.data.availableCredits ? () => void ai.begin().catch(() => undefined) : ai.estimate.isError ? () => void ai.estimate.refetch() : undefined} /> : null}
-      {locked ? <MemoStatus message={interfaceLanguage === 'zh' ? '多课节课程需要高级会员。单节最多 ' + miniLessonSize + ' 个词。' : 'Multiple lessons require Premium. Keep up to ' + miniLessonSize + ' words for one lesson.'} />
+      {locked ? <><MemoStatus message={interfaceLanguage === 'zh' ? '多课节课程需要高级会员。单节最多 ' + miniLessonSize + ' 个词。' : 'Multiple lessons require Premium. Keep up to ' + miniLessonSize + ' words for one lesson.'} />
+        <MemoButton secondary label={zh ? '查看会员权益' : 'Explore Premium'} onPress={() => router.push('/premium')} /></>
         : !valid ? <MemoStatus message={t('validation')} /> : null}
 
       {save.isError ? <MemoStatus message={educationDraftSaveError(save.error, interfaceLanguage === 'zh')} /> : null}

@@ -138,6 +138,7 @@ function WordListPalace({ choiceCount }: { choiceCount: number }) {
     const previous = items[placed - 1];
     if (!previous || busy || cue.active()) return;
     createIdentity.current = null;
+    leave.markProgress();
     setPlacements(current => { const next = { ...current }; delete next[previous.id]; return next; });
     setAssociations(current => { const next = { ...current }; delete next[previous.id]; return next; });
   };
@@ -224,7 +225,7 @@ function WordListPalace({ choiceCount }: { choiceCount: number }) {
   };
   if ((existing || checking) && !stale && placed === items.length) {
     const returnToPlacement = existing ? leave.request : () => setChecking(false);
-    return <>{leave.dialog}<StarterRoomPractice recallOnly onAutoSave={(recall, _score, feedbackDone) => submit(recall, feedbackDone)} starter={practice} placements={placements} choiceCount={choiceCount}
+    return <>{leave.dialog}<StarterRoomPractice recallOnly onProgress={leave.markProgress} onAutoSave={(recall, _score, feedbackDone) => submit(recall, feedbackDone)} starter={practice} placements={placements} choiceCount={choiceCount}
       courseWords={course.data?.units.flatMap(lesson => lesson.studyItems.map(item => item.primary))}
       onPlacementsChange={setPlacements} onBackToGames={returnToPlacement} onExit={returnToPlacement}
       resultPending={busy} resultActions={(_score, _total, recall) => <>
@@ -261,6 +262,7 @@ function WordListPalace({ choiceCount }: { choiceCount: number }) {
       createIdentity.current = null;
       if (!placed) placementRevision.current = revision;
       const story = placementCue(word.name, spot.name, language);
+      leave.markProgress();
       setPlacements(current => ({ ...current, [word.id]: spot.id }));
       setAssociations(current => ({ ...current, [word.id]: story }));
       void cue.show({ word: word.name, place: spot.name, fallback: story, apply: text => {

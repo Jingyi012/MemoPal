@@ -65,11 +65,11 @@ export function RoomGarden({ growth, selected, hidden, onToggle, answer }: {
     : preview.title === 'firstBloom' ? (zh ? '初绽' : 'First bloom') : preview.title === 'gardener' ? (zh ? '含苞待放' : 'Budding gardener') : (zh ? '播种者' : 'Seed planter');
   return <>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: appSpacing.xs,
-      paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.xs, borderRadius: appRadii.card,
+      paddingHorizontal: appSpacing.sm, paddingVertical: appSpacing.xs, borderRadius: appRadii.control,
       backgroundColor: complete && !hidden ? theme.sunTint : theme.mintTint }}>
       <Pressable accessibilityRole="button" onPress={() => hidden ? setHint(!hint) : setDetails(true)}
         style={{ minHeight: 48, flexGrow: 1, flexBasis: '55%', flexDirection: 'row', alignItems: 'center', gap: appSpacing.xs }}>
-        <Momo size={50} mood={hidden ? (hint ? 'encourage' : 'curious') : complete ? 'excited' : 'hello'} />
+        <Momo size={42} mood={hidden ? (hint ? 'encourage' : 'curious') : complete ? 'excited' : 'hello'} />
         <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
           <Text style={[appTextStyles.figmaLabel, { color: theme.ink }]}>{title}</Text>
           {hidden && <Text style={[appTextStyles.figmaCaption, { color: theme.violetDeep }]}>

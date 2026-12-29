@@ -158,7 +158,7 @@ export function EducationGuidedLearningPlayer({ session, userId, classroomId, pe
     {leave.dialog}
     <QuestionCard variant="learning" questionIndex={questions.findIndex(item => item.id === questionId)} totalQuestions={questions.length}>
       <QuestionInput memoStyle attemptId={`guided:${session.sessionId}`} question={activeQuestion} value={answer}
-        onChange={setAnswer} labels={labels} feedback={result?.isCorrect} correctAnswer={result?.correctAnswer} showHints={false} orderingBuilder disabled={checking || syncPending || pendingCheckRef.current !== null || result !== null} />
+        onChange={value => { leave.markProgress(); setAnswer(value); }} labels={labels} feedback={result?.isCorrect} correctAnswer={result?.correctAnswer} showHints={false} orderingBuilder disabled={checking || syncPending || pendingCheckRef.current !== null || result !== null} />
     </QuestionCard>
   </GuestStarterFrame>;
 
@@ -172,6 +172,7 @@ export function EducationGuidedLearningPlayer({ session, userId, classroomId, pe
   }
 
   function startPlaylist(ids: readonly string[]) {
+    leave.reset();
     const nextPlaylist = ids.filter(id => questionById.has(id));
     const first = nextPlaylist[0];
     if (!first) return;

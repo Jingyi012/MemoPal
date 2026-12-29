@@ -1,8 +1,9 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import { AppText as Text } from '@/components/ui/AppText';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import type { LoadSource } from '@/core/network/queryNotice';
 import { useScrollPaging } from '@/components/ui/useScrollPaging';
-import { MemoButton, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoButton } from '@/components/ui/MemoPage';
 import { ChevronDown, ChevronLeft, ChevronRight, Check } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import type { MemorySet } from '@/features/memory-sets/types/memorySet.types';
@@ -68,7 +69,7 @@ export function RoomWordSwitcher({ placeNames, sets, current, onSelect, pages }:
               </View>
               {item.id === current?.id && <Check size={appIconSizes.large} color={theme.violetDeep} />}
             </Pressable>)}
-            {pages?.isFetchingNextPage && <MemoStatus loading message={t('roomDetailLoadingMore')} />}
+            {pages?.isFetchingNextPage && <MemoLoading compact message={t('roomDetailLoadingMore')} />}
             {pages && more && <QueryNotice sources={[pages]} requireFresh={!online} />}
           </ScrollView>
           <MemoButton secondary label={t('closeWordSets')} onPress={() => setOpen(false)} />

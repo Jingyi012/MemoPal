@@ -33,6 +33,7 @@
         "buildType": "apk"
       },
       "env": {
+        "EXPO_PUBLIC_DIRECT_APK": "true",
         "MEMOPAL_COMPACT_APK": "1"
       }
     }

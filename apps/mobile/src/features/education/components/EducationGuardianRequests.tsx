@@ -1,3 +1,4 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
@@ -6,7 +7,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { useEducationCopy } from '@/features/education/i18n';
 import type { EducationGuardianLink } from '@/features/education/types/educationRelationship.types';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 type EducationGuardianRequestsProps = Readonly<{
   links: readonly EducationGuardianLink[];
@@ -36,7 +37,7 @@ export function EducationGuardianRequests({
   onRetry,
 }: EducationGuardianRequestsProps) {
   const copy = useEducationCopy();
-  const { styles, theme } = useStyles();
+  const { styles } = useStyles();
   const [removal, setRemoval] = useState<{ id: string; title: string; body: string; action: string }>();
   const pending = links.filter((link) => link.status !== 'revoked' && (!link.studentConfirmed || !link.adminVerified));
   const active = links.filter((link) => link.status === 'active');
@@ -45,7 +46,7 @@ export function EducationGuardianRequests({
 
   return <View style={styles.section}>
     <Text accessibilityRole="header" style={styles.heading}>{copy.guardianRequests}</Text>
-    {isLoading ? <View style={styles.loading}><ActivityIndicator color={theme.violetDeep} /><Text style={styles.body}>{copy.loading}</Text></View> : null}
+    {isLoading ? <MemoLoading compact message={copy.loading} /> : null}
     {isError ? <View style={styles.notice}>
       <Text accessibilityRole="alert" style={styles.body}>{copy.guardianRequestsError}</Text>
       <MemoButton label={copy.retry} onPress={onRetry} />
@@ -111,7 +112,6 @@ const useStyles = createThemedStyles((theme) => StyleSheet.create({
   card: { backgroundColor: theme.paper, borderColor: theme.skyLine, borderRadius: appRadii.control, borderWidth: 1.5, gap: appSpacing.fine, padding: appSpacing.comfortable },
   body: { color: theme.inkSoft, fontFamily: typography.bodySemibold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
   name: { color: theme.ink, fontFamily: typography.bodyExtraBold, fontSize: appTextStyles.figmaLabel.fontSize },
-  loading: { alignItems: 'center', flexDirection: 'row', gap: appSpacing.smPlus, minHeight: 42 },
   status: { color: theme.ink, fontFamily: typography.bodyBold, fontSize: appTextStyles.small.fontSize, lineHeight: appTextStyles.small.lineHeight },
   notice: { backgroundColor: theme.peachTint, borderColor: theme.peachLine, borderRadius: appRadii.control, borderWidth: 1, gap: appSpacing.smTight, padding: appSpacing.md },
   actions: { gap: appSpacing.sm },

@@ -1,3 +1,4 @@
+import { useAiCredits } from '@/features/ai-credits/hooks/useAiCredits';
 import { useRefreshCourseCredits } from '../hooks/useRefreshCourseCredits';
 import { CourseCreditOptions } from '../components/CourseCreditOptions';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
@@ -84,7 +85,9 @@ function CourseDraftEditor() {
   const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<EditingDraftWord | null>(null);
   const [wordError, setWordError] = useState('');
-  const [aiEnabled, setAiEnabled] = useState(true);
+  const { data: wallet } = useAiCredits();
+  const [useAI, setAiEnabled] = useState(true);
+  const aiEnabled = useAI && !wallet?.courseAiLocked;
   const [generatedOutput, setGeneratedOutput] = useState<StudyCourseAiOutput | null>(null);
   const [generationId, setGenerationId] = useState<string | undefined>();
   const [generationStatus, setGenerationStatus] = useState('');
@@ -245,14 +248,14 @@ function CourseDraftEditor() {
     setUnits(next); setInputs(previous => ({ ...previous, [id]: '' })); setNotice('');
   };
   const addUnit = () => {
-    if (limits.multiLessonLocked) { setNotice(zh ? '多课节课程需要高级会员。' : 'Multiple lessons require Premium.'); return null; }
+    if (limits.multiLessonLocked) { router.push('/premium'); return null; }
     if (units.length >= 50) { setNotice(educationCopy.draftEditorMaxUnits); return null; }
     Keyboard.dismiss(); scroll.current?.scrollTo({ y: 0, animated: false });
     const unit = newDraftUnit(); setUnits(previous => [...previous, unit]); setActiveId(unit.id); setNotice('');
     return unit.id;
   };
   const addLesson = () => {
-    if (limits.multiLessonLocked) { setNotice(zh ? '多课节课程需要高级会员。' : 'Multiple lessons require Premium.'); return; }
+    if (limits.multiLessonLocked) { router.push('/premium'); return; }
     if (units.length >= 50) { setNotice(educationCopy.draftEditorMaxUnits); return; }
     const result = insertDraftLesson(units, activeId, zh);
     Keyboard.dismiss();
@@ -350,9 +353,10 @@ function CourseDraftEditor() {
             {draftUnitsReady(units) && needsClues ? <View style={s.card}>
                <View style={s.row}>
                 <Text style={[s.heading, { flex: 1 }]}>{educationCopy.draftEditorUseAI}</Text>
-                <Switch accessibilityLabel={educationCopy.draftEditorUseAI} value={aiEnabled} onValueChange={setAiEnabled}
+                <Switch disabled={wallet?.courseAiLocked} accessibilityLabel={educationCopy.draftEditorUseAI} value={aiEnabled} onValueChange={setAiEnabled}
                   trackColor={{ true: theme.violetDeep, false: theme.line }} />
               </View>
+              {wallet?.courseAiLocked && <LearningButton secondary label={zh ? 'AI 补词义 · Premium' : 'AI meanings · Premium'} onPress={() => router.push('/premium')} />}
               {aiEnabled ? <>
               <Text style={s.small}>{educationCopy.draftEditorAIInfo(units.flatMap(unit => unit.words).filter(word => !word.meaning?.trim()).length)}</Text>
               {Object.values(inputs).some(value => value.trim()) ? <Text style={s.small}>{educationCopy.draftEditorPendingInput}</Text> : estimate.isLoading ? <Text style={s.small}>{educationCopy.draftEditorCheckingPrice}</Text> : estimate.isError ? <Text accessibilityRole="alert" style={s.error}>{educationCopy.draftEditorPriceError}</Text> : estimate.data?.available ? <Text style={s.small}>{educationCopy.draftEditorPriceCredits(estimate.data.maxCredits, estimate.data.availableCredits)}</Text> : <Text style={s.small}>{estimate.data?.reason}</Text>}

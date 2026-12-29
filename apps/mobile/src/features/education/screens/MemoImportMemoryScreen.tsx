@@ -1,3 +1,4 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import LoadingView from '@/components/LoadingView';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -125,7 +126,7 @@ function ImportMemory({ userId }: { userId: string }) {
               <Text style={styles.body}>{zh ? `${memory.items.length} 条内容` : `${memory.items.length} items`}</Text></View>
           </Pressable>;
         })}</View>}
-      {memories.isFetchingNextPage && <MemoStatus loading message={zh ? '正在加载…' : 'Loading…'} />}
+      {memories.isFetchingNextPage && <MemoLoading compact message={zh ? '正在加载…' : 'Loading…'} />}
       {memories.isSuccess && !memories.hasNextPage && !memories.data.pages.some(page => page.items.some(memory => !memory.courseLink)) ?
         <MemoStatus message={zh ? '没有需要导入的记忆。' : 'No memories are waiting to be imported.'} /> : null}
       {selectedIds.length ? <MemoButton label={zh ? `为 ${selectedIds.length} 条记忆选择语言` : `Choose language for ${selectedIds.length}`} onPress={() => setBatchLanguage(true)} /> : null}

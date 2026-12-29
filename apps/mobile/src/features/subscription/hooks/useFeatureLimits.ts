@@ -16,7 +16,7 @@ export function useFeatureLimits() {
   const query = useQuery({
     queryKey: FEATURE_LIMIT_KEYS.current(user?.id, isPremium),
     enabled: !!user,
-    queryFn: () => getFeatureLimits(user!.id, isPremium),
+    queryFn: getFeatureLimits,
     staleTime: 0,
     gcTime: 1000 * 60 * 15,
     refetchOnMount: 'always',
@@ -27,6 +27,7 @@ export function useFeatureLimits() {
 
   return {
     limits: query.data ?? fallback,
+    query,
     isLoading: query.isLoading && !query.data,
     isError: query.isError,
     refetch: query.refetch,

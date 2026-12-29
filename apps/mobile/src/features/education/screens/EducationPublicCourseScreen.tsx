@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { recallPlaces } from '../utils/recallPlaces';
 import { RoomRecallComplete, type RecallSummary } from '../components/RoomRecallComplete';
@@ -63,12 +64,22 @@ import { PracticeRulesBoundary } from '../components/PracticeRulesBoundary';
 import type { PracticeRules } from '../../../../../../shared/learning/practiceRules.ts';
 
 export default function EducationPublicCourseScreen() {
-  return <PracticeRulesBoundary>{rules => <Course rules={rules} />}</PracticeRulesBoundary>;
+  const { courseId = '' } = useLocalSearchParams<{ courseId: string }>();
+  const course = useEducationPublicCourse(courseId);
+  const guidedProgress = useEducationGuidedCourseProgress(courseId);
+  const loading = !course.isError && !guidedProgress.isError && (course.isLoading || guidedProgress.isLoading);
+  return <PracticeRulesBoundary courseLoading={loading}>
+    {rules => <Course rules={rules} course={course} guidedProgress={guidedProgress} />}
+  </PracticeRulesBoundary>;
 }
 
-function Course({ rules }: { rules: PracticeRules }) {
-  const { courseId = '', resume, lesson, reviewMemoryId, assessmentId, preview: legacyPreview, fromLearn, fromPath, unit } = useLocalSearchParams<{
-    courseId: string; resume?: string; lesson?: string; reviewMemoryId?: string; assessmentId?: string; preview?: string; fromLearn?: string; fromPath?: string; unit?: string;
+function Course({ rules, course, guidedProgress }: {
+  rules: PracticeRules;
+  course: ReturnType<typeof useEducationPublicCourse>;
+  guidedProgress: ReturnType<typeof useEducationGuidedCourseProgress>;
+}) {
+  const { courseId = '', resume, lesson, reviewMemoryId, assessmentId, preview: legacyPreview, fromLearn, unit } = useLocalSearchParams<{
+    courseId: string; resume?: string; lesson?: string; reviewMemoryId?: string; assessmentId?: string; preview?: string; fromLearn?: string; unit?: string;
   }>();
   const preview = assessmentId ?? legacyPreview;
   const { styles: ls } = useLearningStyles();
@@ -87,7 +98,6 @@ function Course({ rules }: { rules: PracticeRules }) {
   const focused = useIsFocused();
   const { styles, theme } = useStyles();
   const router = useRouter();
-  const course = useEducationPublicCourse(courseId);
   const [summary, setSummary] = useState<RecallSummary>();
   const objectiveId = studyPrelude?.objectiveIds[studyPrelude.index];
   const reviewSource = course.data?.memorySources?.find(source => reviewMemoryId
@@ -97,7 +107,6 @@ function Course({ rules }: { rules: PracticeRules }) {
   const saveCourse = useEducationPublicCourseSave(courseId);
   const reportCourse = useReportEducationCourse();
   const online = useOnline();
-  const guidedProgress = useEducationGuidedCourseProgress(courseId);
   const startGuided = useStartOrResumeEducationGuidedSession();
   const { user, isLoading: authLoading } = useAuth();
   const activity = useLearningActivity({ reviewing: !!reviewMemoryId });
@@ -228,6 +237,7 @@ function Course({ rules }: { rules: PracticeRules }) {
   } : configuredRoom);
   const closePrelude = () => {
     if (roomSaveInFlight.current) return;
+    leave.reset();
     roomBackRef.current = undefined;
     setGameStep(null);
     setRoomRound(undefined);
@@ -306,11 +316,10 @@ function Course({ rules }: { rules: PracticeRules }) {
   const openMemory = (id: string) => router.push({ pathname: '/community/education/[courseId]/memory', params: { courseId, memorySetId: id } });
   const multipleUnits = course.data && mapCourseAssessments(course.data, lessons).units.length > 1;
   const back = () => {
-    const source = fromLearn === '1' ? 'learn' : fromPath === '1' ? 'path' : 'course';
+    const source = fromLearn === '1' ? 'learn' : 'course';
     if (preview && Platform.OS === 'web' && tryCoursePreviewBrowserBack(courseId, source)) return;
     if (router.canGoBack()) router.back();
     else if (preview && source === 'learn') router.replace('/(tabs)');
-    else if (preview && source === 'path') router.replace({ pathname: '/education/learning-path', params: { courseId } });
     else if (preview) router.replace({ pathname: '/community/education/[courseId]', params: { courseId, unit } });
     else router.replace('/discover');
   };
@@ -327,7 +336,7 @@ function Course({ rules }: { rules: PracticeRules }) {
         {leave.dialog}
         {studyPrelude && starterRoom && roomRound?.visible ? <StarterRoomPractice
           courseWords={course.data?.objectives.flatMap(objective => objective.studyItems.map(item => item.primary))}
-          starter={starterRoom} placements={restored?.placements ?? roomRound.placements} choiceCount={rules.matchingChoices}
+          starter={starterRoom} onProgress={leave.markProgress} placements={restored?.placements ?? roomRound.placements} choiceCount={rules.matchingChoices}
           recallOnly={!!restored} onAutoSave={starterRoom.room.palaceSceneId ? saveRoom : undefined}
           onStories={restored || roomSave.isSuccess ? undefined : stories => setRoomRound(current =>
             current?.clientCreateId === roomRound.clientCreateId ? { ...current, stories: { ...current.stories, ...stories } } : current)}
@@ -352,7 +361,7 @@ function Course({ rules }: { rules: PracticeRules }) {
               })} />
         </>} /> : studyPrelude && preludeObjective ? <MemoLessonStages key={preludeObjective.id}
           discovery={{ objective: preludeObjective, reading,
-            onReadingChange: value => { setReading(value); activity.touch({ source: 'public', courseId, sectionId: preludeObjective.id, lessonId: studyPrelude.assessmentId, position: value.position, finished: value.finished }); },
+            onReadingChange: value => { leave.markProgress(); setReading(value); activity.touch({ source: 'public', courseId, sectionId: preludeObjective.id, lessonId: studyPrelude.assessmentId, position: value.position, finished: value.finished }); },
             onClose: backPrelude, starterLesson: !!starterPractice,
             finishLabel: starterPractice ? copy.publicCourseStartGame : studyPrelude.index < studyPrelude.objectiveIds.length - 1 ? copy.publicCourseNextStudyPoint : undefined,
             onFinish: () => {
@@ -361,7 +370,7 @@ function Course({ rules }: { rules: PracticeRules }) {
               else if (next === 'nextObjective') advanceStudyPoint();
               else startAssessment(studyPrelude.assessmentId);
             }, onMemory: openMemory }}
-          game={starterPractice && gameStep !== null ? { ...starterPractice, step: gameStep,
+          game={starterPractice && gameStep !== null ? { ...starterPractice, step: gameStep, onProgress: leave.markProgress,
             onRestart: () => {
               if (gameCheckInFlightRef.current || gameCheckRef.current) return;
               skippedWriting.current = null;
@@ -396,9 +405,11 @@ function Course({ rules }: { rules: PracticeRules }) {
         </View> : null}
       </View>
   </LearningThemeContext.Provider>;
+  const openingOverview = authLoading || (online && !course.isError && !guidedProgress.isError &&
+    activity.isPending);
   return <LearningThemeContext.Provider value={subjectTheme}><View style={ls.page}>
     <Stack.Screen options={{ gestureEnabled: true, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
-    {autoLaunch || (resume === '1' && (resumingGame || startGuided.isPending)) ? <MemoStatus loading message={copy.publicCourseOpening} /> :
+    {openingOverview || autoLaunch || (resume === '1' && (resumingGame || startGuided.isPending)) ? <LoadingView description={copy.publicCourseLoading} /> :
     <MemoPage key={assessment?.id ?? 'overview'} title={assessment?.title ?? course.data?.title ?? copy.publicCourseFallbackTitle}
       eyebrow={preview && !assessment ? copy.publicCoursePreviewEyebrow : assessment ? (lessonIndex < 0 ? copy.publicCoursePreviewEyebrow : copy.publicCourseLessonEyebrow(lessonIndex + 1))
         : copy.publicCourseOverviewEyebrow} onBack={back}
@@ -412,9 +423,8 @@ function Course({ rules }: { rules: PracticeRules }) {
           <Ionicons name="ellipsis-horizontal" size={23} color={theme.ink} />
         </AnimatedPressable>
       </View> : undefined}>
-      {authLoading ? <MemoStatus loading message={copy.publicCourseLoading} /> :
-        <QueryNotice sources={[course, ...(user?.id && courseId ? [guidedProgress] : [])]} loading={copy.publicCourseLoading} error={copy.publicCoursesError} />}
-      {!authLoading && course.data && <>
+      <QueryNotice sources={[course, ...(user?.id && courseId ? [guidedProgress] : [])]} loading={copy.publicCourseLoading} error={copy.publicCoursesError} />
+      {course.data && <>
           {lesson && !course.data.assessments.some(entry => entry.id === lesson) ? <MemoStatus message={copy.publicCourseLessonUnavailable} /> : null}
           {saveCourse.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.savePublicCourseError}</Text> : null}
           {startGuided.isError ? <Text accessibilityRole="alert" style={styles.saveError}>{copy.guidedLessonSessionError}</Text> : null}
