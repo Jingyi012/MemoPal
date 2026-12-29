@@ -63,7 +63,7 @@ jobs:
           def tap(b):
               a,b,c,d=map(int,re.findall(r'\d+',b))
               adb('shell','input','tap',(a+c)//2,(b+d)//2)
-          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing')]:
+          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing'),('Chinese','Beginner','猫','鱼','蛋','','猫')]:
             if lang!='English':
                 adb('shell','am','force-stop','com.memopal.v2')
                 adb('shell','am','start','-n','com.memopal.v2/.MainActivity')
@@ -81,12 +81,13 @@ jobs:
               def get(*names):
                   return next((b for name in names if name for x,b in nodes if x.strip(' ›→').lower()==name.lower() or x.lower().startswith(name.lower()+', ')),None)
               choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson','Meet your room','Enter My Room')
-              if not choice and not mic and get('Start speaking'):
+              if lang=='Chinese' and not choice and not mic and get('Start speaking'):
                   mic=True
                   tap(get('Start speaking'));time.sleep(2)
+                  time.sleep(2)
                   prompt=ET.fromstring(device.dump_hierarchy())
                   for n in prompt.iter('node'):
-                      if n.get('package')=='com.android.permissioncontroller' and n.get('text','').lower()=='only this time':
+                      if n.get('package','').endswith('.permissioncontroller') and n.get('text','').strip().lower()=='only this time':
                           tap(n.get('bounds'));break
                   time.sleep(6);continue
               if not choice and 'pick a language' in text:choice=get(lang)
@@ -113,6 +114,7 @@ jobs:
                   choice=get('Check My Word')
               if not choice:choice=get('Skip speaking','Skip listening','Skip writing','Skip spelling','Skip')
               if choice:tap(choice)
+              elif 'match the picture' in text and get(picture): tap(get(picture))
               elif i==0 and 'remember it' in text:adb('shell','input','tap',540,1960)
           PY
       - uses: actions/upload-artifact@v4
