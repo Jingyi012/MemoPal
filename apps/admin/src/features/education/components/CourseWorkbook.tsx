@@ -62,6 +62,55 @@ function destination(d:Plan) {
   return {course,number:Number(m[2]),title:m[3].trim()};
 }
 
+const pilot=[
+  ['English Year 3 · 2 · Every day','en',8,45,33],
+  ['Bahasa Melayu Tahun 3 SJK · 2 · Hubungan Erat','ms',5,32,21],
+  ['三年级华文 · 2 · 巧妙的道歉','zh-Hans',6,37,21],
+] as const;
+const isPilotHost=()=>window.location.hostname==='memopal-admin-uat.cheehong.cloud';
+async function readPilot(){
+  if(!isPilotHost()) throw Error('UAT only');
+  const courses=await api.listCourses(),lib=await library();
+  const result:Plan[]=[];
+  for(const [title,language,n,count,pictures] of pilot){
+    const sources=courses.filter(c=>c.title===title);
+    const source=sources[0];
+    if(sources.length!==1||normalize(source.languageCode??'')!==normalize(language))throw Error('Check source · '+title);
+    const outline=await api.getCourseOutline(source.id);
+    const objectives=await api.listObjectives(source.id);
+    if(outline.units.length!==1||outline.units[0].objectiveIds.length!==n||objectives.length!==n)
+      throw Error('Check original lesson count · '+title);
+    const t=blank();
+    t.Courses.push([source.id,title,language,'','']);
+    const unit=outline.units[0];
+    for(const [index,id] of unit.objectiveIds.entries()){
+      const obj=objectives.find(x=>x.id===id);
+      if(!obj)throw Error('Missing lesson · '+title);
+      t.Units.push([unit.id,unit.title,String(index+1),id,obj.title]);
+      const words=await api.listStudyItems(source.id,id);
+      for(const item of [...words].sort((a,b)=>a.position-b.position)){
+        if(item.status!=='Published')throw Error('Check source drafts · '+title);
+        const key=lib.links.find(x=>x.itemId===item.id)?.key??'';
+        if(key&&key!=='-'&&!lib.pictures.some(x=>x.key===key))throw Error('Missing picture · '+key);
+        t.Words.push([id,item.primary,item.secondary??'',key,item.phonetic??'',item.extra??'',item.hint??'']);
+      }
+    }
+    const d=plan(t),target=destination(d)!;
+    if(d.rows.length!==count||d.rows.filter(r=>r[3]&&r[3]!=='-').length!==pictures)
+      throw Error('Check cards or pictures · '+title);
+    const matches=courses.filter(c=>normalize(c.title)===normalize(target.course));
+    const dest=matches[0];
+    if(matches.length!==1||!dest.isPublic||dest.id===source.id||normalize(dest.languageCode??'')!==normalize(language))
+      throw Error('Check destination · '+target.course);
+    const current=await api.getCourseOutline(dest.id);
+    const units=[...current.units].sort((a,b)=>a.position-b.position);
+    if(!units[0]?.objectiveIds.length||units.length>2||(units[1]&&units[1].title!==target.title))
+      throw Error('Check unit order · '+target.course);
+    result.push(d);
+  }
+  return result;
+}
+
 async function appendUnit(d:Plan, progress:(s:string)=>void) {
   const target=destination(d);
   if(!target || target.number<2 || !target.title || /\(\d+\/\d+\)$/.test(target.title)
@@ -137,6 +186,17 @@ async function appendUnit(d:Plan, progress:(s:string)=>void) {
     const hasPractice=assessments.some(a=>a.isPublicPractice&&a.questions?.some(q=>q.objectiveId===obj.id));
     if(!existing&&!hasPractice)await api.publishWordLesson(id,obj.id);
   }
+  const verifiedLibrary=await library();
+  for(const [i,objective] of ids.entries()){
+    const words=await api.listStudyItems(id,objective);
+    if(words.length!==d.input.units[i].entries.length)throw Error('Verify lesson size · '+objective);
+    for(const item of words){
+      const row=d.rows.find(r=>normalize(r[1])===normalize(item.primary));
+      const key=row?.[3];
+      if(!row||item.status!=='Published'||(key&&key!=='-'&&!verifiedLibrary.links.some(l=>l.itemId===item.id&&l.key===key)))
+        throw Error('Verify word or picture · '+item.primary);
+    }
+  }
   const next=[...prior.map(({id,title,objectiveIds})=>({id,title,objectiveIds})),
     {id:existing?.id??null,title:target.title,objectiveIds:ids}];
   const same=(a:typeof units)=>a.length===next.length&&next.every((n,i)=>
@@ -205,11 +265,19 @@ export function CourseWorkbook({onCreated,zh}:{onCreated:(id:string)=>Promise<vo
     if(last) {setOpen(false);await onCreated(last);}
   }
   const numbered=queue.some(d=>Number(destination(d)?.number)>1);
+  async function previewPilot(){
+    setDone(['Reading three Unit 2 courses…']);
+    setQueue([]);setMissing([]);
+    const plans=await readPilot();
+    setQueue(plans);setDone(['Checked 19 lessons, 114 cards and 75 picture links. Review the three destinations below.']);
+  }
   async function appendAll(){
     if(missing.length||queue.some(d=>!destination(d)||destination(d)!.number<2))throw Error('Separate numbered units from new courses.');
+    const summaries:string[]=[];
     for(const draft of queue){
       await appendUnit(draft,label=>setDone([label]));
-      setDone([draft.input.title+' · Verified learning path']);
+      summaries.push(draft.input.title+' · Prior lesson IDs and order preserved · '+draft.input.units.length+' lessons · '+draft.rows.length+' cards verified');
+      setDone([...summaries]);
       setQueue(prev=>prev.slice(1));
     }
   }
@@ -220,12 +288,14 @@ export function CourseWorkbook({onCreated,zh}:{onCreated:(id:string)=>Promise<vo
     </Button>
     <Modal title={zh?'课程工作簿':'Course workbook'} open={open} footer={null} closable={!busy} onCancel={()=>{if(!busy){setOpen(false);setQueue([]);setDone([]);}}}>
       <Space direction="vertical" size="middle" style={{width:'100%'}}>
+        {isPilotHost()&&<Button disabled={busy} onClick={()=>void run(previewPilot)}>Preview Year 3 Unit 2 from UAT</Button>}
         <Typography.Text>{zh?'每批最多12个工作簿，每份一门课程，最多50个词。':'Select up to 12 workbooks or a ZIP. Use Subject · 2 · Title for an additional unit. Match the original subject and year. Up to 50 words per workbook.'}</Typography.Text>
         <Button icon={<DownloadOutlined/>} onClick={()=>save(workbook(blank()),'MemoPal-template.xlsx')}>Excel template</Button>
         <input type="file" multiple aria-label="Import course" accept=".xlsx,.zip" disabled={busy} onChange={e=>{
           const files=Array.from(e.target.files??[]);e.target.value='';
           if(files.length) void run(()=>inspect(files));
         }}/>
+        {error && <Alert type="error" message={error}/>}
         {done.map(label=><Alert key={label} type="info" message={label}/>)}
         {!!queue.length && <>
           <strong>{queue.length} courses · {queue.reduce((n,d)=>n+d.input.units.length,0)} lessons · {queue.reduce((n,d)=>n+d.rows.length,0)} words</strong>
@@ -245,9 +315,9 @@ export function CourseWorkbook({onCreated,zh}:{onCreated:(id:string)=>Promise<vo
         <Typography.Text strong>Export a word course</Typography.Text>
         <Select placeholder="Select course" style={{width:'100%'}} value={selection} onChange={setSelection} options={courses.map(c=>({value:c.id,label:c.title}))}/>
         <Space wrap>{[false,true].map(zip=><Button key={String(zip)} disabled={busy||!selected} onClick={()=>{if(selected)void run(()=>exportCourse(selected,zip));}}>{zip?'Excel + images ZIP':'Excel only'}</Button>)}</Space>
-        {error && <Alert type="error" message={error}/>}
       </Space>
     </Modal>
   </>;
 }
+
 
