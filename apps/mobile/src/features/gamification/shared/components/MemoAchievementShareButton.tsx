@@ -51,7 +51,10 @@ function AchievementSharePreview({ lesson, result, onClose }: { lesson?: LessonC
   const { top, bottom } = useSafeAreaInsets();
   const reducedMotion = useMemoReducedMotion();
   const copy = achievementShareCopy(result, t);
-  const invite = achievementInvite(process.env.EXPO_PUBLIC_ADMIN_PORTAL_URL, lesson?.courseId, copy.ratio, zh);
+  const inviteOrigin = process.env.EXPO_PUBLIC_BUILD_ENV === 'uat'
+    ? 'https://memopal-uat.resplendenthinny8.chatgpt.site'
+    : process.env.EXPO_PUBLIC_INVITE_URL || process.env.EXPO_PUBLIC_ADMIN_PORTAL_URL;
+  const invite = achievementInvite(inviteOrigin, lesson?.courseId, copy.ratio, zh);
   const mascot = momoReactionForLevel(useMomoLevel(), 'celebrate');
   const title = t('achievementShareTitle');
   const ready = mascotReady && (lesson ? measured : roomReady) && size.width > 0 && size.height > 0;
