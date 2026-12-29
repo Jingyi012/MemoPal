@@ -1,3 +1,4 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import { creditHistory } from '../utils/creditHistory';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
@@ -95,7 +96,7 @@ export default function CreditActivityScreen() {
     </View>}
     {active.isSuccess && !rows.length && !(ledger && history.hasNextPage) &&
       <MemoStatus illustrated message={t(ledger ? 'aiCreditsNoHistory' : 'aiCreditsNoGenerations')} />}
-    {ledger && history.isFetchingNextPage && <MemoStatus loading message={t('aiCreditsLoading')} />}
+    {ledger && history.isFetchingNextPage && <MemoLoading compact message={t('aiCreditsLoading')} />}
   </MemoPage>;
 }
 

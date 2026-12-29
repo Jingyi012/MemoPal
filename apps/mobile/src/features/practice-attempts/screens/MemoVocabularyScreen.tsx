@@ -1,3 +1,4 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import LoadingView from '@/components/LoadingView';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -111,7 +112,7 @@ function Vocabulary({ userId }: { userId: string }) {
       </View>;
     })}</View> : null}
     <QueryNotice sources={[vocabulary.memories, vocabulary.courses].filter(source => source.isFetchNextPageError)} />
-    {loadingMore && !vocabulary.loading ? <MemoStatus loading message={t('loadingMore')} /> : null}
+    {loadingMore && !vocabulary.loading ? <MemoLoading compact message={t('loadingMore')} /> : null}
     {!vocabulary.loading && !vocabulary.failed && !vocabulary.words.length && !canLoadMore
       ? <MemoButton label={t('openOwnWords')} onPress={() => router.push('/education/word-lists')} /> : null}
   </MemoPage>;

@@ -1,3 +1,5 @@
+import { useAndroidOffers } from '@/features/subscription/components/StripeCheckoutButton';
+import { StripeManagementButton } from '../components/StripeManagementButton';
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -66,10 +68,12 @@ function PremiumView({ selection, select, setTab }: OfferSelection & { setTab: (
         expiresAt: activePlan.expiresAt ?? undefined, autoRenew: activePlan.autoRenew,
         status: activePlan.status ?? undefined,
       }} onRefresh={onRefresh} onCancel={cancelSubscription} />
-      : activePlan.provider === 'stripe' && activePlan.status === 'disputed'
-        ? <ShopHero premium eyebrow={t('title')} title={t('renewalFailed')} body={t('paymentDisputed')} />
-      : activePlan.provider === 'stripe' && activePlan.status === 'past_due'
-        ? <ShopHero premium eyebrow={t('title')} title={t('renewalFailed')} body={t('renewalRecovery')} />
+      : activePlan.provider === 'stripe' && (activePlan.status === 'disputed' || activePlan.status === 'past_due')
+        ? <>
+          <ShopHero premium eyebrow={t('title')} title={t('renewalFailed')}
+            body={activePlan.status === 'disputed' ? t('paymentDisputed') : t('renewalRecovery')} />
+          <StripeManagementButton onReturn={onRefresh} />
+        </>
       : config?.plans.length ? <PremiumOffers selection={selection} select={select} config={config} days={credits.data?.subscriptionDays}
           enabled={!settings.isError && !entitlementQuery.isError && !account.isError} />
       : <><RestoreOnly />{settings.isSuccess ? <MemoStatus illustrated message={t('premiumNoPlansConfigured')}
@@ -103,7 +107,8 @@ function PremiumOffers({ config, days, enabled, selection, select }: OfferSelect
   const checkout = online && enabled && subscribeButton.enabled;
   const policies = Object.fromEntries(plans.map(({ key, trialDays, androidBasePlanId, androidOfferId }) =>
     [key, { trialDays, androidBasePlanId, androidOfferId }]));
-  const store = useStoreCheckout(checkout, plans.map(plan => plan.key), true, policies);
+  const channelOffers = useAndroidOffers(checkout);
+  const store = useStoreCheckout(checkout && !channelOffers.stripe && !channelOffers.loading, plans.map(plan => plan.key), true, policies);
   const selected = plans.find(plan => plan.key === selection) ?? plans[0];
   const count = monthlyAiCredits.toLocaleString(language === 'zh' ? 'zh-CN' : 'en-MY');
   const choices = plans.map(plan => ({
@@ -117,12 +122,12 @@ function PremiumOffers({ config, days, enabled, selection, select }: OfferSelect
       title={monthlyAiCredits ? t('monthly', { count }) : config.hero.title || t('title')}
       body={[config.features.length ? t('planBody') : t('planOnly'),
         monthlyAiCredits && days ? t('validDays', { days }) : ''].filter(Boolean).join(' ')} />
-    <ShopOffer choices={choices} selected={selected.key} select={select} store={store}
+    <ShopOffer channelOffers={channelOffers} choices={choices} selected={selected.key} select={select} store={store}
       heading={t('planChoice')} action={store.trial(selected.key) ? t('afterTrial', { days: store.trial(selected.key) }) : subscribeButton.label || t('subAction')}
       enabled={checkout} unavailable={subscribeButton.enabled ? t('storeOff') : t('subscriptionUnavailable')} />
     <PremiumBenefits config={config} />
     <View style={styles.footer}>
-      <Text style={styles.body}>{footer.finePrint || t('renewalNote')}</Text>
+      <Text style={styles.body}>{channelOffers.stripe ? t('webRenewal') : footer.finePrint || t('renewalNote')}</Text>
       <View style={styles.links}>
         {store.restore && <TouchableOpacity accessibilityRole="button" disabled={store.busy}
           onPress={() => void store.restore?.()} style={styles.link}>

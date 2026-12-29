@@ -1,3 +1,4 @@
+import LoadingView from '@/components/LoadingView';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { courseProgressPercent, resumeWordStep, showScheduledWords } from '../utils/courseLessonProgress';
 import { personalLessonGroups } from '../utils/personalLessonGroups';
@@ -18,7 +19,7 @@ import { CourseMemories } from '../components/MemoImportedMemory';
 import { MemoPage, MemoStatus } from '@/components/ui/MemoPage';
 import { CourseLessonRow } from '../components/CourseLessonRow';
 import { CommonHeader } from '@/components/CommonHeader';
-import { LearningButton, LearningSkeleton, LearningThemeContext, learningThemeFor, useLearningCopy, useLearningStyles } from '../components/LearningUi';
+import { LearningButton, LearningThemeContext, learningThemeFor, useLearningCopy, useLearningStyles } from '../components/LearningUi';
 import type { LearningReadingPosition } from '../components/LearningStudySession';
 import { MemoLessonDiscovery } from '../components/MemoLessonDiscovery';
 import { MemoPersonalWordLesson } from '../components/MemoPersonalWordLesson';
@@ -37,16 +38,22 @@ import { PracticeRulesBoundary } from '../components/PracticeRulesBoundary';
 import type { PracticeRules } from '../../../../../../shared/learning/practiceRules.ts';
 
 export default function EducationPersonalCourseScreen() {
-  return <PracticeRulesBoundary>{rules => <Course rules={rules} />}</PracticeRulesBoundary>;
+  const { courseId = '' } = useLocalSearchParams<{ courseId: string }>();
+  const course = usePersonalStudyCourse(courseId);
+  return <PracticeRulesBoundary courseLoading={course.isLoading}>
+    {rules => <Course rules={rules} course={course} />}
+  </PracticeRulesBoundary>;
 }
 
-function Course({ rules }: { rules: PracticeRules }) {
+function Course({ rules, course }: {
+  rules: PracticeRules;
+  course: ReturnType<typeof usePersonalStudyCourse>;
+}) {
   const { courseId = '', start, reviewObjectiveId, reviewMemoryId, roomId: startRoomId } = useLocalSearchParams<{ courseId: string; start?: string; reviewObjectiveId?: string; reviewMemoryId?: string; roomId?: string }>();
   const { user } = useAuth(); const router = useRouter(); const copy = useEducationCopy(); const { styles: s, theme: palette } = useLearningStyles();
   const { zh } = useLearningCopy();
   const insets = useSafeAreaInsets();
   const online = useOnline();
-  const course = usePersonalStudyCourse(courseId);
   const prepare = usePreparePersonalWordPractice(courseId);
   const setLanguage = useSetPersonalCourseLanguage(courseId);
   const { mutate: preparePractice } = prepare;
@@ -264,11 +271,9 @@ function Course({ rules }: { rules: PracticeRules }) {
     if (positionRef.current?.objectiveId === unit.objectiveId) savePosition({ ...positionRef.current, readingPosition: value.position, readingFinished: value.finished });
   };
   const studyStatus = <>
-    {online && preparingPractice ? <MemoStatus loading message={zh ? '正在准备词汇练习…' : 'Preparing word practice…'} /> : null}
     {online && prepare.isError ? <View><Text accessibilityRole="alert" style={s.small}>{zh ? '无法准备服务器练习，可以重试。' : 'Could not prepare server practice. Try again.'}</Text><LearningButton secondary label={zh ? '重试' : 'Retry'} onPress={() => prepare.mutate()} /></View> : null}
     {online && practice.isPending ? <MemoStatus loading message={copy.personalCoursePreparingPractice} /> : practice.isError ? <MemoStatus message={copy.personalCoursePracticeLoadError} /> : null}
     {activity.saveError ? <Text accessibilityRole="alert" style={s.small}>{copy.personalCourseReadingSaveError}</Text> : null}
-    {online && isWordCourse && (!sync.ready || !reconciliationReady) ? <Text style={s.small}>{zh ? '正在读取学习位置…' : 'Loading your learning position…'}</Text> : null}
     {sync.loadError ? <Text accessibilityRole="alert" style={s.small}>{zh ? '无法同步学习位置，本次保存在此设备。重新连接后可比较并选择要继续的位置。' : 'Your position is saved on this device. Reopen when connected to compare and choose where to continue.'}</Text> : null}
     {sync.status === 'conflict' ? <Text accessibilityRole="alert" style={s.small}>{zh ? '词表或学习位置已在另一台设备更新。为避免覆盖，请重新打开词表。' : 'This list or its position changed on another device. Reopen it to avoid overwriting changes.'}</Text> : null}
     {sync.status === 'error' ? <View><Text accessibilityRole="alert" style={s.small}>{zh ? '学习位置尚未同步。' : 'Your learning position has not synced.'}</Text>
@@ -292,8 +297,11 @@ function Course({ rules }: { rules: PracticeRules }) {
         onPress={() => { activity.touch({ source: 'personal', courseId, syncPending: false }); setChoice({ identity: reconciliationIdentity, value: 'server' }); setReconciliation({ identity: reconciliationIdentity, conflict: false }); }} />
     </View>
   </View>;
-  if (autoLaunch && !!user?.id) {
-    return <View style={s.page}><LearningSkeleton /></View>;
+  const openingOverview = selected === null && online && !!user?.id && !course.isError &&
+    !progress.isError && !prepare.isError && !progress.isPaused && !prepare.isPaused && !sync.paused &&
+    course.data?.readyToLearn && !studyReady;
+  if (openingOverview || (autoLaunch && !!user?.id)) {
+    return <LoadingView description={copy.publicCourseLoading} />;
   }
   if (integratedSession?.identity === learningIdentity && user?.id && unit) return <LearningThemeContext.Provider value={subjectTheme}>
     <EducationGuidedLearningPlayer key={`${user.id}:${integratedSession.session.sessionId}`} session={integratedSession.session} userId={user.id}

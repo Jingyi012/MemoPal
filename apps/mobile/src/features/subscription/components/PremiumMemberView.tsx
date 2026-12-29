@@ -1,3 +1,4 @@
+import { StripeManagementButton } from './StripeManagementButton';
 import { useOnline } from '@/components/ui/QueryNotice';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
@@ -98,7 +99,7 @@ export function PremiumMemberView({ available, config, subscription, onRefresh, 
             </AnimatedPressable>
           </>
         ) : subscription.provider === 'stripe' ? (
-          <Text style={styles.syncNote}>{zh ? '请在原购买网站管理订阅。' : 'Manage your subscription on the website where you subscribed.'}</Text>
+          <StripeManagementButton onReturn={onRefresh} />
         ) : subscription.status !== 'canceled' && subscription.status !== 'cancelled' ? (
           <AnimatedPressable
             accessibilityRole="button"

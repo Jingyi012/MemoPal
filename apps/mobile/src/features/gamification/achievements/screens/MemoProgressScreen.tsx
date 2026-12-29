@@ -11,7 +11,7 @@ import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { useRouter } from 'expo-router';
-import { History, Trophy, Medal, CalendarDays, BookOpen, ChartNoAxesColumnIncreasing } from '@/core/icons/lucide';
+import { History, Trophy, Medal, CalendarDays, ChartNoAxesColumnIncreasing } from '@/core/icons/lucide';
 import { StyleSheet, View } from 'react-native';
 
 export default function MemoProgressScreen() {
@@ -23,7 +23,6 @@ export default function MemoProgressScreen() {
   const sets = usePalaceRoomSummaries(false);
   const { t: board } = useTranslation('library');
   const race = useWeeklyRace();
-  const { t: home } = useTranslation('home');
   const roomCount = sets.data?.length;
 
   return <MemoPage title={t('progressTitle')} eyebrow={t('progressEyebrow')}>
@@ -46,7 +45,6 @@ export default function MemoProgressScreen() {
       <MemoShortcut icon={History} title={t('achievementRewardHistory')} tone={theme.mintTint} onPress={() => router.push('/rewards-history')} />
     </MemoShortcutGroup>
     <MemoShortcutGroup>
-      <MemoShortcut icon={BookOpen} title={home('dashboardLearningPath')} tone={theme.mintTint} onPress={() => router.push('/education/learning-path')} />
       <MemoShortcut icon={CalendarDays} title={t('progressCalendarTitle')} tone={theme.skyTint} onPress={() => router.push('/learning-calendar')} />
       <MemoShortcut icon={ChartNoAxesColumnIncreasing} title={t('progressStatisticsTitle')} tone={theme.peachTint} onPress={() => router.push('/detailed-statistics')} />
     </MemoShortcutGroup>

@@ -41,12 +41,22 @@ const sections = [
   }},
 ];
 
-export function CreditSettings() {
+export function CreditSettings({ zh }: { zh: boolean }) {
   const section = sections.find(item => item.key === "ai.credits")!;
-  return <SettingsForm section={section} fields={section.properties} />;
+  const labels: Record<string, string> = {
+    coursePremiumOnly: '课程 AI 仅限 Premium', courseWordCost: '每个课程生成项消耗的积分',
+    associationPremiumOnly: '手动生成联想仅限 Premium', textCost: '每条联想消耗的积分',
+    imagePremiumOnly: '计费图片生成仅限 Premium', imageCost: '每张图片消耗的积分', imagesEnabled: '开启图片生成',
+  };
+  const fields = zh ? Object.fromEntries(Object.entries(section.properties).map(([key, field]) => [
+    key, { ...field, title: labels[key], ...(key === 'courseWordCost'
+      ? { description: '设为 0 表示免费，留空沿用文字费率。已有释义时无需生成。' } : {}) },
+  ])) : section.properties;
+  return <SettingsForm section={section} fields={fields} zh={zh} />;
 }
 
-function SettingsForm({ section, fields }: {
+function SettingsForm({ section, fields, zh }: {
+  zh?: boolean;
   section: typeof sections[number]; fields?: Record<string, unknown>;
 }) {
   const { config, isInitialLoad, isLoading, error, saveConfig, loadError, refreshConfig } = useConfigEditor({
@@ -54,7 +64,7 @@ function SettingsForm({ section, fields }: {
   });
   if (isInitialLoad) return <Skeleton active />;
   if (loadError) return <Alert message={loadError} type="error" showIcon
-    action={<Button onClick={() => void refreshConfig()}>Retry</Button>} />;
+    action={<Button onClick={() => void refreshConfig()}>{zh ? '重试' : 'Retry'}</Button>} />;
   const submit = (values: Record<string, unknown>) => {
     const next = fields ? { ...config, ...values } : { ...values };
     // Ant's cleared number field is null. The API inherits the text rate by omission.
@@ -66,9 +76,9 @@ function SettingsForm({ section, fields }: {
     {section.key === "ai.text" && <Alert type="info" showIcon
       message="Choose the provider, then set its model, endpoint and key."
       description="Gemini uses a base URL ending in /v1beta. Ollama uses its full /api/chat URL. OpenRouter uses https://openrouter.ai/api/v1/chat/completions, your OpenRouter API key, and an exact model ID from its catalog (provider/model). When switching provider, update all three fields. Template uses no external API. OpenRouter is supported for text generation only." />}
-    {fields && <Alert type="info" showIcon message="Access and usage are independent"
-      description="Premium controls access. Credits are reserved before generation and charged for successful items. Automatic room hints, built-in art and uploaded photos use no credits. Image pricing applies to metered image jobs only." />}
-    <ConfigEditorForm title={fields ? "Cost per successful generation" : section.title} loading={isLoading} formData={section.key === "ai.text" ? normalizeTextSettings(config) : config} onSubmit={submit}
+    {fields && <Alert type="info" showIcon message={zh ? '开通权限和消耗积分分别设置' : 'Access and usage are independent'}
+      description={zh ? "生成前预留积分，成功后扣除。自动房间提示、内置图片和用户上传图片免费。" : "Premium controls access. Credits are reserved before generation and charged for successful items. Automatic room hints, built-in art and uploaded photos use no credits. Image pricing applies to metered image jobs only."} />}
+    <ConfigEditorForm title={fields ? (zh ? "成功生成时的积分费用" : "Cost per successful generation") : section.title} loading={isLoading} formData={section.key === "ai.text" ? normalizeTextSettings(config) : config} onSubmit={submit}
       uiSchema={{ apiKey: { "ui:widget": "password" }, geminiApiKey: { "ui:widget": "password" } }}
       schema={{ type: "object", additionalProperties: false, properties: fields ?? section.properties }} />
   </Space>;

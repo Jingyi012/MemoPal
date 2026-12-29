@@ -1,3 +1,4 @@
+import { useAndroidOffers } from '@/features/subscription/components/StripeCheckoutButton';
 import { QueryNotice, useOnline } from '@/components/ui/QueryNotice';
 import { MemoStatus } from '@/components/ui/MemoPage';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -23,13 +24,14 @@ export function CreditPackView({ selection, select, setTab }: OfferSelection & {
     note: language === 'zh' ? pack.labelZh || pack.label : pack.label,
   })) ?? [];
   const selected = choices.find(item => item.key === selection) ?? choices[0];
-  const store = useStoreCheckout(enabled, choices.map(pack => pack.key), false);
+  const channelOffers = useAndroidOffers(enabled);
+  const store = useStoreCheckout(enabled && !channelOffers.stripe && !channelOffers.loading, choices.map(pack => pack.key), false);
 
   return <ShopPage selected="packs" setTab={setTab} refreshing={refreshing} onRefresh={onRefresh}>
     <QueryNotice sources={[balance]} />
     {data && <>
       <ShopHero eyebrow={wallet('walletPacks')} title={t('packTitle')} body={t('packBody')} />
-      {selected ? <ShopOffer choices={choices} selected={selected.key} select={select} store={store}
+      {selected ? <ShopOffer channelOffers={channelOffers} choices={choices} selected={selected.key} select={select} store={store}
         enabled={enabled} heading={t('packChoice')} hint={t('balance', { count: data.available.toLocaleString(locale) })}
         action={t('packAction')} unavailable={data.purchasesEnabled ? t('storeOff') : wallet('aiPurchaseNotLiveTitle')} />
         : <MemoStatus message={t('noPacks')} />}

@@ -80,12 +80,12 @@ public static class StoreCatalog
         return offers;
     }
 
-    public static async Task<bool> WebCheckoutEnabledAsync(IAppDbContext db, CancellationToken ct)
+    public static async Task<WebCheckoutSettings> CheckoutSettingsAsync(IAppDbContext db, CancellationToken ct)
     {
         var value = await db.SystemSettings.AsNoTracking()
             .Where(x => !x.IsDeleted && x.Key == SystemSettingKeys.WebCheckout)
             .Select(x => x.Value).SingleOrDefaultAsync(ct);
-        return WebCheckoutSettings.IsEnabled(value);
+        return WebCheckoutSettings.FromJson(value);
     }
 
     public static async Task<bool> RememberAsync(IAppDbContext db, string key, string? previous, string next, CancellationToken ct)

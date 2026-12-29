@@ -10,7 +10,7 @@ import { appIconSizes, appSpacing, appTextStyles } from '@/theme/designSystem';
 import type { AiCreditBalance } from '../api/aiCredits.api';
 import { AiCreditToken } from './AiCreditToken';
 
-export function CreditBalanceHero({ balance, onDetails }: { balance: AiCreditBalance; onDetails: () => void }) {
+export function CreditBalanceHero({ balance, onDetails, confirming }: { confirming?: boolean; balance: AiCreditBalance; onDetails: () => void }) {
   const { t, language } = useTranslation('numberPeg');
   const { styles, theme } = useStyles();
   const locale = language === 'zh' ? 'zh-CN' : 'en-MY';
@@ -19,7 +19,9 @@ export function CreditBalanceHero({ balance, onDetails }: { balance: AiCreditBal
   const hero = <MemoHero colors={[theme.heroHalo, theme.sunTint]} style={styles.hero}>
     <View style={styles.row}>
       <View style={styles.copy}>
-        <Text style={styles.label}>{t('aiCreditsAvailable')}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.label}>
+          {confirming ? (language === 'zh' ? '正在确认付款…' : 'Confirming payment…') : t('aiCreditsAvailable')}
+        </Text>
         <View style={styles.value}>
           <AiCreditToken size={appIconSizes.hero} />
           <Text style={styles.total} numberOfLines={1} adjustsFontSizeToFit>{balance.available.toLocaleString(locale)}</Text>

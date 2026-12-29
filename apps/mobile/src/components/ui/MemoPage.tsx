@@ -1,12 +1,13 @@
 import { useScrollPaging, type ScrollPage } from './useScrollPaging';
 import type { ReactNode, RefObject, ComponentProps } from 'react';
 import { RefreshCw, ChevronRight, type LucideIcon } from '@/core/icons/lucide';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { CommonHeader } from '@/components/CommonHeader';
 import {appIconSizes, appLayout, appRadii, appShadows, appSpacing, appTextStyles} from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
+import { MemoLoading } from './MemoLoading';
 import { Momo } from './Momo';
 import { AppButton } from './AppButton';
 import { AppText as Text } from './AppText';
@@ -136,10 +137,10 @@ export function MemoStatus({
   const { styles, theme } = useStyles();
   const { t } = useTranslation('common');
 
+  if (loading) return <MemoLoading message={message} />;
   return (
     <View style={[styles.status, !!retry && { backgroundColor: theme.peachTint, borderColor: theme.peachLine }]} accessibilityLiveRegion="polite">
-      {illustrated && !loading ? <Momo size={54} mood="curious" /> : null}
-      {loading ? <ActivityIndicator color={theme.link} /> : null}
+      {illustrated ? <Momo size={54} mood="curious" /> : null}
       <Text style={[styles.body, { flex: 1 }]}>{message}</Text>
       {retry ? (
         <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>

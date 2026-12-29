@@ -48,6 +48,9 @@ public class WalletBenefitTests
     public void Web_checkout_setting_is_strict_and_defaults_closed()
     {
         Assert.False(WebCheckoutSettings.IsEnabled(null));
+        Assert.Equal("googlePlay", WebCheckoutSettings.FromJson("""{"enabled":true}""").AndroidProvider);
+        Assert.Equal("stripe", WebCheckoutSettings.FromJson("""{"enabled":true,"androidProvider":"stripe"}""").AndroidProvider);
+        Assert.False(WebCheckoutSettings.IsValid("""{"enabled":true,"androidProvider":"invalid"}"""));
         Assert.False(WebCheckoutSettings.IsEnabled("not-json"));
         Assert.False(WebCheckoutSettings.IsValid("{}"));
         Assert.False(WebCheckoutSettings.IsValid("""{"enabled":"true"}"""));

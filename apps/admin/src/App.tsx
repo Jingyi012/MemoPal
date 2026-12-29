@@ -15,7 +15,6 @@ const LeaderboardConfigPage = lazy(() => import('./features/leaderboards/pages/L
 const ReferralConfigPage = lazy(() => import('./pages/ReferralConfigPage'));
 const ReferralUsersPage = lazy(() => import('./pages/ReferralUsersPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
-const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage'));
 const AiCreditsPage = lazy(() => import('./features/ai-credits/pages/AiCreditsPage'));
 const SystemSettingsPage = lazy(() => import('./pages/SystemSettingsPage'));
 const PracticeRulesPage = lazy(() => import('./features/configs/pages/PracticeRulesPage'));
@@ -99,7 +98,7 @@ export default function App() {
               <Route path="config" element={<ReferralConfigPage />} />
               <Route path="users" element={<ReferralUsersPage />} />
             </Route>
-            <Route path="subscriptions" element={<SubscriptionsPage />} />
+            <Route path="subscriptions" element={<Navigate to={adminPaths.aiCredits + "?tab=subscriptions"} replace />} />
             <Route path="ai-credits" element={<AiCreditsPage />} />
             <Route path="system-settings" element={<SystemSettingsPage />} />
           </Route>

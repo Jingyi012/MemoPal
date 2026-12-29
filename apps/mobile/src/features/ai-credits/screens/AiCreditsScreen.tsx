@@ -1,3 +1,5 @@
+import { useAuth } from '@/contexts/AuthProvider';
+import { useConfirmingPayment } from '@/features/subscription/hooks/useCheckoutSync';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
@@ -14,6 +16,8 @@ import { CreditBalanceHero, CreditDetails } from '../components/CreditBalanceHer
 
 export default function AiCreditsScreen() {
   const { t, language } = useTranslation('numberPeg');
+  const { user } = useAuth();
+  const confirming = useConfirmingPayment(user?.id);
   const router = useRouter();
   const online = useOnline();
   const { theme } = useStyles();
@@ -27,7 +31,7 @@ export default function AiCreditsScreen() {
     refreshControl={<RefreshControl enabled={online} refreshing={refreshing} onRefresh={onRefresh} />}>
     <QueryNotice sources={[balance]} />
     {data && <>
-      <CreditBalanceHero balance={data} onDetails={() => setSheet('details')} />
+      <CreditBalanceHero confirming={confirming} balance={data} onDetails={() => setSheet('details')} />
       <MemoShortcutGroup>
         <MemoShortcut icon={Gift} title={t('walletEarn')} tone={theme.mintTint}
           onPress={() => setSheet('earn')} />

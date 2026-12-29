@@ -11,11 +11,10 @@ import { useMutation } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { App, Button } from "antd";
 import { useRef, useState } from "react";
-import { PortalPageContainer } from "../../../components/PortalPageContainer";
 import { useSubscriptionsApi } from "../hooks/useSubscriptionsApi";
 import type { UserSubscriptionView, UpdateSubscriptionRequest } from "../../../types/subscription";
 
-export default function SubscriptionsPage() {
+export default function SubscriptionsPage({ zh }: { zh: boolean }) {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const { listSubscriptions, updateSubscription } = useSubscriptionsApi();
@@ -26,7 +25,7 @@ export default function SubscriptionsPage() {
     mutationFn: ({ id, payload }: { id: string; payload: UpdateSubscriptionRequest }) =>
       updateSubscription(id, payload),
     onSuccess: () => {
-      message.success("Subscription updated");
+      message.success(zh ? "订阅已更新" : "Subscription updated");
       setEditing(null);
       actionRef.current?.reload();
     },
@@ -34,32 +33,32 @@ export default function SubscriptionsPage() {
 
   const columns: ProColumns<UserSubscriptionView>[] = [
     {
-      title: "User",
+      title: zh ? "用户" : "User",
       dataIndex: "userEmail",
       render: (_, row) => row.userDisplayName ? `${row.userDisplayName} (${row.userEmail})` : row.userEmail || row.userId,
     },
-    { title: "Plan", dataIndex: "planId", search: false },
-    { title: "Provider", dataIndex: "provider", search: false },
+    { title: zh ? "套餐" : "Plan", dataIndex: "planId", search: false },
+    { title: zh ? "渠道" : "Provider", dataIndex: "provider", search: false },
     {
-      title: "Status",
+      title: zh ? "状态" : "Status",
       dataIndex: "status",
       valueType: "select",
       valueEnum: {
-        active: { text: "Active", status: "Success" },
-        canceled: { text: "Canceled", status: "Default" },
-        past_due: { text: "Past due", status: "Error" },
-        trialing: { text: "Trial", status: "Processing" },
+        active: { text: zh ? "有效" : "Active", status: "Success" },
+        canceled: { text: zh ? "已取消" : "Canceled", status: "Default" },
+        past_due: { text: zh ? "逾期" : "Past due", status: "Error" },
+        trialing: { text: zh ? "试用" : "Trial", status: "Processing" },
       },
     },
-    { title: "Expires", dataIndex: "expiresAt", search: false, valueType: "dateTime" },
-    { title: "Auto renew", dataIndex: "autoRenew", search: false, valueType: "switch" },
+    { title: zh ? "到期时间" : "Expires", dataIndex: "expiresAt", search: false, valueType: "dateTime" },
+    { title: zh ? "自动续订" : "Auto renew", dataIndex: "autoRenew", search: false, valueType: "switch" },
     {
-      title: "Actions",
+      title: zh ? "操作" : "Actions",
       valueType: "option",
       render: (_, row) => [
         <Button
           key="edit"
-          aria-label="Edit subscription"
+          aria-label={zh ? "编辑订阅" : "Edit subscription"}
           size="small"
           icon={<EditOutlined />}
           onClick={() => setEditing(row)}
@@ -69,13 +68,13 @@ export default function SubscriptionsPage() {
   ];
 
   return (
-    <PortalPageContainer title="Subscriptions" description="Review member plans, subscription status and renewal settings." eyebrow="Billing">
+    <>
       <ProTable<UserSubscriptionView>
         scroll={{ x: 800 }}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
-        headerTitle="Memberships"
+        headerTitle={zh ? "会员订阅" : "Memberships"}
         search={{ labelWidth: "auto" }}
         request={async (params) => {
           const pageNumber = params.current || 1;
@@ -103,7 +102,7 @@ export default function SubscriptionsPage() {
 
       <ModalForm
         key={editing?.id ?? "edit-subscription"}
-        title="Update Subscription"
+        title={zh ? "更新订阅" : "Update Subscription"}
         open={!!editing}
         modalProps={{ destroyOnClose: true }}
         initialValues={editing ? { ...editing } : undefined}
@@ -116,27 +115,27 @@ export default function SubscriptionsPage() {
       >
         <ProFormSelect
           name="status"
-          label="Status"
-          placeholder="Select subscription status"
+          label={zh ? "状态" : "Status"}
+          placeholder={zh ? "选择订阅状态" : "Select subscription status"}
           options={[
-            { label: "active", value: "active" },
-            { label: "canceled", value: "canceled" },
-            { label: "past_due", value: "past_due" },
-            { label: "trialing", value: "trialing" },
+            { label: zh ? "有效" : "active", value: "active" },
+            { label: zh ? "已取消" : "canceled", value: "canceled" },
+            { label: zh ? "逾期" : "past_due", value: "past_due" },
+            { label: zh ? "试用" : "trialing", value: "trialing" },
           ]}
         />
         <ProFormDateTimePicker
           name="expiresAt"
-          label="Expires At"
-          fieldProps={{ placeholder: "Select expiration date/time" }}
+          label={zh ? "到期时间" : "Expires At"}
+          fieldProps={{ placeholder: zh ? "选择到期时间" : "Select expiration date/time" }}
         />
         <ProFormDateTimePicker
           name="lastVerifiedAt"
-          label="Last Verified At"
-          fieldProps={{ placeholder: "Select last verification date/time" }}
+          label={zh ? "最近验证时间" : "Last Verified At"}
+          fieldProps={{ placeholder: zh ? "选择验证时间" : "Select last verification date/time" }}
         />
-        <ProFormSwitch name="autoRenew" label="Auto Renew" />
+        <ProFormSwitch name="autoRenew" label={zh ? "自动续订" : "Auto Renew"} />
       </ModalForm>
-    </PortalPageContainer>
+    </>
   );
 }

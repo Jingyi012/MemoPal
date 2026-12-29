@@ -1,22 +1,25 @@
 import AnimatedPressable from '@/components/AnimatedPressable';
 import { AppText as Text } from '@/components/ui/AppText';
-import { BookOpen, Home, Pencil, Sparkles } from '@/core/icons';
+import { AppImage } from '@/components/AppImage';
 import { ChevronRight } from '@/core/icons/lucide';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { appIconSizes, appRadii, appShadows, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { StyleSheet, View } from 'react-native';
-import { coverPath } from '../utils/courseCover';
-import { CourseCover } from './CourseCover';
+const artwork = {
+  classroom: require('../../../../../../shared/assets/journey/classroom.webp'),
+  garden: require('../../../../../../shared/assets/journey/garden.webp'),
+  bedroom: require('../../../../../../shared/assets/journey/bedroom.webp'),
+  castle: require('../../../../../../shared/assets/journey/castle.webp'),
+} as const;
 
 export function SceneChoice({ scene, title, detail, stacked, gold, onPress }: {
-  scene: 'classroom' | 'garden' | 'bedroom' | 'castle'; title: string; detail?: string;
+  scene: keyof typeof artwork; title: string; detail?: string;
   stacked: boolean; gold?: boolean; onPress: () => void;
 }) {
   const { styles, theme } = useStyles();
-  const Icon = { classroom: BookOpen, garden: Pencil, bedroom: Home, castle: Sparkles }[scene];
   return <AnimatedPressable accessibilityRole="button" onPress={onPress} style={[styles.tile, stacked && styles.stacked, gold && styles.gold]}>
-    <CourseCover title={title} path={coverPath(scene)} size={80} wide={!stacked}
-      fallback={<Icon size={36} color={theme.violetDeep} />} />
+    <AppImage imageSource={artwork[scene]} accessible={false} transition={0}
+      style={{ height: 80, width: stacked ? 80 : '100%', borderRadius: appRadii.card }} />
     <View style={styles.copy}>
       <Text style={styles.label}>{title}</Text>
       {detail ? <View style={styles.row}>

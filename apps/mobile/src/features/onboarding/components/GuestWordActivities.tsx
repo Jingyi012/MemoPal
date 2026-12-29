@@ -38,12 +38,13 @@ type ActivityProps = {
   onNext: () => void;
 };
 
-export function StarterPracticeGame({ trial, words, activities, language, step, onBack, onNext, finishLabel, checkAnswer, canCheckAnswer, onSkipWriting, onContentChanged, onDiscardPending, onRestart }: {
+export function StarterPracticeGame({ trial, words, activities, language, step, onBack, onNext, finishLabel, checkAnswer, canCheckAnswer, onProgress, onSkipWriting, onContentChanged, onDiscardPending, onRestart }: {
   trial?: boolean; words: Word[]; activities: Activity[]; language: string; step: number;
   onBack: () => void; onNext: () => void; finishLabel: string;
   checkAnswer?: (step: number, response: string) => Promise<boolean>;
   canCheckAnswer?: (step: number) => boolean;
   onRestart?: () => void;
+  onProgress?: () => void;
   onSkipWriting?: () => void;
   onContentChanged?: () => void;
   onDiscardPending?: () => Promise<void>;
@@ -54,7 +55,7 @@ export function StarterPracticeGame({ trial, words, activities, language, step, 
   return <GuestWordGame trial={trial} key={step} activity={activity} word={word} words={words} language={promptLocale(word.name, word.languageCode ?? language)} index={step} total={activities.length}
     nextLabel={step === activities.length - 1 ? finishLabel : activity.kind === 'listen' && activities[step + 1]?.kind === 'speak'
       ? t('guestSpeakingGame') : t('guestNext')} onBack={onBack} onNext={onNext}
-    onRestart={onRestart} onSkipWriting={onSkipWriting} onContentChanged={onContentChanged} onDiscardPending={onDiscardPending} checkAnswer={checkAnswer && (canCheckAnswer ? canCheckAnswer(step) : activity.kind === 'spell' || activity.kind === 'meaning')
+    onProgress={onProgress} onRestart={onRestart} onSkipWriting={onSkipWriting} onContentChanged={onContentChanged} onDiscardPending={onDiscardPending} checkAnswer={checkAnswer && (canCheckAnswer ? canCheckAnswer(step) : activity.kind === 'spell' || activity.kind === 'meaning')
       ? response => checkAnswer(step, response) : undefined} />;
 }
 
@@ -102,12 +103,13 @@ function ListenOrb({ word, language, autoPlay }: { autoPlay: boolean; word: Word
   </View>;
 }
 
-export function GuestWordGame({ trial, activity, words, word, language, onBack, onNext, index, total, nextLabel, checkAnswer, onSkipWriting, onContentChanged, onDiscardPending, onRestart }: ActivityProps & {
+export function GuestWordGame({ trial, activity, words, word, language, onBack, onNext, index, total, nextLabel, checkAnswer, onProgress, onSkipWriting, onContentChanged, onDiscardPending, onRestart }: ActivityProps & {
   activity: Activity;
   words: Word[];
   nextLabel: string;
   checkAnswer?: (response: string) => Promise<boolean>;
   onRestart?: () => void;
+  onProgress?: () => void;
   onSkipWriting?: () => void;
   onContentChanged?: () => void;
   onDiscardPending?: () => Promise<void>;
@@ -141,6 +143,11 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [discardError, setDiscardError] = useState(false);
+  const hasInput = !!typed || built.some(tile => tile >= 0) || feedback !== undefined ||
+    missedSpeech || failedResponse !== null || checking;
+  useEffect(() => {
+    if (hasInput) onProgress?.();
+  }, [hasInput, onProgress]);
   const checkingRef = useRef(false);
   const { kind } = activity;
   const listen = kind === 'listen';
@@ -169,6 +176,7 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
     <AppButton variant="tertiary" size="compact" label={t('guestSkip')} accessibilityLabel={skipLabel}
       disabled={checking} onPress={() => {
         if (checkingRef.current) return;
+        onProgress?.();
         if (write) {
           Keyboard.dismiss();
           onSkipWriting?.();

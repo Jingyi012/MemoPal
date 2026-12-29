@@ -3,7 +3,7 @@ type BrowserNavigation = {
   entries: () => readonly Pick<NavigationHistoryEntry, 'sameDocument' | 'url'>[];
 };
 
-export function tryCoursePreviewBrowserBack(courseId: string, source: 'course' | 'path' | 'learn') {
+export function tryCoursePreviewBrowserBack(courseId: string, source: 'course' | 'learn') {
   if (typeof window === 'undefined') return false;
 
   // A browser Forward can restore the preview without restoring its Expo Router stack.
@@ -17,10 +17,8 @@ export function tryCoursePreviewBrowserBack(courseId: string, source: 'course' |
   const url = new URL(previous.url);
   const pathname = url.pathname.replace(/\/$/, '');
   const coursePath = `/community/education/${encodeURIComponent(courseId)}`;
-  const pathCourseId = url.searchParams.get('courseId');
   const isSource = source === 'learn' ? pathname === ''
-    : source === 'path' ? pathname === '/education/learning-path' && (!pathCourseId || pathCourseId === courseId)
-      : pathname === coursePath && !url.searchParams.get('preview');
+    : pathname === coursePath && !url.searchParams.get('preview');
   if (!isSource) return false;
 
   window.history.back();

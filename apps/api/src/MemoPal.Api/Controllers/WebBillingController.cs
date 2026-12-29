@@ -11,7 +11,7 @@ namespace MemoPal.Api.Controllers;
 [Authorize, Route("billing/web")]
 public sealed class WebBillingController(ISender sender) : ApiControllerBase(sender)
 {
-    public sealed record CheckoutInput(string Sku);
+    public sealed record CheckoutInput(string Sku, bool Android = false);
 
     [HttpGet, RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Catalog(CancellationToken ct) =>
@@ -19,7 +19,7 @@ public sealed class WebBillingController(ISender sender) : ApiControllerBase(sen
 
     [HttpPost("checkout"), RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Start(CheckoutInput request, CancellationToken ct) =>
-        Ok(await Sender.Send(new StartCheckout(GetUserIdOrThrow(), request.Sku), ct));
+        Ok(await Sender.Send(new StartCheckout(GetUserIdOrThrow(), request.Sku, request.Android), ct));
 
     [HttpPost("orders/{id}/check"), RestrictedLearner(RestrictedLearnerAccess.Deny)]
     public async Task<IActionResult> Check(string id, CancellationToken ct) =>

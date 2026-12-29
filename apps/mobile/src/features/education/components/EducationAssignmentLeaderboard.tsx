@@ -1,9 +1,10 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import { AppText as Text } from '@/components/ui/AppText';
 import { appRadii, appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createLearningStyles as createThemedStyles, learningTypography as typography } from '@/features/education/theme/learningTheme';
 import { useEducationAssignmentLeaderboard } from '@/features/education/hooks/useEducationAssignmentLeaderboard';
 import { useEducationCopy } from '@/features/education/i18n';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 type EducationAssignmentLeaderboardProps = Readonly<{
   assignmentId: string;
@@ -14,13 +15,13 @@ type EducationAssignmentLeaderboardProps = Readonly<{
 export function EducationAssignmentLeaderboard({ assignmentId, resultsPublishedAt, enabled }: EducationAssignmentLeaderboardProps) {
   const copy = useEducationCopy();
   const query = useEducationAssignmentLeaderboard(assignmentId, resultsPublishedAt, enabled);
-  const { styles, theme } = useStyles();
+  const { styles } = useStyles();
   if (!enabled || query.isError) return null;
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>{copy.classRankTitle}</Text>
       {query.isLoading || !query.data ? (
-        <ActivityIndicator color={theme.violetDeep} />
+        <MemoLoading compact />
       ) : (
         <>
           {query.data.myRank === null ? (

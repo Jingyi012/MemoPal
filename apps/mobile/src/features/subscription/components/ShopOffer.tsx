@@ -1,4 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { checkoutChoices } from '../utils/checkoutOptions';
+import { Platform, StyleSheet, View } from 'react-native';
+import { StripeCheckoutButton, type useAndroidOffers, checkoutPrice } from './StripeCheckoutButton';
 import { Check } from '@/core/icons/lucide';
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { MemoHero } from '@/components/ui/MemoHero';
@@ -28,16 +30,22 @@ export function ShopHero({ eyebrow, title, body, premium = false }: {
 type Choice = { key: string; title: string; price: string; period?: string; badge?: string | null; note?: string };
 type Store = ReturnType<typeof useStoreCheckout>;
 
-export function ShopOffer({ choices, selected, select, store, action, unavailable, enabled, heading, hint }: {
+export function ShopOffer({ choices, selected, select, store, action, unavailable, enabled, heading, hint, channelOffers }: {
+  channelOffers: ReturnType<typeof useAndroidOffers>;
   choices: Choice[]; selected: string; select: (key: string) => void; store: Store;
   action: string; unavailable: string; enabled: boolean; heading: string; hint?: string;
 }) {
   const { styles, theme } = useStyles();
-  const { t } = useTranslation('subscription');
+  const { t, language } = useTranslation('subscription');
+  const { offers, stripe, loading } = channelOffers;
+  const { visible, current, offer } = checkoutChoices(choices, selected, offers, stripe);
   const price = store.price(selected);
   const choice = choices.find(item => item.key === selected);
-  const ready = enabled && !!price && !store.connecting;
-  const status = store.status ?? (store.connecting ? t('connecting') : ready ? null : unavailable);
+  const ready = !loading && !stripe && enabled && !!price && !store.connecting;
+  const channel = Platform.OS === 'android' ? t('playOff') : Platform.OS === 'ios' ? t('appleOff') : t('storeOff');
+  const missing = store.configured === false ? channel : store.connected ? t('itemMissing') : t('storeConnection');
+  const status = loading ? t('connecting') : stripe ? (offer ? null : t('checkoutUnavailable'))
+    : store.status ?? (store.connecting ? t('connecting') : ready ? null : enabled ? missing : unavailable);
 
   return <View style={styles.options}>
     <View style={styles.heading}>
@@ -45,8 +53,9 @@ export function ShopOffer({ choices, selected, select, store, action, unavailabl
       {!!hint && <Text style={styles.note}>{hint}</Text>}
     </View>
     <View accessibilityRole="radiogroup" style={styles.options}>
-      {choices.map(item => {
-        const checked = item.key === selected;
+      {visible.map(item => {
+        const checked = item.key === current;
+        const quote = offers.find(o => o.sku === item.key);
         return <AnimatedPressable key={item.key} accessibilityRole="radio"
           accessibilityState={{ checked, disabled: store.busy }} disabled={store.busy}
           onPress={() => select(item.key)} style={[styles.option, checked && styles.checked]}>
@@ -55,17 +64,19 @@ export function ShopOffer({ choices, selected, select, store, action, unavailabl
           </View>
           <View style={styles.copy}>
             <Text style={styles.label}>{item.title}</Text>
-            {!!item.badge && <Text style={styles.badge}>{item.badge}</Text>}
-            {!!item.note && <Text style={styles.note}>{item.note}</Text>}
+            {!stripe && !!item.badge && <Text style={styles.badge}>{item.badge}</Text>}
+            {!stripe && !!item.note && <Text style={styles.note}>{item.note}</Text>}
           </View>
-          <View style={styles.price}>
+          {quote ? <Text style={styles.label}>{checkoutPrice(quote, language)}</Text>
+            : store.configured !== false && <View style={styles.price}>
             <Text style={styles.label}>{store.price(item.key) ?? item.price}</Text>
             {!!item.period && <Text style={[styles.note, { textAlign: 'right', alignSelf: 'stretch' }]}>{item.period}</Text>}
-          </View>
+          </View>}
         </AnimatedPressable>;
       })}
     </View>
-    {status && <MemoStatus message={status} loading={store.connecting} />}
+    {status && <MemoStatus message={status} loading={store.connecting || loading} />}
+    {enabled && offer && !store.busy && <StripeCheckoutButton offer={offer} />}
     {ready && <MemoButton disabled={store.busy} label={[action, price + (choice?.period ?? '')].join(' · ')}
       onPress={() => void store.buy(selected)} />}
   </View>;

@@ -43,7 +43,7 @@ export function MemoPersonalWordLesson({ objective, games, reading, onReadingCha
   const { activities } = games;
   const scored = usePersonalWordGameCheck(grading.courseId, grading.assessmentId, !!roomAction?.reviewing);
   const scene = usePalaceScene(step === activities.length ? roomAction?.sceneId ?? '' : '');
-  const { request: back, dialog } = useLessonExit(onClose, scored.busy);
+  const { request: back, dialog, markProgress } = useLessonExit(onClose, scored.busy);
   const recallNext = roomAction?.reviewing && step === activities.length - 1;
   const finishLabel = roomAction ? copy.publicCourseMeetRoom : (zh ? '完成词汇游戏' : 'Finish Word Games');
   const linkFor = (index: number) => {
@@ -55,9 +55,9 @@ export function MemoPersonalWordLesson({ objective, games, reading, onReadingCha
 
   if (step === null || step < activities.length) return <View style={{ flex: 1, paddingTop: step === null ? top : 0 }}>
     {dialog}
-    <MemoLessonStages discovery={{ objective, reading, onReadingChange, starterLesson: true,
+    <MemoLessonStages discovery={{ objective, reading, onReadingChange: value => { markProgress(); onReadingChange(value); }, starterLesson: true,
       finishLabel: copy.publicCourseStartGame, onFinish: () => setStep(0), onClose: back }}
-      game={step === null ? undefined : { ...games, step, onBack: back,
+      game={step === null ? undefined : { ...games, step, onBack: back, onProgress: markProgress,
         onRestart: () => { skipped.current = null; onReadingChange({ position: 0, finished: false }); setStep(null); }, onContentChanged: onClose, onDiscardPending: scored.discardPending,
         onSkipWriting: () => { if (linkFor(step)) skipped.current ??= step; },
         canCheckAnswer: index => !!linkFor(index), checkAnswer: async (index, response) => {

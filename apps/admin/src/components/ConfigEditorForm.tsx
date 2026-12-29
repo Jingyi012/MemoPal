@@ -261,16 +261,17 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
   arrayItemLayout = "default",
 }) => {
   const { message } = App.useApp();
+  const zh = React.useContext(ConfigProvider.ConfigContext).locale?.locale === 'zh-cn';
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handleSubmit = async ({ formData }: any) => {
     setIsSubmitting(true);
     try {
       await onSubmit(formData);
-      message.success("Configuration updated successfully");
+      message.success(zh ? "配置已更新" : "Configuration updated successfully");
     } catch (error) {
       message.error(
-        extractApiErrorMessage(error, "Failed to save configuration"),
+        extractApiErrorMessage(error, zh ? "无法保存配置" : "Failed to save configuration"),
       );
     } finally {
       setIsSubmitting(false);
@@ -325,7 +326,7 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
             <Space size="middle">
               {onCancel && (
                 <Button onClick={onCancel} size="large">
-                  Cancel
+                  {zh ? "取消" : "Cancel"}
                 </Button>
               )}
               <Button
@@ -335,7 +336,7 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
                 size="large"
                 style={{ minWidth: 150 }}
               >
-                Save Changes
+                {zh ? "保存更改" : "Save Changes"}
               </Button>
             </Space>
           </div>

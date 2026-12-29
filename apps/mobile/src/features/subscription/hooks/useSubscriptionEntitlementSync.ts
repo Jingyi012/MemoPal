@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useCheckoutSync } from './useCheckoutSync';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useUserState } from '@/contexts/UserStateContext';
@@ -25,6 +26,7 @@ export function useSubscriptionEntitlementSync() {
   const { updateState } = useUserState();
   const client = useQueryClient();
   const { data, isFetchedAfterMount, isEnabled } = useEntitlement(60_000);
+  useCheckoutSync(isEnabled ? user?.id : undefined);
   const last = useRef('');
 
   useEffect(() => {

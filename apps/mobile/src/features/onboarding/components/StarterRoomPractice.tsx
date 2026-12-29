@@ -1,3 +1,4 @@
+import { MemoLoading } from '@/components/ui/MemoLoading';
 import { GuestWordArt } from './GuestStarterArt';
 import { LessonComplete } from '@/features/education/components/LessonComplete';
 import { recallPlaces } from '@/features/education/utils/recallPlaces';
@@ -7,7 +8,7 @@ import { useRoomCue } from '@/features/palace-scenes/hooks/useRoomCue';
 import { displayStarterRoom, starterCue } from '@/features/palace-scenes/utils/roomAssociation';
 import { AppText as Text } from '@/components/ui/AppText';
 import { RoomPlacementRecap } from './RoomPlacementRecap';
-import { MemoButton, MemoStatus } from '@/components/ui/MemoPage';
+import { MemoButton } from '@/components/ui/MemoPage';
 import { appSpacing, appTextStyles } from '@/theme/designSystem';
 import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useTranslation } from '@/core/i18n/useTranslation';
@@ -22,12 +23,13 @@ import { PlacementHeading, GuestActivityHeading, GuestAnswerFeedback, GuestStart
 
 type Phase = 'intro' | 'place' | 'recall' | 'result';
 
-export function StarterRoomPractice({ starter, courseWords, placements, onPlacementsChange, onStories, choiceCount, onBackToGames, onExit,
+export function StarterRoomPractice({ starter, courseWords, placements, onPlacementsChange, onStories, onProgress, choiceCount, onBackToGames, onExit,
   recallOnly = false, registerBack, resultActions, onAutoSave, guestResult = false, resultLabel: providedResultLabel, resultPending = false }: {
   starter: RoomPractice;
   courseWords?: readonly string[];
   recallOnly?: boolean;
   placements: Readonly<Record<string, string>>;
+  onProgress?: () => void;
   onStories?: (stories: Record<string, string>) => void;
   onPlacementsChange: (next: Record<string, string>) => void;
   choiceCount: number;
@@ -60,6 +62,10 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
   const recallCompletedAtMs = useRef(0);
   const questionStartedAtMs = useRef(initialTime);
   const advancing = useRef(false);
+
+  useEffect(() => {
+    if (chosen !== undefined || revealed) onProgress?.();
+  }, [chosen, revealed, onProgress]);
 
   const back = () => {
     if (saving) return;
@@ -101,6 +107,7 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
     const word = lesson.words[cue.story ? placed - 1 : placed];
     const place = (spot: Spot) => {
       if (!word || cue.active() || Object.values(placements).includes(spot.id)) return;
+      onProgress?.();
       onPlacementsChange({ ...placements, [word.id]: spot.id });
       void cue.show({ word: word.name, place: spot.name, fallback: starterCue(spot.story, word.name, spot.name, language),
         apply: onStories ? text => onStories({ [spot.id]: text }) : undefined });
@@ -179,7 +186,7 @@ export function StarterRoomPractice({ starter, courseWords, placements, onPlacem
     stats={[{ value: lesson.words.length, label: t('guestWordsExplored') }, { value: `${score}/${recallCount}`, label: t('guestWordsRecalled') }]}
     places={recallPlaces(starter, placements, recall, language)} />;
   if (onAutoSave && resultPending) return <GuestStarterFrame onBack={back}>
-    <MemoStatus loading message={t('guestSavingReview')} />
+    <MemoLoading compact message={t('guestSavingReview')} />
   </GuestStarterFrame>;
   return <GuestStarterFrame onBack={back} footer={resultActions(score, recallCount, recall)}>
     <RoomPlacementRecap starter={{ ...starter, room }} placements={placements} score={score} total={recallCount} />

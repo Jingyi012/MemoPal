@@ -86,12 +86,8 @@ test('learning study and summary copy stays bilingual and interpolates values', 
 });
 
 test('learning path statuses stay bilingual and interpolate lesson progress', () => {
-  assert.equal(translations.en.education.learningPathCompleted(3, 5), 'Complete · 3/5 solved');
-  assert.equal(translations.zh.education.learningPathCompleted(3, 5), '已完成 · 3/5 道题');
   assert.equal(translations.en.education.learningPathSolved(2, 5), '2/5 solved');
   assert.equal(translations.zh.education.learningPathSolved(2, 5), '已答对 2/5 道题');
-  assert.equal(translations.en.education.learningPathLessonNumber(2), 'LESSON 2');
-  assert.equal(translations.zh.education.learningPathLessonNumber(2), '第 2 课');
 });
 
 test('lesson discovery copy stays bilingual and interpolates card progress', () => {
@@ -378,7 +374,7 @@ test('Course overview and lesson preview copy is defined for both languages', ()
     'courseUnitsStat', 'courseStudyCardsStat', 'courseProgressStat', 'courseMapEyebrow',
     'courseUnitsHeading', 'courseUnitFallback', 'courseUnitTitle', 'courseUnitSummary',
     'courseMemoryPractice', 'courseNoPublishedLessons', 'unitPreviewAction', 'courseContinueLearning',
-    'courseViewLearningPath', 'lessonUsefulWords', 'lessonDiscoverPractice', 'lessonGetReady',
+    'publicCourseLoading', 'lessonUsefulWords', 'lessonDiscoverPractice', 'lessonGetReady',
     'lessonWorkAtPace', 'lessonRepeatComplete', 'lessonResumePractice', 'lessonExploreRoom',
     'lessonExploreAndQuestions', 'lessonExploreCards', 'lessonWordGames', 'lessonStudyCards',
     'lessonQuestions', 'lessonSolvedQuestions', 'lessonMemoryPractice', 'lessonOpening',

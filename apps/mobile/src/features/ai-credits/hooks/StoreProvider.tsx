@@ -16,7 +16,7 @@ type Session = {
   register: (skus: string[], subscription: boolean) => void;
 };
 const Context = createContext<{
-  store?: Session; connecting: boolean; message: Notice; notify: (notice: Notice) => void;
+  configured?: boolean; store?: Session; connecting: boolean; message: Notice; notify: (notice: Notice) => void;
 } | null>(null);
 
 export function useStoreSession() {
@@ -30,12 +30,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const online = useOnline();
   const client = useQueryClient();
   const userId = user?.accountMode !== 'RestrictedLearner' ? user?.id : undefined;
+  const [configured, setConfigured] = useState<boolean>();
   const [session, setSession] = useState<Session>();
   const [connecting, setConnecting] = useState(false);
   const [message, notify] = useState<Notice>(null);
 
   useEffect(() => {
     setSession(undefined);
+    setConfigured(undefined);
     notify(null);
     setConnecting(false);
     if (!userId || !online || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
@@ -53,7 +55,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setConnecting(true);
       try {
         const catalog = await aiCreditsApi.store();
-        if (!active || !(Platform.OS === 'android' ? catalog.android : catalog.ios)) return;
+        if (!active) return;
+        const supported = Platform.OS === 'android' ? catalog.android : catalog.ios;
+        setConfigured(supported);
+        if (!supported) return;
         const native = await import('expo-iap');
         if (!active || !await native.initConnection() || !active) return;
         const known = new Map<string, boolean>();
@@ -124,5 +129,5 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [userId, online, client]);
 
   const store = session?.userId === userId ? session : undefined;
-  return <Context.Provider value={{ store, connecting, message, notify }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ configured, store, connecting, message, notify }}>{children}</Context.Provider>;
 }

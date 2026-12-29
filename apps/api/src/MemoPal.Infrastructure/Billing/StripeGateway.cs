@@ -58,7 +58,7 @@ internal sealed partial class StripeGateway(IOptions<StripeOptions> options, IHt
 
     public Task<string> PortalAsync(string customerId, CancellationToken ct) => Request(async () =>
         (await new Stripe.BillingPortal.SessionService(Client).CreateAsync(new()
-            { Customer = customerId, ReturnUrl = Shop }, cancellationToken: ct)).Url);
+            { Customer = customerId, ReturnUrl = Shop + "?portal=return" }, cancellationToken: ct)).Url);
 
     private SessionCreateOptions Checkout(WebOrder order)
     {

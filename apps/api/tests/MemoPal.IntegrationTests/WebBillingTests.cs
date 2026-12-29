@@ -165,6 +165,9 @@ public sealed class WebBillingTests : IClassFixture<CustomWebApplicationFactory>
         await SetWebCheckout(true);
         var openCatalog = await Data(await buyer.GetAsync("/billing/web"));
         Assert.True(openCatalog.GetProperty("checkoutEnabled").GetBoolean());
+        Assert.Equal("googlePlay", openCatalog.GetProperty("androidProvider").GetString());
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await buyer.PostAsJsonAsync(checkout,
+            new { sku = "custom_monthly", android = true })).StatusCode);
         Assert.Equal(3, openCatalog.GetProperty("offers").GetArrayLength());
         Assert.Equal(HttpStatusCode.BadRequest, (await buyer.PostAsJsonAsync(checkout, new { sku = "fake" })).StatusCode);
         var custom = openCatalog.GetProperty("offers").EnumerateArray().Single(x => x.GetProperty("sku").GetString() == "custom_monthly");
