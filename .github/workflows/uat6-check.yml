@@ -50,6 +50,7 @@ jobs:
           adb shell input keyevent 82
           adb shell wm size 1080x2340
           adb shell wm density 440
+          sleep 12
           adb install memopal-uat.apk
           adb shell am start -n com.memopal.v2/.MainActivity
           sleep 10
@@ -63,6 +64,7 @@ jobs:
           def tap(b):
               a,b,c,d=map(int,re.findall(r'\d+',b))
               adb('shell','input','tap',(a+c)//2,(b+d)//2)
+          coverage=set()
           for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing'),('Chinese','Beginner','猫','鱼','蛋','','猫')]:
             if lang!='English':
                 adb('shell','am','force-stop','com.memopal.v2')
@@ -73,9 +75,15 @@ jobs:
               time.sleep(2)
               with open('evidence/%s-%02d.png'%(lang,i),'wb') as f:f.write(adb('exec-out','screencap','-p'))
               root=ET.fromstring(device.dump_hierarchy())
+              system=[n.get('text','') for n in root.iter('node')]
+              if any('pixel launcher' in x.lower() for x in system):
+                  close=next((n for n in root.iter('node') if n.get('text','').lower()=='close app'),None)
+                  if close is not None:tap(close.get('bounds'));continue
               nodes=[(n.get(k,''),n.get('bounds')) for n in root.iter('node') for k in ['text','content-desc'] if n.get(k) and n.get('package')=='com.memopal.v2' and n.get('enabled')=='true']
               print(i,[x for x,b in nodes][:30],flush=True)
               text=' '.join(x.lower() for x,b in nodes)
+              for marker in ['great listening','your turn!','match the picture','choose the meaning','build the word','write the word','spelled it!','memory room']:
+                  if marker in text:coverage.add(marker)
               key=str(nodes);seen[key]=seen.get(key,0)+1
               if seen[key]>3:break
               def get(*names):
@@ -116,6 +124,8 @@ jobs:
               if choice:tap(choice)
               elif 'match the picture' in text and get(picture): tap(get(picture))
               elif i==0 and 'remember it' in text:adb('shell','input','tap',540,1960)
+          print(sorted(coverage))
+          assert len(coverage)==8, coverage
           PY
       - uses: actions/upload-artifact@v4
         if: always()
