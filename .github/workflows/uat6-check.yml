@@ -29,6 +29,9 @@ jobs:
       - name: Test unmodified release in fresh emulator
         run: |
           mkdir evidence
+          python3 -m venv /tmp/qa-env
+          source /tmp/qa-env/bin/activate
+          python3 -m pip install -q uiautomator2==3.2.10
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_USER_HOME="$HOME/.android"
@@ -53,6 +56,9 @@ jobs:
           python3 - <<'PY'
           import subprocess as sp,xml.etree.ElementTree as ET,time,re
           def adb(*args):return sp.check_output(['adb',*map(str,args)],timeout=25)
+          import uiautomator2 as ui
+          device=ui.connect()
+          device.jsonrpc.setConfigurator({'waitForIdleTimeout':0,'waitForSelectorTimeout':100})
           seen={}
           def tap(b):
               a,b,c,d=map(int,re.findall(r'\d+',b))
@@ -66,8 +72,7 @@ jobs:
             for i in range(38):
               time.sleep(2)
               with open('evidence/%s-%02d.png'%(lang,i),'wb') as f:f.write(adb('exec-out','screencap','-p'))
-              adb('shell','uiautomator','dump','/sdcard/ui.xml')
-              root=ET.fromstring(adb('exec-out','cat','/sdcard/ui.xml'))
+              root=ET.fromstring(device.dump_hierarchy())
               nodes=[(n.get(k,''),n.get('bounds')) for n in root.iter('node') for k in ['text','content-desc'] if n.get(k) and n.get('package')=='com.memopal.v2' and n.get('enabled')=='true']
               print(i,[x for x,b in nodes][:30],flush=True)
               text=' '.join(x.lower() for x,b in nodes)
@@ -75,7 +80,7 @@ jobs:
               if seen[key]>3:break
               def get(*names):
                   return next((b for name in names if name for x,b in nodes if x.strip(' ›→').lower()==name.lower() or x.lower().startswith(name.lower()+', ')),None)
-              choice=get('Try a free lesson','Next Word','Start a Game','Speaking game','Next','Continue','Start this lesson')
+              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson')
               if not choice and 'pick a language' in text:choice=get(lang)
               if not choice and 'pick a level' in text:choice=get(level)
               if not choice and 'listen and find' in text:choice=get(listen)
@@ -93,6 +98,7 @@ jobs:
                   choice=get('Check My Word')
               if not choice:choice=get('Skip speaking','Skip listening','Skip writing','Skip spelling','Skip')
               if choice:tap(choice)
+              elif i==0 and 'remember it' in text:adb('shell','input','tap',540,1960)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
