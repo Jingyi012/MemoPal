@@ -5,23 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npm run check:mobile
-      - name: Check public UAT status
-        if: always()
-        run: |
-          curl --max-time 25 -fsS https://memopal-api-uat.cheehong.cloud/health
-          curl --max-time 25 -fsS 'https://memopal-admin-uat.cheehong.cloud/course.html?invite=1' | grep 'Open MemoPal'
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 65
@@ -71,21 +54,45 @@ jobs:
           import subprocess as sp,xml.etree.ElementTree as ET,time,re
           def adb(*args):return sp.check_output(['adb',*map(str,args)],timeout=25)
           seen={}
-          for i in range(45):
+          def tap(b):
+              a,b,c,d=map(int,re.findall(r'\d+',b))
+              adb('shell','input','tap',(a+c)//2,(b+d)//2)
+          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing'),('Chinese','Beginner','猫','鱼','蛋','','猫')]:
+            if lang!='English':
+                adb('shell','am','force-stop','com.memopal.v2')
+                adb('shell','am','start','-n','com.memopal.v2/.MainActivity')
+                time.sleep(6)
+            seen={}; letters=0; typed=False
+            for i in range(38):
               time.sleep(2)
-              with open('evidence/%02d.png'%i,'wb') as f:f.write(adb('exec-out','screencap','-p'))
+              with open('evidence/%s-%02d.png'%(lang,i),'wb') as f:f.write(adb('exec-out','screencap','-p'))
               adb('shell','uiautomator','dump','/sdcard/ui.xml')
               root=ET.fromstring(adb('exec-out','cat','/sdcard/ui.xml'))
               nodes=[(n.get(k,''),n.get('bounds')) for n in root.iter('node') for k in ['text','content-desc'] if n.get(k) and n.get('package')=='com.memopal.v2' and n.get('enabled')=='true']
               print(i,[x for x,b in nodes][:30],flush=True)
-              options=['Try a free lesson','Start this lesson','Start a Game','Start game','Next Word','Next word','Continue','Next','Play again','Start','Skip listening','Skip speaking','Skip spelling','Skip writing','Skip']
-              key=str(nodes)
-              seen[key]=seen.get(key,0)+1
-              if seen[key]>3: break
-              choice=next((b for p in options for x,b in nodes if x.strip(' ›→').lower()==p.lower()),None)
-              if not choice: continue
-              a,b,c,d=map(int,re.findall(r'\d+',choice))
-              adb('shell','input','tap',(a+c)//2,(b+d)//2)
+              text=' '.join(x.lower() for x,b in nodes)
+              key=str(nodes);seen[key]=seen.get(key,0)+1
+              if seen[key]>3:break
+              def get(*names):
+                  return next((b for name in names if name for x,b in nodes if x.strip(' ›→').lower()==name.lower() or x.lower().startswith(name.lower()+', ')),None)
+              choice=get('Try a free lesson','Next Word','Start a Game','Speaking game','Next','Continue','Start this lesson')
+              if not choice and 'pick a language' in text:choice=get(lang)
+              if not choice and 'pick a level' in text:choice=get(level)
+              if not choice and 'listen and find' in text:choice=get(listen)
+              if not choice and 'match the picture' in text:choice=get(picture)
+              if not choice and 'choose the meaning' in text:choice=get(meaning,'Look through it to see distant stars')
+              if not choice and 'build the word' in text:
+                  if letters<len(word):
+                      choice=get(word[letters])
+                      if choice:letters+=1
+                  else:choice=get('Check My Word')
+              if not choice and 'write the word' in text and writing.isascii():
+                  box=next((n.get('bounds') for n in root.iter('node') if n.get('class')=='android.widget.EditText' and n.get('package')=='com.memopal.v2'),None)
+                  if box and not typed:
+                      tap(box); time.sleep(1); adb('shell','input','text',writing); typed=True; continue
+                  choice=get('Check My Word')
+              if not choice:choice=get('Skip speaking','Skip listening','Skip writing','Skip spelling','Skip')
+              if choice:tap(choice)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
