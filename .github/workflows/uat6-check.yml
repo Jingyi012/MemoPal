@@ -1,0 +1,95 @@
+name: UAT 6 activity checks
+on:
+  push:
+    branches: [qa/uat6-activity-check]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run check:mobile
+      - name: Check public UAT status
+        if: always()
+        run: |
+          curl --max-time 25 -fsS https://memopal-api-uat.cheehong.cloud/health
+          curl --max-time 25 -fsS 'https://memopal-admin-uat.cheehong.cloud/course.html?invite=1' | grep 'Open MemoPal'
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-33;google_apis;x86_64'
+      - name: Wait for signed UAT 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..90}; do
+            if gh release download memopal-android-uat-6 -R "$GITHUB_REPOSITORY" -p memopal-uat.apk --clobber; then break; fi
+            sleep 30
+          done
+          test -s memopal-uat.apk
+          sha256sum memopal-uat.apk
+      - name: Test unmodified release in fresh emulator
+        run: |
+          mkdir evidence
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chown "$USER" /dev/kvm
+          adb start-server
+          avdmanager create avd -n test -k 'system-images;android-33;google_apis;x86_64' -d pixel_5 --force < <(echo no)
+          emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 -partition-size 2048 >/tmp/boot.log 2>&1 &
+          pid=$!
+          trap 'tail -30 /tmp/boot.log' EXIT
+          for i in {1..60}; do
+            sleep 5
+            kill -0 "$pid" || exit 1
+            if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
+          done
+          adb shell input keyevent 82
+          adb shell wm size 1080x2340
+          adb shell wm density 440
+          adb install memopal-uat.apk
+          adb shell am start -n com.memopal.v2/.MainActivity
+          sleep 10
+          python3 - <<'PY'
+          import subprocess as sp,xml.etree.ElementTree as ET,time,re
+          def adb(*args):return sp.check_output(['adb',*map(str,args)],timeout=25)
+          seen={}
+          for i in range(45):
+              time.sleep(2)
+              with open('evidence/%02d.png'%i,'wb') as f:f.write(adb('exec-out','screencap','-p'))
+              adb('shell','uiautomator','dump','/sdcard/ui.xml')
+              root=ET.fromstring(adb('exec-out','cat','/sdcard/ui.xml'))
+              nodes=[(n.get(k,''),n.get('bounds')) for n in root.iter('node') for k in ['text','content-desc'] if n.get(k) and n.get('package')=='com.memopal.v2' and n.get('enabled')=='true']
+              print(i,[x for x,b in nodes][:30],flush=True)
+              options=['Try a free lesson','Start this lesson','Start a Game','Start game','Next Word','Next word','Continue','Next','Play again','Start','Skip listening','Skip speaking','Skip spelling','Skip writing','Skip']
+              key=str(nodes)
+              seen[key]=seen.get(key,0)+1
+              if seen[key]>3: break
+              choice=next((b for p in options for x,b in nodes if x.strip(' ›→').lower()==p.lower()),None)
+              if not choice: continue
+              a,b,c,d=map(int,re.findall(r'\d+',choice))
+              adb('shell','input','tap',(a+c)//2,(b+d)//2)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uat6-screens
+          path: evidence/*.png
+          retention-days: 3
