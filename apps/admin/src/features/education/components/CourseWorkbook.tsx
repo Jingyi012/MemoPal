@@ -4,8 +4,8 @@ import { DownloadOutlined, FileExcelOutlined } from '@ant-design/icons';
 import { apiClient } from '../../../lib/apiClient';
 import { educationAuthoringApi as api } from '../../../api/educationAuthoringApi';
 import type { EducationCourseDto } from '../../../types/educationAuthoring';
-import { archive, blank, normalize, plan, readBook, workbook } from './courseBook';
-import { unpack } from './pictureImport';
+import { archive, blank, normalize, plan, workbook } from './courseBook';
+import { inspectBatch } from './courseBatch';
 
 type Picture={key:string;names:string[];category:string;credit:string;version:string};
 type Library={pictures:Picture[];links:{itemId:string;key:string}[]};
@@ -58,24 +58,25 @@ export function CourseWorkbook({onCreated,zh}:{onCreated:(id:string)=>Promise<vo
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false);
   const [error,setError]=useState(''),[selection,setSelection]=useState<string>();
   const [courses,setCourses]=useState<EducationCourseDto[]>([]);
-  const [draft,setDraft]=useState<Plan>();
+  const [queue,setQueue]=useState<Plan[]>([]);
+  const [done,setDone]=useState<string[]>([]);
   const [missing,setMissing]=useState<string[]>([]);
   async function run(task:()=>Promise<void>){
     setError('');setBusy(true);
     try {await task();} catch(e){ setError(e instanceof Error?e.message:'Check the workbook and try again.'); }
     finally {setBusy(false);}
   }
-  async function inspect(file:File){
-    setDraft(undefined);
-    const tables=await readBook(file), next=plan(tables);
+  async function inspect(files: File[]){
+    setQueue([]); setDone([]); setMissing([]);
+    const plans=await inspectBatch(files);
     const lib=await library();
-    setMissing([...new Set(next.rows.map(r=>r[3]).filter(k=>k&&k!=='-'&&!lib.pictures.some(p=>p.key===k)))]);
-    setDraft(next);
+    const keys=new Set(lib.pictures.map(p=>p.key));
+    setMissing([...new Set(plans.flatMap(d=>d.rows.map(r=>r[3])).filter(k=>k&&k!=='-'&&!keys.has(k)))]);
+    setQueue(plans);
   }
   async function create(value:Plan){
     const result=await api.createStudyCourseDraft(value.input);
-    if(result.alreadyExists) {setDraft(undefined);throw Error('An identical draft exists. No changes were made.');}
-    setDraft(undefined);
+    if(result.alreadyExists) return;
     try{
       if(value.subjectCode||value.learningStage) await api.updateCourseAudience(result.courseId,{
         languageCode:value.input.languageCode,subjectCode:value.subjectCode||null,learningStage:value.learningStage||null,
@@ -94,31 +95,43 @@ export function CourseWorkbook({onCreated,zh}:{onCreated:(id:string)=>Promise<vo
         }
       }
     }catch{throw Error('The draft was created. Review its audience, hints and images in Courses before publishing.');}
-    await onCreated(result.courseId);setOpen(false);
+    return result.courseId;
+  }
+  async function importBatch(){
+    let last: string | undefined;
+    for (const draft of queue) {
+      const id=await create(draft);
+      if(id) last=id;
+      setDone(prev=>[...prev,draft.input.title+(id?' · Created':' · Already exists, check draft')]);
+      setQueue(prev=>prev.slice(1));
+    }
+    if(last) {setOpen(false);await onCreated(last);}
   }
   const selected=courses.find(c=>c.id===selection);
   return <>
     <Button icon={<FileExcelOutlined/>} onClick={()=>{setOpen(true);void run(async()=>setCourses(await api.listCourses()));}}>
       {zh?'课程工作簿':'Course workbook'}
     </Button>
-    <Modal title={zh?'课程工作簿':'Course workbook'} open={open} footer={null} closable={!busy} onCancel={()=>{if(!busy)setOpen(false);}}>
+    <Modal title={zh?'课程工作簿':'Course workbook'} open={open} footer={null} closable={!busy} onCancel={()=>{if(!busy){setOpen(false);setQueue([]);setDone([]);}}}>
       <Space direction="vertical" size="middle" style={{width:'100%'}}>
-        <Typography.Text>One course per workbook · up to 50 unique words. Fill Courses, Units and Words. Images are optional.</Typography.Text>
+        <Typography.Text>{zh?'每批最多12个工作簿，每份一门课程，最多50个词。':'Select up to 12 workbooks or a ZIP. Each workbook holds one course with up to 50 unique words.'}</Typography.Text>
         <Button icon={<DownloadOutlined/>} onClick={()=>save(workbook(blank()),'MemoPal-template.xlsx')}>Excel template</Button>
-        <input type="file" aria-label="Import course" accept=".xlsx,.zip" disabled={busy} onChange={e=>{
-          const file=e.target.files?.[0];e.target.value='';
-          if(file) void run(async()=>{
-            setDraft(undefined);
-            if(!/\.zip$/i.test(file.name))return inspect(file);
-            const books=await unpack(file,/\.xlsx$/i);
-            if(books.size!==1)throw Error('Include one workbook in the ZIP.');
-            await inspect(new File([...books.values()],'course.xlsx'));
-          });
+        <input type="file" multiple aria-label="Import course" accept=".xlsx,.zip" disabled={busy} onChange={e=>{
+          const files=Array.from(e.target.files??[]);e.target.value='';
+          if(files.length) void run(()=>inspect(files));
         }}/>
-        {draft && <><strong>{draft.input.title} · {draft.input.languageCode} · {draft.rows.length} words</strong>
-          <div style={{maxHeight:195,overflow:'auto'}}>{draft.input.units.map((u,i)=><p key={i}>{u.title} · {u.entries.map(e=>e.text).join(', ')}</p>)}</div>
-          {missing.length>0 && <Alert type="warning" message={'Missing image keys · '+missing.join(', ')} description="Import will continue. Add missing images later in Word images. ZIP artwork is never automatically made public."/>}
-          <Button loading={busy} type="primary" onClick={()=>void run(()=>create(draft))}>Create private draft</Button></>}
+        {done.map(label=><Alert key={label} type="info" message={label}/>)}
+        {!!queue.length && <>
+          <strong>{queue.length} courses · {queue.reduce((n,d)=>n+d.input.units.length,0)} lessons · {queue.reduce((n,d)=>n+d.rows.length,0)} words</strong>
+          <div style={{maxHeight:320,overflow:'auto'}}>
+            {queue.map(d=><details key={d.input.title} open={queue.length===1}>
+              <summary style={{cursor:'pointer'}}>{d.input.title} · {d.rows.length}</summary>
+              {d.input.units.map((u,i)=><p key={i}>{u.title} · {u.entries.map(e=>e.text).join(', ')}</p>)}
+              <small>{d.rows.filter(r=>!r[3]||r[3]==='-').length} without artwork</small>
+            </details>)}
+          </div>
+          {missing.length>0 && <Alert type="warning" message={'Missing image keys · '+missing.join(', ')} description="Add missing images in Word images. ZIP artwork stays private."/>}
+          <Button loading={busy} type="primary" onClick={()=>void run(importBatch)}>{zh?'创建私人草稿':queue.length===1?'Create private draft':'Create private drafts'}</Button></>}
         <Typography.Text strong>Export a word course</Typography.Text>
         <Select placeholder="Select course" style={{width:'100%'}} value={selection} onChange={setSelection} options={courses.map(c=>({value:c.id,label:c.title}))}/>
         <Space wrap>{[false,true].map(zip=><Button key={String(zip)} disabled={busy||!selected} onClick={()=>{if(selected)void run(()=>exportCourse(selected,zip));}}>{zip?'Excel + images ZIP':'Excel only'}</Button>)}</Space>
