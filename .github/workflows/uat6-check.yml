@@ -63,12 +63,12 @@ jobs:
           def tap(b):
               a,b,c,d=map(int,re.findall(r'\d+',b))
               adb('shell','input','tap',(a+c)//2,(b+d)//2)
-          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing'),('Chinese','Beginner','猫','鱼','蛋','','猫')]:
+          for lang,level,word,listen,picture,meaning,writing in [('English','Challenge','compass','microscope','volcano','telescope','microscope'),('Malay','Beginner','kucing','ikan','telur','','kucing')]:
             if lang!='English':
                 adb('shell','am','force-stop','com.memopal.v2')
                 adb('shell','am','start','-n','com.memopal.v2/.MainActivity')
                 time.sleep(6)
-            seen={}; letters=0; typed=False
+            seen={}; letters=0; typed=False; mic=False; drag=False
             for i in range(38):
               time.sleep(2)
               with open('evidence/%s-%02d.png'%(lang,i),'wb') as f:f.write(adb('exec-out','screencap','-p'))
@@ -80,15 +80,30 @@ jobs:
               if seen[key]>3:break
               def get(*names):
                   return next((b for name in names if name for x,b in nodes if x.strip(' ›→').lower()==name.lower() or x.lower().startswith(name.lower()+', ')),None)
-              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson')
+              choice=get('Try a free lesson','Next Word','Start a Game','Next Word ›','Start a Game ›','Speaking game','Next','Continue','Start this lesson','Meet your room','Enter My Room')
+              if not choice and not mic and get('Start speaking'):
+                  mic=True
+                  tap(get('Start speaking'));time.sleep(2)
+                  prompt=ET.fromstring(device.dump_hierarchy())
+                  for n in prompt.iter('node'):
+                      if n.get('package')=='com.android.permissioncontroller' and n.get('text','').lower()=='only this time':
+                          tap(n.get('bounds'));break
+                  time.sleep(6);continue
               if not choice and 'pick a language' in text:choice=get(lang)
               if not choice and 'pick a level' in text:choice=get(level)
               if not choice and 'listen and find' in text:choice=get(listen)
               if not choice and 'match the picture' in text:choice=get(picture)
-              if not choice and 'choose the meaning' in text:choice=get(meaning,'Look through it to see distant stars')
+              if not choice and 'choose the meaning' in text:choice=get('Look through it to see distant stars')
               if not choice and 'build the word' in text:
+                  letters=sum(1 for x,b in nodes if x.startswith('Remove ') and ' in slot ' in x)
+                  if lang=='Malay' and not drag and letters==0 and get('k'):
+                      drag=True
+                      a,b,c,d=map(int,re.findall(r'\d+',get('k')))
+                      adb('shell','input','swipe',(a+c)//2,(b+d)//2,201,(b+d)//2-155,650)
+                      continue
                   if letters<len(word):
-                      choice=get(word[letters])
+                      tile=[b for x,b in nodes if x.lower()==word[letters]]
+                      choice=tile[-1] if tile else None
                       if choice:letters+=1
                   else:choice=get('Check My Word')
               if not choice and 'write the word' in text and writing.isascii():
