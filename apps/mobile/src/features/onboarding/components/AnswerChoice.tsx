@@ -36,6 +36,6 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   success: { backgroundColor: theme.successTint, borderColor: theme.successText },
   retry: { backgroundColor: theme.berryTint, borderColor: theme.berryDeep },
   icon: { position: 'absolute', right: 5, top: 5, alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: appRadii.pill },
-  phrase: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 5 },
+  phrase: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: appSpacing.fine },
   label: { ...appTextStyles.figmaLabel, maxWidth: '100%', textAlign: 'center', color: theme.ink },
 }));
