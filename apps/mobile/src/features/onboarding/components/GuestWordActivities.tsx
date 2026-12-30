@@ -1,6 +1,7 @@
 import { useWordPictures } from '@/features/education/components/WordPicture';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { spokenPrompt, promptLocale, speakingExample } from '../utils/spokenWord';
+import { distinctPictureChoices } from '../utils/answerTokens';
 import { AnswerChoice } from './AnswerChoice';
 import { dropTile, type TileRect, clearSlot, placeTile, shuffledChoices, spellingRetrySlots } from '../utils/wordGameBoard';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -167,8 +168,10 @@ export function GuestWordGame({ trial, activity, words, word, language, onBack, 
   const hasSpellingClue = !!findPicture(word.name, word.id) || (!!word.meaning.trim() && word.meaning.trim() !== word.name.trim())
     || !!vocabularyArtwork(word.id, language) || !!vocabularyArtwork(word.name, language)
     || !!(word.image && (word.image.startsWith('/content/course-cover/') || guestStarterWordImages[word.image]));
-  const [options] = useState(() => shuffledChoices(guestActivityOptions(words, activity)));
-  const illustratedOptions = listen && options.every(option => findPicture(option.name, option.id) !== null && (
+  const [choices] = useState(() => shuffledChoices(guestActivityOptions(words, activity)));
+  const imageKey = (item: Word) => findPicture(item.name, item.id)?.key ?? item.image;
+  const options = kind === 'picture' ? distinctPictureChoices(choices, words, word, imageKey) : choices;
+  const illustratedOptions = listen && new Set(options.map(imageKey).filter(Boolean)).size === options.map(imageKey).filter(Boolean).length && options.every(option => findPicture(option.name, option.id) !== null && (
     !!findPicture(option.name, option.id) ||
     !!vocabularyArtwork(option.id, option.languageCode ?? language) || !!vocabularyArtwork(option.name, option.languageCode ?? language)
     || !!(option.image && (option.image.startsWith('/content/course-cover/') || guestStarterWordImages[option.image]))));

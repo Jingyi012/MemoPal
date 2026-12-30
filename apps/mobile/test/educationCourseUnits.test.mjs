@@ -51,3 +51,28 @@ test('the course map keeps cross-unit and unassigned published lessons accessibl
   assert.deepEqual(result.unassigned.map(({ id }) => id), ['unassigned']);
   assert.deepEqual(mapCourseAssessments(course, []).unassigned, course.assessments);
 });
+
+import { answerTokens, distinctPictureChoices } from '../src/features/onboarding/utils/answerTokens.ts';
+
+test('listening retains the distinguishing word in every superlative', () => {
+  const labels = ['the fastest', 'the tallest', 'the shortest', 'the heaviest', 'the coldest', 'di atas', '真正的友情'];
+  assert.deepEqual(labels.map(label => answerTokens(label).join(' ')), labels);
+  assert.deepEqual(answerTokens('the  tallest'), ['the', 'tallest']);
+});
+
+test('cached page titles cannot override authored lesson order or move completion', () => {
+  const ids = ['95', '95-96', '96-97', '98-99', '99-100', '101', '102-104'];
+  const course = { objectives: ids.map(id => ({ id })), units: [{id: 'unit10', position: 10, objectiveIds: ids}],
+    assessments: [...ids].sort().map(id => ({ id })) };
+  const lessons = ids.map(id => ({ assessmentId: id, isComplete: id === '101', objectives: [{ objectiveId: id }] }));
+  const result = mapCourseAssessments(course, lessons);
+  assert.deepEqual(result.units[0].assessments.map(item => item.id), ids);
+  assert.equal(result.byAssessment.get('101').isComplete, true);
+  assert.equal(course.assessments[0].id, '101');
+});
+
+test('replace distractors even when the entire initial set shares the picture', () => {
+  const words = ['开学日', '周会', '告诉', '河流', '学校'].map((name, i) => ({ id: String(i), name, image: i < 3 ? 'assembly' : name }));
+  const result = distinctPictureChoices(words.slice(0, 3), words, words[1], item => item.image);
+  assert.deepEqual(result.map(x => x.name), ['河流', '周会', '学校']);
+});

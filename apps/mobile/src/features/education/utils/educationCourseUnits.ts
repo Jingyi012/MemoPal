@@ -33,7 +33,11 @@ export function mapCourseAssessments(
   const byAssessment = new Map(lessons.map((lesson) => [lesson.assessmentId, lesson]));
   const units = groups.map((group) => ({ ...group, assessments: [] as EducationPublicCourseDetail['assessments'][number][] }));
   const unassigned: EducationPublicCourseDetail['assessments'][number][] = [];
-  for (const assessment of course.assessments) {
+  // Progress follows the authored path even when the cached course was sorted by title.
+  const rank = new Map(lessons.map((lesson, i) => [lesson.assessmentId, i]));
+  const ordered = [...course.assessments].sort((a, b) =>
+    (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+  for (const assessment of ordered) {
     const firstUnit = byAssessment.get(assessment.id)?.objectives.reduce((first, { objectiveId }) =>
       Math.min(first, unitForObjective.get(objectiveId) ?? Infinity), Infinity) ?? Infinity;
     const target = units[firstUnit]?.assessments ?? unassigned;
