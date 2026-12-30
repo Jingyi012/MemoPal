@@ -34,6 +34,7 @@ public sealed class PostgresWorkbookTests
             await db.SaveChangesAsync();
             var services = new ServiceCollection();
             services.AddSingleton<IAppDbContext>(db);
+            services.AddSingleton<IWorkbookPictures>(new WorkbookPictures(db, new HashSet<string> { "pencil" }));
             services.AddMediatR(typeof(ImportWorkbooksHandler).Assembly);
             await using var provider = services.BuildServiceProvider();
             var sender = provider.GetRequiredService<ISender>();
@@ -93,6 +94,28 @@ public sealed class PostgresWorkbookTests
             await handler.Handle(replay, default);
             Assert.All((await handler.Handle(replay, default)).Data!, item => Assert.True(item.AlreadyExists));
             Assert.Equal(3, await db.EducationCourseUnits.CountAsync(x => x.CourseId == course.Id));
+            Assert.True(await db.EducationObjectives.AnyAsync(x => x.Id == original.Id && x.UnitId == original.UnitId));
+
+            var queue = new WorkbookQueue(db, true);
+            var jobs = new WorkbookJobs(db, sender, queue);
+            var fourth = new CourseWorkbook("School · 4 · Garden", "en",
+                [new("Plants", false, [new("leaf")])], DestinationId: course.Id);
+            var request = new QueueWorkbooksCommand("owner", new([replay.Batch, new([fourth], true)]), true);
+            await Assert.ThrowsAsync<AppException>(() => jobs.Handle(request, default));
+            var editor = await db.Users.SingleAsync(x => x.Id == "owner");
+            editor.Role = MemoPal.Domain.Common.UserRoles.Admin;
+            await db.SaveChangesAsync();
+            var disabled = new WorkbookJobs(db, sender, new WorkbookQueue(db, false));
+            await Assert.ThrowsAsync<AppException>(() => disabled.Handle(request, default));
+            Assert.Equal("queued", (await jobs.Handle(request, default)).Data!.State);
+            Assert.Equal("idle", (await queue.Latest("another", default)).State);
+            await Assert.ThrowsAsync<ConflictAppException>(() => jobs.Handle(request, default));
+            Assert.True(await queue.ProcessOne(jobs, default));
+            Assert.Equal(1, (await queue.Latest("owner", default)).Completed);
+            Assert.True(await queue.ProcessOne(jobs, default));
+            Assert.Equal("done", (await queue.Latest("owner", default)).State);
+            Assert.False(await queue.ProcessOne(jobs, default));
+            Assert.Equal(4, await db.EducationCourseUnits.CountAsync(x => x.CourseId == course.Id));
             Assert.True(await db.EducationObjectives.AnyAsync(x => x.Id == original.Id && x.UnitId == original.UnitId));
         }
         finally

@@ -155,6 +155,12 @@ builder.Services.AddScoped<MemoPal.Application.Features.Education.Authoring.IWor
     new MemoPal.Infrastructure.Persistence.WorkbookPictures(
         services.GetRequiredService<MemoPal.Infrastructure.Persistence.AppDbContext>(),
         MemoPal.Api.Controllers.SchoolPictures.All.Select(p => p.Key).ToHashSet()));
+var workbookUat = builder.Environment.IsEnvironment("UAT");
+builder.Services.AddScoped(sp => new MemoPal.Infrastructure.Persistence.WorkbookQueue(
+    sp.GetRequiredService<MemoPal.Infrastructure.Persistence.AppDbContext>(), workbookUat));
+builder.Services.AddScoped<IWorkbookQueue>(sp => sp.GetRequiredService<MemoPal.Infrastructure.Persistence.WorkbookQueue>());
+builder.Services.AddScoped<MemoPal.Application.Features.Education.Authoring.WorkbookJobs>();
+if (workbookUat) builder.Services.AddHostedService<MemoPal.Infrastructure.Persistence.WorkbookWorker>();
 builder.Services.AddScoped<AdminBootstrapper>();
 var seedEducationStarterCatalog = builder.Configuration.GetValue(
     $"{EducationStarterCatalogOptions.SectionName}:Enabled", true);
