@@ -52,7 +52,7 @@ test('the course map keeps cross-unit and unassigned published lessons accessibl
   assert.deepEqual(mapCourseAssessments(course, []).unassigned, course.assessments);
 });
 
-import { answerTokens } from '../src/features/onboarding/utils/answerTokens.ts';
+import { answerTokens, distinctPictureChoices } from '../src/features/onboarding/utils/answerTokens.ts';
 
 test('listening retains the distinguishing word in every superlative', () => {
   const labels = ['the fastest', 'the tallest', 'the shortest', 'the heaviest', 'the coldest', 'di atas', '真正的友情'];
@@ -69,4 +69,10 @@ test('cached page titles cannot override authored lesson order or move completio
   assert.deepEqual(result.units[0].assessments.map(item => item.id), ids);
   assert.equal(result.byAssessment.get('101').isComplete, true);
   assert.equal(course.assessments[0].id, '101');
+});
+
+test('replace distractors even when the entire initial set shares the picture', () => {
+  const words = ['开学日', '周会', '告诉', '河流', '学校'].map((name, i) => ({ id: String(i), name, image: i < 3 ? 'assembly' : name }));
+  const result = distinctPictureChoices(words.slice(0, 3), words, words[1], item => item.image);
+  assert.deepEqual(result.map(x => x.name), ['河流', '周会', '学校']);
 });
