@@ -37,10 +37,15 @@ public sealed class GetEducationPublicCourseHandler(IAppDbContext db)
                 assessment.Status == EducationAssessmentStatuses.Published && assessment.IsPublicPractice)
             .Join(db.EducationQuestions.AsNoTracking().Where(question => !question.IsDeleted && supportedTypes.Contains(question.Type)),
                 assessment => assessment.Id, question => question.AssessmentId,
-                (assessment, question) => new { assessment.Id, assessment.Title, PublishedAt = assessment.PublishedAt!.Value, question.Type })
+                (assessment, question) => new { assessment.Id, assessment.Title, PublishedAt = assessment.PublishedAt!.Value, question.Type, question.ObjectiveId })
             .ToListAsync(ct);
+        var outline = await EducationCourseOutlineReader.Read(db, course.Id, ct);
+        var order = outline.SelectMany(unit => unit.ObjectiveIds)
+            .Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index, StringComparer.Ordinal);
+        // Follow the last prerequisite, just like guided progress. Never sort page labels as text.
         var assessments = rows.GroupBy(row => new { row.Id, row.Title, row.PublishedAt })
-            .OrderBy(group => group.Key.Title)
+            .OrderBy(group => group.Max(row => order.GetValueOrDefault(row.ObjectiveId, int.MaxValue)))
+            .ThenBy(group => group.Key.PublishedAt).ThenBy(group => group.Key.Id)
             .Select(group => new EducationPublicAssessmentSummaryDto(group.Key.Id, group.Key.Title, group.Key.PublishedAt,
                 group.Count(), group.Select(row => row.Type).Distinct().Order().ToArray()))
             .ToArray();
@@ -89,12 +94,13 @@ public sealed class GetEducationPublicCourseHandler(IAppDbContext db)
                 .ToDictionaryAsync(memorySet => memorySet.Id, ct);
         return ApiResponse<EducationPublicCourseDetailDto>.Ok(new(course.Id, course.Title,
             author, course.PublishedAt, assessments,
-            objectives.Select(objective => new EducationPublicObjectiveDto(
+            objectives.OrderBy(o => order.GetValueOrDefault(o.Id, int.MaxValue))
+                .Select(objective => new EducationPublicObjectiveDto(
                 objective.Id, objective.Title,
                 objective.RecommendedMemorySetId is { } id ? recommended.GetValueOrDefault(id) : null,
                 itemsByObjective.GetValueOrDefault(objective.Id) ?? [])).ToArray(), isSaved,
             course.UserId == "system", course.SubjectCode, course.LearningStage, course.LanguageCode,
-            await EducationCourseOutlineReader.Read(db, course.Id, ct), course.Description,
+            outline, course.Description,
             await MemoryCourseSourceReader.ReadAsync(db, q.UserId, course.Id, ct), course.CoverImagePath));
     }
 }

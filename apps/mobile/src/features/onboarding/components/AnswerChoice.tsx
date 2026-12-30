@@ -5,6 +5,7 @@ import { appIconSizes, appRadii, appSpacing, appTextStyles } from '@/theme/desig
 import { useTranslation } from '@/core/i18n/useTranslation';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Word } from '../types/guestStarter.types';
+import { answerTokens } from '../utils/answerTokens';
 import { GuestWordArt } from './GuestStarterArt';
 
 export function AnswerChoice({ word, language, label, size, result, disabled, onPress, grid }: {
@@ -18,7 +19,10 @@ export function AnswerChoice({ word, language, label, size, result, disabled, on
     android_ripple={{ color: theme.mintTint }} style={[styles.base, grid && styles.grid, result === true && styles.success,
       result === false && styles.retry]}>
     {size ? <GuestWordArt word={word} language={word.languageCode ?? language} size={size} showFallback={false} /> : null}
-    <Text style={styles.label}>{label}</Text>
+    <View style={styles.phrase} accessible={false}>
+      {answerTokens(label).map((token, index) =>
+        <Text key={index} style={styles.label}>{token}</Text>)}
+    </View>
     {result !== undefined && <View style={[styles.icon, { backgroundColor: result ? theme.successText : theme.berryDeep }]}>
       <Icon size={appIconSizes.medium} color={theme.paper} />
     </View>}
@@ -32,5 +36,6 @@ const useStyles = createThemedStyles(theme => StyleSheet.create({
   success: { backgroundColor: theme.successTint, borderColor: theme.successText },
   retry: { backgroundColor: theme.berryTint, borderColor: theme.berryDeep },
   icon: { position: 'absolute', right: 5, top: 5, alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: appRadii.pill },
-  label: { ...appTextStyles.figmaLabel, textAlign: 'center', color: theme.ink },
+  phrase: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 5 },
+  label: { ...appTextStyles.figmaLabel, maxWidth: '100%', textAlign: 'center', color: theme.ink },
 }));
