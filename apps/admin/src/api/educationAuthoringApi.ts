@@ -6,7 +6,22 @@ import type { EducationCourseOutlineDto, EducationCourseOutlineRequest } from '.
 import type { ApiResponse } from '../types/api';
 import type { EducationAssessmentDto, EducationCourseDto, EducationLearnerStudyItemDto, EducationObjectiveDto, EducationQuestionRequest, EducationStudyItemAuthorDto, EducationStudyItemImportResult, EducationStudyItemRequest } from '../types/educationAuthoring';
 
+export type WorkbookJob = {
+  state: 'idle' | 'queued' | 'running' | 'done' | 'failed';
+  completed: number;
+  total: number;
+  problem: string | null;
+};
+
 export const educationAuthoringApi = {
+  async latestWorkbookJob() {
+    return (await apiClient.get<ApiResponse<WorkbookJob>>('/v1/education/workbooks/jobs/latest')).data.data;
+  },
+  async queueWorkbooks(batches: CourseWorkbookInput[][]) {
+    const request = { batches: batches.map(books => ({ books, confirmPublicAppend: true })) };
+    return (await apiClient.post<ApiResponse<WorkbookJob>>('/v1/education/workbooks/jobs', request,
+      { timeout: 120000 })).data.data;
+  },
   async previewWorkbooks(books: CourseWorkbookInput[]) {
     const { data } = await apiClient.post<ApiResponse<WorkbookPreview>>('/v1/education/workbooks/preview', { books });
     return data.data;

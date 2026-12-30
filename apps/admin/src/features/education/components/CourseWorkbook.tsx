@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { previewYear, runYear, type YearPlan } from './yearBatch';
+import { addYearPicture } from '../../../api/yearArt';
+import { raster } from './pictureImport';
+import { useRef, useState } from 'react';
 import { Alert, Button, Modal, Select, Space, Typography, Upload } from 'antd';
 import { DownloadOutlined, FileExcelOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,23 +25,38 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
   const { user } = useAuth();
   const client = useQueryClient();
   const queryKey = educationAuthoringKeys.courses(user?.id ?? '');
+  const [year, setYear] = useState<YearPlan>();
+  const [step, setStep] = useState('');
+  const locked = useRef(false);
   const [summary, setSummary] = useState('');
   const courses = useQuery({
     queryKey,
     queryFn: () => api.listCourses(),
     enabled: open && !!user,
   });
+  const jobKey = ['workbook-job', user?.id] as const;
+  const job = useQuery({
+    queryKey: jobKey,
+    queryFn: () => api.latestWorkbookJob(),
+    enabled: open && !!user && isPilotHost(),
+    refetchInterval: (q) => ['queued', 'running'].includes(q.state.data?.state ?? '') ? 5000 : false,
+  });
+  const active = job.data?.state === 'queued' || job.data?.state === 'running';
   const selected = courses.data?.find((course) => course.id === selection);
   const append = !!batch?.preview.targets[0];
   const title = zh ? '课程工作簿' : 'Course workbook';
 
   function reset() {
     setBatch(undefined);
+    setYear(undefined);
+    setStep('');
     setSummary('');
     setError('');
   }
 
   async function run(task: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
     setError('');
     setBusy(true);
     try {
@@ -46,6 +64,7 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
     } catch (cause) {
       setError(workbookError(cause, zh));
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   }
@@ -62,6 +81,27 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
     }));
     const preview = await api.previewWorkbooks(books);
     setBatch({ books, preview });
+  }
+
+  async function processYear(file?: File) {
+    const plan = year;
+    reset();
+    try {
+      if (file) {
+        setYear(await previewYear(file, api));
+      } else if (plan) {
+        await runYear(plan, api, async (key, image) => {
+          await addYearPicture(key, await raster(image));
+        }, setStep);
+        setSummary(zh ? '服务器已接收。可以关闭页面。' : 'Server accepted the job. You can close this page.');
+      }
+    } catch (cause) {
+      const detail = cause instanceof Error && cause.name === 'Error' ? cause.message : '';
+      setError((zh ? '请先查看任务状态，再选择原 ZIP。' : 'Check job status before selecting the same ZIP again. ') + detail);
+    } finally {
+      setStep('');
+      if (!file) await client.invalidateQueries({ queryKey: jobKey });
+    }
   }
 
   async function submit() {
@@ -140,6 +180,34 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
               </Button>
             )}
           </Space>
+          {isPilotHost() && (
+            <Upload accept=".zip" disabled={busy} showUploadList={false} beforeUpload={(file) => {
+              void run(() => processYear(file));
+              return false;
+            }}>
+              <Button disabled={busy}>{zh ? '预览三年级全年 ZIP（第九单元起）' : 'Preview Year 3 ZIP · Units 9 onward'}</Button>
+            </Upload>
+          )}
+          {isPilotHost() && job.isError && <Alert type="warning"
+            message={zh ? '无法读取任务状态' : 'Cannot read job status'}
+            action={<Button onClick={() => void job.refetch()}>{zh ? '重试' : 'Retry'}</Button>} />}
+          {isPilotHost() && job.data && job.data.state !== 'idle' && (
+            <Alert type={active ? 'info' : job.data.state === 'done' ? 'success' : 'error'}
+              message={`${zh ? '最近任务' : 'Latest job'} · ${job.data.state} · ${job.data.completed}/${job.data.total}`}
+              description={job.data.problem ? (zh ? '检查权限、图片和课程顺序后重新预览。' : 'Check access, artwork and unit order before previewing again.') : undefined} />
+          )}
+          {step && <div role="status">{step}</div>}
+          {year && (
+            <Space direction="vertical">
+              {year.summary.map(line => <div key={line}>{line}</div>)}
+              <Alert type="warning" message={zh
+                ? `公开新增 ${year.missing.size} 张插图并按五批追加。已完成的批次会保留。请等服务器接收后再关闭页面。`
+                : `Publish ${year.missing.size} missing pictures and append in five batches. Completed batches remain saved. Keep this page open until the server accepts the job.`} />
+              <Button disabled={busy || active || !job.data || job.isError || job.isFetching} type="primary" onClick={() => void run(() => processYear())}>
+                {zh ? '确认非机密并追加到原课程' : 'Confirm non-confidential and append to original courses'}
+              </Button>
+            </Space>
+          )}
           {busy && (
             <Typography.Text role="status">{zh ? '正在处理，请稍候…' : 'Processing…'}</Typography.Text>
           )}

@@ -14,6 +14,19 @@ namespace MemoPal.Api.Controllers;
 [Route("v1/education")]
 public sealed class EducationAuthoringController(ISender sender) : ApiControllerBase(sender)
 {
+    [HttpPost("workbooks/jobs")]
+    [RequestSizeLimit(2_000_000)]
+    [Authorize(Roles = MemoPal.Domain.Common.UserRoles.Admin)]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> QueueWorkbooks([FromBody] WorkbookJobRequest request, CancellationToken ct) =>
+        Ok(await Sender.Send(new QueueWorkbooksCommand(GetUserIdOrThrow(), request, IsAdmin()), ct));
+
+    [HttpGet("workbooks/jobs/latest")]
+    [Authorize(Roles = MemoPal.Domain.Common.UserRoles.Admin)]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> LatestWorkbookJob(CancellationToken ct) =>
+        Ok(await Sender.Send(new LatestWorkbookJobQuery(GetUserIdOrThrow(), IsAdmin()), ct));
+
     [HttpPost("workbooks/preview")]
     [Authorize(Roles = MemoPal.Domain.Common.UserRoles.Admin)]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]
