@@ -17,6 +17,7 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Year3/*.zip" LogicalName="Year3.%(Filename)" />
     <EmbeddedResource Include="Security\StarterCourses\*.json" />
     <Content Remove="appsettings.Stripe.local.json" />
     <None Include="appsettings.Stripe.local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
