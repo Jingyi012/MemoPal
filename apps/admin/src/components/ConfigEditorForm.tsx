@@ -261,6 +261,7 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
   arrayItemLayout = "default",
 }) => {
   const { message } = App.useApp();
+  const formId = React.useId();
   const zh = React.useContext(ConfigProvider.ConfigContext).locale?.locale === 'zh-cn';
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -287,6 +288,7 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
     >
       <Spin spinning={loading || isSubmitting} wrapperClassName="portal-config-form">
         <Form
+          idPrefix={formId}
           schema={schema as any}
           uiSchema={uiSchema}
           formData={formData}

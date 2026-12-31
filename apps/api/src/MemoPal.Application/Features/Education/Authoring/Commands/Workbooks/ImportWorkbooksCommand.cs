@@ -7,7 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace MemoPal.Application.Features.Education.Authoring;
 
 public sealed record ImportWorkbooksCommand(string UserId, WorkbookBatch Batch, bool IsAdmin)
-    : IRequest<ApiResponse<WorkbookResult[]>>;
+    : IRequest<ApiResponse<WorkbookResult[]>>
+{
+    // Set by the worker only. HTTP requests always use the interactive limit.
+    internal bool Queued { get; init; }
+}
 
 public sealed class ImportWorkbooksHandler(IAppDbContext db, ISender sender, IWorkbookPictures pictures)
     : IRequestHandler<ImportWorkbooksCommand, ApiResponse<WorkbookResult[]>>
@@ -16,7 +20,7 @@ public sealed class ImportWorkbooksHandler(IAppDbContext db, ISender sender, IWo
     {
         if (!command.IsAdmin) throw new AppException("Administrator access required.", 403);
         var batch = command.Batch;
-        var destinations = batch.Validate();
+        var destinations = batch.Validate(command.Queued ? 30 : 12);
         if (batch.ConfirmPublicAppend != (destinations[0] != null))
             throw new ValidationAppException("workbook.confirm");
 
@@ -34,7 +38,7 @@ public sealed class ImportWorkbooksHandler(IAppDbContext db, ISender sender, IWo
                 {
                     ct.ThrowIfCancellationRequested();
                     results.Add(target is null
-                        ? await CreateDraft(command.UserId, book, links, ct)
+                        ? await CreateDraft(AuthoringValidation.SystemOwnerId, book, links, ct)
                         : await WorkbookAppend.Apply(db, command.UserId, book, target, links, existingLinks, ct));
                 }
                 await pictures.VerifyAsync(existingLinks, ct);

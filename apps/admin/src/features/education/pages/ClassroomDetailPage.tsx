@@ -1,6 +1,7 @@
+import { EducationResourceCreateButton } from '../components/EducationResourceCreateButton';
 import { useMemo, useState } from 'react';
 import { App, Button, Card, Col, Popconfirm, Row, Select, Space, Statistic, Switch, Table, Tabs, Tag, Typography } from 'antd';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import { useClassroomMembers, useEducationRelationships } from '../hooks/useEducationRelationships';
@@ -16,8 +17,11 @@ export default function ClassroomDetailPage() {
   const { classroomId = '' } = useParams();
   const { user } = useAuth();
   const { modal } = App.useApp();
-  const { t } = useEducationText();
-  const [activeTab, setActiveTab] = useState('overview');
+  const { t, language } = useEducationText();
+  const zh = language === 'zh-Hans';
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get('tab') ?? 'overview';
+  const setActiveTab = (tab:string) => setParams(previous=>{previous.set('tab',tab);return previous;},{replace:true});
   const relationships = useEducationRelationships(user?.id ?? '');
   const classroomQuery = relationships.classrooms;
   const classroom = classroomQuery.data?.find(item => item.id === classroomId);
@@ -28,7 +32,7 @@ export default function ClassroomDetailPage() {
   const linked = useClassroomCourses(user?.id ?? '', classroomId, ['owner', 'teacher', 'student'].includes(classroom?.role ?? ''));
   const [courseToLink, setCourseToLink] = useState<string>();
   const linkedIds = useMemo(() => new Set(linked.courses.data?.map(course => course.courseId) ?? []), [linked.courses.data]);
-  const availableCourses = (courses.courses.data ?? []).filter(course => !linkedIds.has(course.id));
+  const availableCourses = (courses.courses.data ?? []).filter(course => !course.isPlatformCourse && !linkedIds.has(course.id));
   const linkedRows = linked.courses.data ?? [];
   const memberCount = members.data?.filter(member => member.status === 'active').length;
 
@@ -45,9 +49,13 @@ export default function ClassroomDetailPage() {
   </Card>;
 
   const coursesSection = <Card title={t('classCourses')}>
+    {educator && <Typography.Paragraph type="secondary">{zh?'可关联你创建的个人课程。平台课程由所有管理员共同管理，不能直接关联班级。':'Link a course you own. Shared platform courses cannot be linked to a classroom.'}</Typography.Paragraph>}
     {educator && <Row gutter={[8, 8]} style={{ marginBottom: 16 }}>
-      <Col flex="1 1 240px"><Select aria-label={t('selectCourse')} placeholder={t('selectCourse')} value={courseToLink} onChange={setCourseToLink} style={{ width: '100%' }} options={availableCourses.map(course => ({ value: course.id, label: course.title }))} /></Col>
-      <Col><Button type="primary" disabled={!courseToLink} loading={linked.attach.isPending} onClick={() => courseToLink && linked.attach.mutate(courseToLink)}>{t('linkCourse')}</Button></Col>
+      <Col flex="1 1 240px"><Select showSearch optionFilterProp="label" loading={courses.courses.isPending} aria-label={t('selectCourse')} placeholder={t('selectCourse')} value={courseToLink} onChange={setCourseToLink} style={{ width: '100%' }} options={availableCourses.map(course => ({ value: course.id, label: course.title }))} /></Col>
+      <Col><Button type="primary" disabled={!courseToLink} loading={linked.attach.isPending} onClick={() => courseToLink && linked.attach.mutate(courseToLink,{onSuccess:()=>setCourseToLink(undefined)})}>{t('linkCourse')}</Button></Col>
+      <Col><EducationResourceCreateButton secondary label={zh?'新建课堂课程':'New classroom course'} noun={zh?'课程':'Course'}
+        loading={courses.createCourse.isPending}
+        onSubmit={async title=>{const created=await courses.createCourse.mutateAsync(title);setCourseToLink(created.id);}} /></Col>
     </Row>}
     {educator && courses.courses.isError && <Typography.Text role="alert" type="danger">{t('loadError')}</Typography.Text>}
     {educator && !courses.courses.isPending && availableCourses.length === 0 && linkedRows.length === 0 && <Typography.Paragraph type="secondary">{t('noOwnedCourses')}</Typography.Paragraph>}

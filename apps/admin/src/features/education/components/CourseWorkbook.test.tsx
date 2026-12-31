@@ -5,6 +5,7 @@ import { CourseWorkbook } from './CourseWorkbook';
 import { blank, plan } from './courseBook';
 
 const api = vi.hoisted(() => ({
+  latestWorkbookJob: vi.fn(async () => ({ state: 'idle' })),
   previewWorkbooks: vi.fn(),
   importWorkbooks: vi.fn(),
   listCourses: vi.fn(async () => []),
@@ -61,6 +62,6 @@ it('explains missing images in Chinese and prevents an incomplete draft', async 
   choose(true);
   await waitFor(() => expect(screen.getByText(/请先将缺失的图片/)).toBeInTheDocument());
   expect(screen.getByText('missing-key')).toBeInTheDocument();
-  expect(screen.queryByText('创建私人草稿')).toBeNull();
+  expect(screen.queryByText('创建平台草稿')).toBeNull();
   expect(api.importWorkbooks).not.toHaveBeenCalled();
 });

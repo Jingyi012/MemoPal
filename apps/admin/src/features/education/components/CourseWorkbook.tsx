@@ -1,8 +1,8 @@
-import { previewYear, runYear, type YearPlan } from './yearBatch';
-import { addYearPicture } from '../../../api/yearArt';
+import { previewBundle, queueBundle, type BundlePlan } from './workbookBundle';
+import { addWorkbookPicture } from '../../../api/workbookFiles';
 import { raster } from './pictureImport';
 import { useRef, useState } from 'react';
-import { Alert, Button, Modal, Select, Space, Typography, Upload } from 'antd';
+import { Alert, Button, Input, Modal, Select, Space, Typography, Upload } from 'antd';
 import { DownloadOutlined, FileExcelOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { educationAuthoringApi as api } from '../../../api/educationAuthoringApi';
@@ -11,7 +11,7 @@ import { inspectBatch } from './courseBatch';
 import { useAuth } from '../../../auth/AuthContext';
 import { educationAuthoringKeys } from '../hooks/useEducationAuthoring';
 import type { CourseWorkbookInput, WorkbookPreview } from '../../../types/educationAuthoring';
-import { exportCourse, isPilotHost, readPilot, save, type Plan } from './courseWorkbookFiles';
+import { exportCourse, save, type Plan } from './courseWorkbookFiles';
 import { workbookError } from './workbookErrors';
 
 type Props = { onCreated: (id: string) => Promise<void>; zh: boolean };
@@ -25,7 +25,8 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
   const { user } = useAuth();
   const client = useQueryClient();
   const queryKey = educationAuthoringKeys.courses(user?.id ?? '');
-  const [year, setYear] = useState<YearPlan>();
+  const [bundle, setBundle] = useState<BundlePlan>();
+  const [credit, setCredit] = useState('');
   const [step, setStep] = useState('');
   const locked = useRef(false);
   const [summary, setSummary] = useState('');
@@ -38,17 +39,22 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
   const job = useQuery({
     queryKey: jobKey,
     queryFn: () => api.latestWorkbookJob(),
-    enabled: open && !!user && isPilotHost(),
-    refetchInterval: (q) => ['queued', 'running'].includes(q.state.data?.state ?? '') ? 5000 : false,
+    enabled: open && !!user,
+    retry: false,
+    refetchInterval: (q) => (['queued', 'running'].includes(q.state.data?.state ?? '') ? 5000 : false),
   });
   const active = job.data?.state === 'queued' || job.data?.state === 'running';
   const selected = courses.data?.find((course) => course.id === selection);
   const append = !!batch?.preview.targets[0];
+  const jobLabels = zh
+    ? { idle: '空闲', queued: '等待处理', running: '正在导入', done: '已完成', failed: '导入失败' }
+    : { idle: 'Idle', queued: 'Queued', running: 'Importing', done: 'Completed', failed: 'Failed' };
   const title = zh ? '课程工作簿' : 'Course workbook';
 
   function reset() {
     setBatch(undefined);
-    setYear(undefined);
+    setBundle(undefined);
+    setCredit('');
     setStep('');
     setSummary('');
     setError('');
@@ -83,24 +89,32 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
     setBatch({ books, preview });
   }
 
-  async function processYear(file?: File) {
-    const plan = year;
+  async function processBundle(file?: File) {
+    const plan = bundle;
     reset();
     try {
       if (file) {
-        setYear(await previewYear(file, api));
+        setBundle(await previewBundle(file, api));
       } else if (plan) {
-        await runYear(plan, api, async (key, image) => {
-          await addYearPicture(key, await raster(image));
-        }, setStep);
+        await queueBundle(
+          plan,
+          api,
+          async (key, image) => {
+            await addWorkbookPicture(key, await raster(image), credit.trim());
+          },
+          setStep,
+        );
         setSummary(zh ? '服务器已接收。可以关闭页面。' : 'Server accepted the job. You can close this page.');
       }
     } catch (cause) {
-      const detail = cause instanceof Error && cause.name === 'Error' ? cause.message : '';
-      setError((zh ? '请先查看任务状态，再选择原 ZIP。' : 'Check job status before selecting the same ZIP again. ') + detail);
+      setError(workbookError(cause, zh));
     } finally {
       setStep('');
-      if (!file) await client.invalidateQueries({ queryKey: jobKey });
+      if (!file)
+        await Promise.all([
+          client.invalidateQueries({ queryKey: jobKey }),
+          client.invalidateQueries({ queryKey: ['word-pictures'] }),
+        ]);
     }
   }
 
@@ -174,43 +188,84 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
             >
               {zh ? '下载模板' : 'Excel template'}
             </Button>
-            {isPilotHost() && (
-              <Button disabled={busy} onClick={() => void run(() => preview(readPilot))}>
-                {zh ? '预览 UAT 三年级第二单元' : 'Preview Year 3 Unit 2 from UAT'}
-              </Button>
-            )}
           </Space>
-          {isPilotHost() && (
-            <Upload accept=".zip" disabled={busy} showUploadList={false} beforeUpload={(file) => {
-              void run(() => processYear(file));
+          <Typography.Text type="secondary">
+            {zh
+              ? '批量追加：按单元顺序打包最多 30 份工作簿，可附同名 WebP 插图。'
+              : 'Batch append: ZIP up to 30 workbooks in unit order and include optional WebP files named by picture key.'}
+          </Typography.Text>
+          <Upload
+            accept=".zip"
+            disabled={busy}
+            showUploadList={false}
+            beforeUpload={(file) => {
+              void run(() => processBundle(file));
               return false;
-            }}>
-              <Button disabled={busy}>{zh ? '预览三年级全年 ZIP（第九单元起）' : 'Preview Year 3 ZIP · Units 9 onward'}</Button>
-            </Upload>
+            }}
+          >
+            <Button disabled={busy}>{zh ? '预览批量追加 ZIP' : 'Preview unit ZIP'}</Button>
+          </Upload>
+          {job.isError && (
+            <Alert
+              type="warning"
+              message={zh ? '无法读取任务状态' : 'Cannot read job status'}
+              action={<Button onClick={() => void job.refetch()}>{zh ? '重试' : 'Retry'}</Button>}
+            />
           )}
-          {isPilotHost() && job.isError && <Alert type="warning"
-            message={zh ? '无法读取任务状态' : 'Cannot read job status'}
-            action={<Button onClick={() => void job.refetch()}>{zh ? '重试' : 'Retry'}</Button>} />}
-          {isPilotHost() && job.data && job.data.state !== 'idle' && (
-            <Alert type={active ? 'info' : job.data.state === 'done' ? 'success' : 'error'}
-              message={`${zh ? '最近任务' : 'Latest job'} · ${job.data.state} · ${job.data.completed}/${job.data.total}`}
-              description={job.data.problem ? (zh ? '检查权限、图片和课程顺序后重新预览。' : 'Check access, artwork and unit order before previewing again.') : undefined} />
+          {job.data && job.data.state !== 'idle' && (
+            <Alert
+              type={active ? 'info' : job.data.state === 'done' ? 'success' : 'error'}
+              message={`${zh ? '最近任务' : 'Latest job'} · ${jobLabels[job.data.state]} · ${job.data.completed}/${job.data.total}`}
+              description={
+                job.data.problem
+                  ? zh
+                    ? '检查权限、图片和课程顺序后重新预览。'
+                    : 'Check access, artwork and unit order before previewing again.'
+                  : undefined
+              }
+            />
           )}
           {step && <div role="status">{step}</div>}
-          {year && (
+          {bundle && (
             <Space direction="vertical">
-              {year.summary.map(line => <div key={line}>{line}</div>)}
-              <Alert type="warning" message={zh
-                ? `公开新增 ${year.missing.size} 张插图并按五批追加。已完成的批次会保留。请等服务器接收后再关闭页面。`
-                : `Publish ${year.missing.size} missing pictures and append in five batches. Completed batches remain saved. Keep this page open until the server accepts the job.`} />
-              <Button disabled={busy || active || !job.data || job.isError || job.isFetching} type="primary" onClick={() => void run(() => processYear())}>
+              <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+                {bundle.summary.map((line) => (
+                  <div key={line}>{line}</div>
+                ))}
+              </div>
+              <Alert
+                type="warning"
+                message={
+                  zh
+                    ? `将追加 ${bundle.summary.length} 个单元。先公开上传 ${bundle.missing.size} 张插图，若追加失败，图片仍会保留在图库。`
+                    : `Append ${bundle.summary.length} units. The ${bundle.missing.size} pictures published first will remain in the library even if the append fails.`
+                }
+              />
+              {bundle.missing.size > 0 && (
+                <Input
+                  value={credit}
+                  maxLength={250}
+                  onChange={(e) => setCredit(e.target.value)}
+                  placeholder={zh ? '插图版权所有者与授权（必填）' : 'Artwork owner and licence (required)'}
+                />
+              )}
+              <Button
+                disabled={
+                  busy ||
+                  active ||
+                  !job.data ||
+                  job.isError ||
+                  job.isFetching ||
+                  (bundle.missing.size > 0 && !credit.trim())
+                }
+                type="primary"
+                onClick={() => void run(() => processBundle())}
+              >
                 {zh ? '确认非机密并追加到原课程' : 'Confirm non-confidential and append to original courses'}
               </Button>
             </Space>
           )}
-          {busy && (
-            <Typography.Text role="status">{zh ? '正在处理，请稍候…' : 'Processing…'}</Typography.Text>
-          )}
+          {busy && <Typography.Text role="status">{zh ? '正在处理，请稍候…' : 'Processing…'}</Typography.Text>}
           {error && <Alert type="error" message={error} />}
           {summary && <Alert type="success" message={summary} />}
           {batch && (
@@ -265,8 +320,8 @@ export function CourseWorkbook({ onCreated, zh }: Props) {
                         ? '确认并发布追加单元'
                         : 'Confirm and publish units'
                       : zh
-                        ? '创建私人草稿'
-                        : 'Create private drafts'}
+                        ? '创建平台草稿'
+                        : 'Create platform drafts'}
                   </Button>
                 </>
               )}

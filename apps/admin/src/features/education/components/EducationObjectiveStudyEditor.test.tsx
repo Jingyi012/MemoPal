@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from 'antd';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -7,6 +8,9 @@ import type { EducationStudyItemAuthorDto } from '../../../types/educationAuthor
 
 const mocks = vi.hoisted(() => ({
   useEducationStudyItems: vi.fn(), useLearnerStudyItems: vi.fn(), apiImportCsv: vi.fn(), apiImportJson: vi.fn(),
+}));
+vi.mock('../../../api/workbookFiles', () => ({
+  workbookFiles: { library: async () => ({ pictures: [], links: [] }) },
 }));
 vi.mock('../hooks/useEducationStudyItems', () => ({ useEducationStudyItems: mocks.useEducationStudyItems, useLearnerStudyItems: mocks.useLearnerStudyItems }));
 vi.mock('../../../auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 'owner-1' } }) }));
@@ -21,7 +25,7 @@ function setup({ rows = [], wordCourse = false, loading = false, error = false }
     create: mutation(), update: mutation(), remove: mutation(), reorder: mutation(), publish: mutation(), retract: mutation(), setMetadata: mutation(),
   });
   mocks.useLearnerStudyItems.mockReturnValue({ data: [], isPending: false, isError: false });
-  return render(<AdminLanguageProvider><App><StudyItemEditor wordCourse={wordCourse} courseId="course-1" objective={{ id: 'objective-1', courseId: 'course-1', title: 'Spring', createdAt: '', recommendedMemorySetId: null, memoryContentType: 'LanguageItem', languageCode: 'zh-Hans', contentOrigin: 'Original', reviewStatus: 'Unreviewed' }} isPublic /></App></AdminLanguageProvider>);
+  return render(<QueryClientProvider client={new QueryClient()}><AdminLanguageProvider><App><StudyItemEditor wordCourse={wordCourse} courseId="course-1" objective={{ id: 'objective-1', courseId: 'course-1', title: 'Spring', createdAt: '', recommendedMemorySetId: null, memoryContentType: 'LanguageItem', languageCode: 'zh-Hans', contentOrigin: 'Original', reviewStatus: 'Unreviewed' }} isPublic /></App></AdminLanguageProvider></QueryClientProvider>);
 }
 async function chooseCsv(content = 'key,kind,primary,secondary,phonetic,extra,hint,position,language\nspring,LanguageItem,春天,季节,chūntiān,,,1,zh-Hans') {
   const file = new File([content], 'items.csv', { type: 'text/csv' });
@@ -31,8 +35,19 @@ async function chooseCsv(content = 'key,kind,primary,secondary,phonetic,extra,hi
 }
 
 describe('EducationObjectiveStudyEditor', () => {
+  it('submits the unrendered position and language for new words', async () => {
+    setup({ wordCourse: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Add word' }));
+    fireEvent.change(screen.getByRole('textbox', {name:'Content'}), {target:{value:'tiket'}});
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.useEducationStudyItems().create.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({primary:'tiket',position:1,kind:'LanguageItem',languageCode:'zh-Hans'})));
+  });
+
   it('validates the word lesson limit before submitting a new word', async () => {
     setup({ wordCourse: true });
+    expect(await screen.findByText(/Word images/)).toBeInTheDocument();
+    expect(screen.getByText(/Add your first word/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add word' }));
     const primary = document.querySelector('input[id$="primary"]') as HTMLInputElement;
     fireEvent.change(primary, { target: { value: 'a'.repeat(121) } });

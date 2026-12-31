@@ -1,3 +1,5 @@
+import {systemSections} from '../../../navigation/settingsSections';
+import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import AiConfigTab from "../../configs/components/AiConfigTab";
 import { ModalForm, ProFormText, ProTable } from "@ant-design/pro-components";
 import type { ActionType, ProColumns } from "@ant-design/pro-components";
@@ -17,17 +19,12 @@ import HelpFaqConfigTab from "../../configs/components/HelpFaqConfigTab";
 import PrivacyPolicyConfigTab from "../../configs/components/PrivacyPolicyConfigTab";
 import { useAdminSystemSettingsApi } from "../hooks/useAdminSystemSettingsApi";
 
-const SYSTEM_SETTINGS_SECTIONS = [
-  "ai",
-  "auth-login-methods",
-  "help-faq",
-  "privacy-policy",
-  "advanced",
-] as const;
-
-type SystemSettingsSection = (typeof SYSTEM_SETTINGS_SECTIONS)[number];
+type SystemSettingsSection = keyof ReturnType<typeof systemSections>;
+const SYSTEM_SETTINGS_SECTIONS = Object.keys(systemSections(false)) as SystemSettingsSection[];
 
 export default function SystemSettingsPage() {
+  const zh = useAdminLanguage().language==='zh-Hans';
+  const labels = systemSections(zh);
   const { message } = App.useApp();
   const screens = Grid.useBreakpoint();
   const queryClient = useQueryClient();
@@ -60,7 +57,7 @@ export default function SystemSettingsPage() {
         queryClient.invalidateQueries({ queryKey: ["admin-system-settings"] }),
         queryClient.invalidateQueries({ queryKey: ["config-editor", "system-setting", values.key.trim()] }),
       ]);
-      message.success("Setting saved");
+      message.success(zh?'设置已保存':'Setting saved');
       setOpen(false);
       actionRef.current?.reload();
     },
@@ -72,14 +69,14 @@ export default function SystemSettingsPage() {
   if (requestedSection === 'number-peg-definitions') return <Navigate replace to={adminPaths.configPractice} />;
 
   const columns: ProColumns<SystemSettingDto>[] = [
-    { title: "Key", dataIndex: "key" },
-    { title: "Value", dataIndex: "value", render: (_, record) => record.key.startsWith("ai.") ? "Manage in AI Configuration" : record.value },
-    { title: "Description", dataIndex: "description" },
-    { title: "Updated", dataIndex: "updatedAt", valueType: "dateTime" },
+    { title: zh?"设置键":"Key", dataIndex: "key" },
+    { title: zh?"设置值":"Value", dataIndex: "value", search:false, render: (_, record) => record.key.startsWith("ai.") ? (zh?'请到 AI 服务中管理' : 'Manage in AI Configuration') : record.value },
+    { title: zh?"说明":"Description", dataIndex: "description", search:false },
+    { title: zh?"更新时间":"Updated", dataIndex: "updatedAt", search:false, valueType: "dateTime" },
   ];
 
   return (
-    <PortalPageContainer title="System settings" description="Manage the app experience, service configuration and membership rules." eyebrow="Administration">
+    <PortalPageContainer title={zh?'系统设置':'System settings'} description={zh?'管理 AI 服务、登录方式和面向用户的帮助与隐私内容。':'Configure AI services, sign-in, help and privacy information.'} eyebrow={zh?'平台管理':'Administration'}>
       <Tabs
         activeKey={activeSection}
         onChange={handleSectionChange}
@@ -90,25 +87,25 @@ export default function SystemSettingsPage() {
           borderRadius: 12,
         }}
         items={[
-          { key: "ai", label: "AI Configuration", children: <AiConfigTab /> },
+          { key: "ai", label: labels["ai"], children: <AiConfigTab /> },
           {
             key: "auth-login-methods",
-            label: "Auth Login Methods",
+            label: labels["auth-login-methods"],
             children: <AuthLoginMethodsConfigTab />,
           },
           {
             key: "help-faq",
-            label: "Help & FAQ",
+            label: labels["help-faq"],
             children: <HelpFaqConfigTab />,
           },
           {
             key: "privacy-policy",
-            label: "Privacy Policy",
+            label: labels["privacy-policy"],
             children: <PrivacyPolicyConfigTab />,
           },
           {
             key: "advanced",
-            label: "Advanced (All Settings)",
+            label: labels["advanced"],
             children: (
               <>
                 <ProTable<SystemSettingDto>
@@ -122,7 +119,7 @@ export default function SystemSettingsPage() {
                       type="primary"
                       onClick={() => setOpen(true)}
                     >
-                      Add / Update
+                      {zh?'添加或更新':'Add / Update'}
                     </Button>,
                   ]}
                   request={async (params) => {
@@ -148,7 +145,7 @@ export default function SystemSettingsPage() {
                 />
 
                 <ModalForm<UpsertSystemSettingRequest>
-                  title="Upsert System Setting"
+                  title={zh?'添加或更新设置':'Add or update setting'}
                   open={open}
                   modalProps={{ destroyOnClose: true }}
                   onOpenChange={setOpen}
@@ -159,24 +156,24 @@ export default function SystemSettingsPage() {
                 >
                   <ProFormText
                     name="key"
-                    label="Key"
+                    label={zh?"设置键":"Key"}
                     rules={[{ required: true }]}
                     fieldProps={{
                       placeholder:
-                        "Enter setting key (e.g., feature.limits)",
+                        (zh?'输入设置键' : 'Enter setting key (e.g., feature.limits)'),
                     }}
                   />
                   <ProFormText
                     name="value"
-                    label="Value"
+                    label={zh?"设置值":"Value"}
                     rules={[{ required: true }]}
-                    fieldProps={{ placeholder: "Enter setting value" }}
+                    fieldProps={{ placeholder: (zh?'输入设置值' : 'Enter setting value') }}
                   />
                   <ProFormText
                     name="description"
-                    label="Description"
+                    label={zh?"说明":"Description"}
                     fieldProps={{
-                      placeholder: "Enter setting description (optional)",
+                      placeholder: (zh?'输入设置说明（选填）' : 'Enter setting description (optional)'),
                     }}
                   />
                 </ModalForm>

@@ -1,3 +1,5 @@
+import './workspace.css';
+import { WorkspaceSearch } from './WorkspaceSearch';
 import {
   ApartmentOutlined,
   BarChartOutlined,
@@ -65,7 +67,8 @@ export default function Layout() {
     queryFn: educationRelationshipsApi.listGuardianLinks,
     enabled: !!userId,
   });
-  const menuItems = portalMenu(isAdmin, isVerifiedGuardian(userId, links.data ?? []), language === 'zh-Hans');
+  const guardian = isVerifiedGuardian(userId, links.data ?? []);
+  const menuItems = portalMenu(isAdmin, guardian, language === 'zh-Hans');
   const section = isAdmin ? learningSection(location.pathname) : undefined;
   const profileContent = <div className="education-profile-popover">
     {user?.email && <>
@@ -108,6 +111,7 @@ export default function Layout() {
         route={{ routes: mapMenuWithIcons(menuItems) }}
         menuItemRender={(item, dom) => item.path ? <Link to={item.path} aria-label={item.name} title={item.name}>{dom}</Link> : dom}
         actionsRender={() => [
+          ...(isAdmin ? [<WorkspaceSearch key="find" guardian={guardian} zh={language==='zh-Hans'}/>] : []),
           <Dropdown key="language" trigger={['click']} placement="topLeft" menu={{
             selectable: true, selectedKeys: [language],
             items: [{ key: 'zh-Hans', label: t('zhHans') }, { key: 'en', label: t('english') }],

@@ -1,3 +1,4 @@
+import { LessonWordRow } from './LessonWordRow';
 import { WordPictures } from './WordPictures';
 import { spreadsheet } from './pictureImport';
 import { EducationStudyIllustrationFields } from './EducationStudyIllustrationFields';
@@ -60,9 +61,15 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
   const resetForm = () => { setEditing(null); form.resetFields(); setIsComposing(false); composingRef.current = false; };
   const beginCreate = () => { form.setFieldsValue({ stableKey: null, position: rows.length + 1, kind: selectedType, primary: '', secondary: '', phonetic: '', extra: '', hint: '', mediaRef: null, languageCode: objective.languageCode }); setEditing('new'); };
   const beginEdit = (item: EducationStudyItemAuthorDto) => { form.setFieldsValue({ stableKey: item.stableKey, position: item.position, kind: item.kind, primary: item.primary, secondary: item.secondary, phonetic: item.phonetic, extra: item.extra, hint: item.hint, mediaRef: item.mediaRef, languageCode: item.languageCode }); setEditing(item.id); };
-  const handleSave = async (value: EducationStudyItemRequest) => {
+  const handleSave = async () => {
     if (composingRef.current) return;
+    // onFinish only returns registered controls. Include position, kind, key and language set when editing began.
+    const value = form.getFieldsValue(true) as EducationStudyItemRequest;
     const errors = validateStudyItem(value);
+    if (errors.primary === 'position:invalid') {
+      message.error(zh ? '词条顺序无效，请重新打开词条。' : 'Invalid word position. Reopen this item.');
+      return;
+    }
     if (Object.keys(errors).length) { form.setFields(Object.entries(errors).map(([name, code]) => ({ name: name as 'primary' | 'secondary' | 'phonetic' | 'extra' | 'hint', errors: [code === 'primary:required' ? t('requiredPrimary') : t('overLimit')] }))); return; }
     if (editing === 'new') await data.create.mutateAsync(value);
     else if (editing) await data.update.mutateAsync({ itemId: editing, input: value });
@@ -150,9 +157,7 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
     <Button aria-label={addLabel} icon={<PlusOutlined />} type="primary" onClick={beginCreate}>{addLabel}</Button>
   </Space>;
 
-  return <Card className="education-study-editor" title={wordCourse ? (zh ? '词表' : 'Word list') : `${t('studyContent')} · ${t(typeHint.label)}`} extra={<div className="education-study-card-actions">{headerActions}</div>}>
-    {wordCourse && <WordPictures rows={ordered} refsByKey={refsByKey} />}
-    {!wordCourse && <Typography.Paragraph type="secondary">{t(typeHint.description)}{' · '}{t(typeHint.fit === 'ordinaryPractice' ? typeHint.fit : (selectedType === 'NumberDate' || selectedType === 'FormulaSymbols' ? 'suitablePeg' : selectedType === 'VerbatimText' || selectedType === 'LabelDiagram' ? 'suitablePalace' : typeHint.fit))}</Typography.Paragraph>}
+  const metadata = <>
     <Form layout="vertical" className="education-study-metadata">
       <Space wrap align="start" className="education-study-metadata-fields">
         <Form.Item hidden={wordCourse && selectedType === 'LanguageItem'} label={t('memoryType')}><Select aria-label={t('memoryType')} value={selectedType} onChange={changeType} options={contentTypes.filter(value => !wordCourse || value === 'LanguageItem' || value === selectedType).map(value => ({ value, label: t(typeText[value].label) }))} /></Form.Item>
@@ -173,11 +178,25 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
       <Tag color={objective.reviewStatus === 'TeacherReviewed' ? 'green' : 'gold'}>{t('review')}: {t(objective.reviewStatus === 'TeacherReviewed' ? 'teacherReviewed' : 'unreviewed')}</Tag>
       <Typography.Text type="secondary">{t('publishedHelp')}</Typography.Text>
     </Space>
+  </>;
+  return <Card className="education-study-editor" title={wordCourse ? (zh ? '词表' : 'Word list') : `${t('studyContent')} · ${t(typeHint.label)}`} extra={<div className="education-study-card-actions">{headerActions}</div>}>
+    {wordCourse && <WordPictures rows={ordered} refsByKey={refsByKey} />}
+    {!wordCourse && <Typography.Paragraph type="secondary">{t(typeHint.description)}{' · '}{t(typeHint.fit === 'ordinaryPractice' ? typeHint.fit : (selectedType === 'NumberDate' || selectedType === 'FormulaSymbols' ? 'suitablePeg' : selectedType === 'VerbatimText' || selectedType === 'LabelDiagram' ? 'suitablePalace' : typeHint.fit))}</Typography.Paragraph>}
+    {wordCourse ? <details style={{ marginBottom: 16 }}>
+      <summary style={{ cursor: 'pointer', paddingBlock: 8 }}>{zh ? '课节设置 · 语言、来源与审核' : 'Lesson settings · Language, source and review'}</summary>
+      {metadata}
+    </details> : metadata}
     {visibleError(data.items)}
     {data.items.isPending ? <div role="status"><Spin /> {t('loading')}</div> : data.items.isError ? null : ordered.length === 0 && editing !== 'new'
-      ? <Typography.Paragraph type="secondary">{t('emptyItems')}</Typography.Paragraph>
+      ? <Typography.Paragraph type="secondary">{wordCourse ? (zh ? '添加第一个词，或批量导入词表。' : 'Add your first word or import a word list.') : t('emptyItems')}</Typography.Paragraph>
       : <Space direction="vertical" style={{ width: '100%' }}>
-        {ordered.map((item, index) => editing === item.id ? <Card size="small" key={item.id}>{renderEditor()}</Card> : <Card className="education-study-item-card" size="small" key={item.id} title={<Space className="education-study-item-title"><Tag color={item.status === 'Published' ? 'green' : 'gold'}>{t(item.status === 'Published' ? 'published' : 'draft')}</Tag><Typography.Text>{item.primary}</Typography.Text></Space>} extra={<Space wrap className="education-study-item-actions">
+        {editing === 'new' && <Card size="small">{renderEditor()}</Card>}
+        {ordered.map((item, index) => editing === item.id ? <Card size="small" key={item.id}>{renderEditor()}</Card> : wordCourse ?
+          <LessonWordRow key={item.id} item={item} index={index} total={ordered.length}
+            sorting={data.reorder.isPending} move={delta => reorderBy(index, delta)}
+            edit={() => beginEdit(item)} publish={() => { setConfidentialChecked(false); setPublishTarget(item.id); }}
+            retract={() => data.retract.mutate(item.id)} remove={() => data.remove.mutateAsync(item.id)} />
+          : <Card className="education-study-item-card"  size="small" key={item.id} title={<Space className="education-study-item-title"><Tag color={item.status === 'Published' ? 'green' : 'gold'}>{t(item.status === 'Published' ? 'published' : 'draft')}</Tag><Typography.Text>{item.primary}</Typography.Text></Space>} extra={<Space wrap className="education-study-item-actions">
           <Button aria-label={t('moveUp')} icon={<ArrowUpOutlined />} disabled={index === 0 || data.reorder.isPending} onClick={() => reorderBy(index, -1)} />
           <Button aria-label={t('moveDown')} icon={<ArrowDownOutlined />} disabled={index === ordered.length - 1 || data.reorder.isPending} onClick={() => reorderBy(index, 1)} />
           {item.status === 'Draft' && <Button aria-label={t('edit')} icon={<EditOutlined />} onClick={() => beginEdit(item)}>{t('edit')}</Button>}
@@ -189,7 +208,6 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
           {item.phonetic && <Typography.Text>{item.phonetic}</Typography.Text>}
           {item.extra && <Typography.Paragraph type="secondary">{item.extra}</Typography.Paragraph>}
         </Card>)}
-        {editing === 'new' && <Card size="small">{renderEditor()}</Card>}
       </Space>}
 
     <Modal open={importOpen} title={t('importTitle')} onCancel={() => { setImportOpen(false); setPreflight(null); }} onOk={confirmImport} okText={t('confirmImport')} confirmLoading={committing} okButtonProps={{ disabled: !preflight?.canImport || committing }} width={780}>
@@ -200,7 +218,7 @@ export function StudyItemEditor({ courseId, objective, isPublic, wordCourse = fa
       </Space>
       {importKind === 'csv' ? <Upload beforeUpload={inspectFile} maxCount={1} accept=".csv,.xlsx,text/csv"><Button>{t('csvUpload')} / Excel (.xlsx)</Button></Upload>
         : <Input.TextArea aria-label={t('jsonPaste')} placeholder={t('jsonPaste')} rows={8} onChange={event => { setPreflight(null); try { const value = JSON.parse(event.target.value) as EducationStudyItemRequest[]; setImportData(Array.isArray(value) ? value : null); } catch { setImportData(null); } }} />}
-      {wordCourse && importKind==='csv' && <><p>Optional columns · ImageKey, ImageFile, ImageURL. Upload images or ZIP in Word images.</p>
+      {wordCourse && importKind==='csv' && <><p>{zh ? '可选列 ImageKey、ImageFile、ImageURL。请在词语图片中上传图片或 ZIP。' : 'Optional columns · ImageKey, ImageFile, ImageURL. Upload images or ZIP in Word images.'}</p>
         {importData && <WordPictures preview rows={previewRows} refsByKey={refsByKey}/>}</>}
       <Button style={{ marginTop: 12 }} loading={preflighting} disabled={importData === null} onClick={() => void preflightImport()}>{t('runPreflight')}</Button>
       {preflight && <div aria-live="polite">

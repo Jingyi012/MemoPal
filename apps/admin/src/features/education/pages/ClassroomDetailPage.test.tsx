@@ -17,7 +17,7 @@ vi.mock('../components/ClassroomObjectiveProgress', () => ({ ClassroomObjectiveP
 function setup(role: 'teacher' | 'student') {
   mocks.relationships.mockReturnValue({ classrooms: { data: [{ id: 'class-1', name: 'Class A', role }] }, invite: { isPending: false } });
   mocks.members.mockReturnValue({ data: [], isPending: false, isError: false });
-  mocks.courses.mockReturnValue({ courses: { data: [{ id: 'course-1', title: 'Science' }], isPending: false, isError: false } });
+  mocks.courses.mockReturnValue({ createCourse: { isPending: false, mutateAsync: vi.fn() }, courses: { data: [{ id: 'course-1', title: 'Science' }, { id: 'platform', title: 'Official only', isPlatformCourse: true }, { id: 'course-linked', title: 'Already linked' }], isPending: false, isError: false } });
   const setGuidedPractice = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
   mocks.classroomCourses.mockReturnValue({
     courses: { data: [{ courseId: 'course-linked', title: 'Linked Science', guidedPracticeEnabled: false, canManageGuidedPractice: role === 'teacher', objectives: [{ id: 'o-1', title: 'Plants', publishedStudyItemCount: 2 }] }], isPending: false, isError: false },
@@ -31,6 +31,15 @@ function setup(role: 'teacher' | 'student') {
 
 describe('ClassroomDetailPage course links', () => {
   beforeEach(() => { cleanup(); vi.clearAllMocks(); localStorage.removeItem('memopal.admin.language'); });
+
+  it('only offers unlinked personal courses', async () => {
+    setup('teacher');
+    fireEvent.click(screen.getByRole('tab', { name: 'Courses' }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Select one of your courses' }));
+    expect(await screen.findByText('Science')).toBeInTheDocument();
+    expect(screen.queryByText('Official only')).not.toBeInTheDocument();
+    expect(screen.queryByText('Already linked')).not.toBeInTheDocument();
+  });
 
   it('shows educator link controls and requires confirmation before unlinking', async () => {
     setup('teacher');

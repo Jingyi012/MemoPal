@@ -18,7 +18,7 @@ public sealed class WorkbookQueue(AppDbContext db, bool enabled) : IWorkbookQueu
 
     public async Task<WorkbookJobStatus> Enqueue(string owner, WorkbookJobData job, CancellationToken ct)
     {
-        if (!Enabled) throw new AppException("UAT only", 403);
+        if (!Enabled) throw new AppException("Workbook queue disabled", 403);
         var payload = JsonSerializer.Serialize(job);
         var id = Guid.NewGuid();
         var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -52,12 +52,12 @@ public sealed class WorkbookQueue(AppDbContext db, bool enabled) : IWorkbookQueu
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
             budget.CancelAfter(TimeSpan.FromMinutes(3));
             var data = JsonSerializer.Deserialize<WorkbookJobData>(row.Payload)!;
-            await jobs.ExecuteBatch(row.Owner, data, row.Completed, budget.Token);
+            await jobs.ExecuteRemaining(row.Owner, data, row.Completed, budget.Token);
             // A lost acknowledgement can repeat this batch. ImportWorkbooks verifies exact replays.
             await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE workbook_job SET completed=completed+1, attempts=0, updated_at=now(),
-                    state=CASE WHEN completed+1=total THEN 'done' ELSE 'queued' END,
-                    payload=CASE WHEN completed+1=total THEN NULL ELSE payload END,
+                UPDATE workbook_job SET completed=total, attempts=0, updated_at=now(),
+                    state='done',
+                    payload=NULL,
                     available_at=now(), lease=NULL WHERE lease={token}
                 """, ct);
         }

@@ -131,7 +131,7 @@ public sealed class CreateStudyCourseDraftHandler(IAppDbContext db)
         var uploadedCover = cover?.StartsWith("/content/course-cover/", StringComparison.Ordinal) == true;
         var multiple = existing is null && sourceUnits.Count > 1;
         var photos = existing is null && sourceEntries.Any(x => !string.IsNullOrWhiteSpace(x.ImagePath));
-        if (multiple || photos || uploadedCover)
+        if (command.UserId != AuthoringValidation.SystemOwnerId && (multiple || photos || uploadedCover))
         {
             var changedCover = uploadedCover && (existing is null || !await db.EducationCourses.AnyAsync(
                 x => x.Id == courseId && x.UserId == command.UserId && x.CoverImagePath == cover, ct));

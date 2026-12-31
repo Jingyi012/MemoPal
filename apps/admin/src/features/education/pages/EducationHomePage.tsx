@@ -23,7 +23,7 @@ function TeachingWorkspace() {
     memberships: data.memberships.data ?? [],
     guardianLinks: data.guardianLinks.data ?? [],
   });
-  return <PortalPageContainer className="education-overview-page" eyebrow="Learning workspace" title="Your learning roles" description="Learn independently, create public practice, teach a class, or support family learners. These roles can overlap on one account." actions={<CreateClassroomButton loading={data.createClassroom.isPending} onSubmit={input => data.createClassroom.mutate(input)} />}>
+  return <PortalPageContainer className="education-overview-page" eyebrow="Learning workspace" title="Your learning roles" description="Learn independently, create public practice, teach a class, or support family learners. These roles can overlap on one account." actions={<CreateClassroomButton loading={data.createClassroom.isPending} onSubmit={input => data.createClassroom.mutateAsync(input)} />}>
     <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
       <Col xs={24} md={24} lg={12}>
         <Card className="education-role-card" title="Independent learner" extra={<Tag color="purple">Open to everyone</Tag>}>

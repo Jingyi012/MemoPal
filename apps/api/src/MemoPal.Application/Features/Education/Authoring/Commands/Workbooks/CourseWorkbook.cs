@@ -8,9 +8,9 @@ namespace MemoPal.Application.Features.Education.Authoring;
 
 public sealed record WorkbookBatch(IReadOnlyList<CourseWorkbook> Books, bool ConfirmPublicAppend = false)
 {
-    internal WorkbookDestination?[] Validate()
+    internal WorkbookDestination?[] Validate(int limit = 12)
     {
-        if (Books is null or { Count: 0 or > 12 } || Books.Any(b => b is null))
+        if (Books is null or { Count: 0 } || Books.Count > limit || Books.Any(b => b is null))
             throw new ValidationAppException("workbook.structure");
         var destinations = Books.Select(book => book.Validate()).ToArray();
         if (destinations.Any(target => (target is null) != (destinations[0] is null)))
@@ -66,8 +66,7 @@ public sealed record CourseWorkbook(string Title, string LanguageCode, IReadOnly
         if (Units.Skip(1).Any(u => !u.ContinueUnit) || Regex.IsMatch(unit, @"\(\d+/\d+\)$") ||
             Units.Select(u => Canonical(u.Title)).Distinct().Count() != Units.Count)
             throw new ValidationAppException("workbook.structure");
-        // Legacy Year 3 workbooks include the school type in the subject name.
-        return new(course == "Bahasa Melayu Tahun 3 SJK" ? "Bahasa Melayu Tahun 3" : course, number, unit);
+        return new(course, number, unit);
     }
 }
 

@@ -8,6 +8,8 @@ import './learningSetup.css';
 export function LearningNav({ section }: { section: string }) {
   const zh = useAdminLanguage().language === 'zh-Hans';
   const { pathname } = useLocation();
+  // The course and lesson pages provide their own parent link.
+  if (pathname.startsWith(adminPaths.educationCourses + '/')) return null;
   const group = learningGroups(zh).find(item => item.id === section);
   const label = zh ? '学习设置' : 'Learning setup';
   return <nav className="learning-nav" aria-label={label}>

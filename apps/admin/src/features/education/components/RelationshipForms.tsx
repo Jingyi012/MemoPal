@@ -3,11 +3,33 @@ import { useState } from 'react';
 import { useEducationText } from '../i18n/useEducationText';
 import type { CreateClassroomRequest, CreateGuardianLinkRequest, InviteClassroomMemberRequest } from '../../../types/educationRelationships';
 
-export function CreateClassroomButton({ onSubmit, loading }: { onSubmit: (value: CreateClassroomRequest) => void; loading: boolean }) {
+export function CreateClassroomButton({ onSubmit, loading }: {
+  onSubmit: (value: CreateClassroomRequest) => Promise<unknown>;
+  loading: boolean;
+}) {
+  const zh = useEducationText().language === 'zh-Hans';
   const [open, setOpen] = useState(false);
-  return <><Button type="primary" onClick={() => setOpen(true)}>Create classroom</Button><Modal title="Create classroom" open={open} onCancel={() => setOpen(false)} footer={null} destroyOnClose>
-    <Form layout="vertical" onFinish={value => { onSubmit(value); setOpen(false); }}><Form.Item name="name" label="Classroom name" rules={[{ required: true }, { max: 120 }]}><Input maxLength={120} /></Form.Item><Button type="primary" htmlType="submit" loading={loading}>Create</Button></Form>
-  </Modal></>;
+  const title = zh ? '新建班级' : 'Create classroom';
+  return <>
+    <Button type="primary" onClick={() => setOpen(true)}>{title}</Button>
+    <Modal title={title} open={open} onCancel={() => setOpen(false)} footer={null}
+      destroyOnHidden closable={!loading} maskClosable={!loading} keyboard={!loading}>
+      <Form<CreateClassroomRequest> layout="vertical" onFinish={async value => {
+        try {
+          await onSubmit({ ...value, name: value.name.trim() });
+          setOpen(false);
+        } catch {
+          // The mutation reports the failure. Keep the name available for retry.
+        }
+      }}>
+        <Form.Item name="name" label={zh?'班级名称':'Classroom name'}
+          rules={[{ required: true, whitespace:true }, { max: 120 }]}>
+          <Input maxLength={120} disabled={loading} />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" loading={loading}>{zh?'创建':'Create'}</Button>
+      </Form>
+    </Modal>
+  </>;
 }
 
 export function InviteMemberForm({ onSubmit, loading }: { onSubmit: (value: InviteClassroomMemberRequest) => void; loading: boolean }) {

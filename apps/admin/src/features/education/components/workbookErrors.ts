@@ -24,6 +24,7 @@ const errors: Record<string, [string, string]> = {
     'Add missing pictures to the library before importing.',
     '请先把缺失的图片添加到词图图库。',
   ],
+  'workbook.busy': ['Another import is running. Wait for it to finish.', '已有导入任务，请等任务结束后再试。'],
   'workbook.draft': ['Check the existing draft before retrying.', '请先检查已有草稿。'],
 };
 
@@ -49,12 +50,10 @@ const localErrors: Record<string, string> = {
   'Expanded archive too large': '解压后的文件过大。',
   'Invalid archive': '无法读取压缩包。',
   'Invalid entry': '压缩包中的文件无效。',
-  'Check source': '请检查来源课程',
-  'Check original lesson count': '请检查原课程的课节数',
-  'Missing lesson': '缺少课节',
-  'Check source drafts': '来源课程仍有未发布的词语',
+  'Choose up to 30 workbooks.': '批量追加最多支持 30 份工作簿。',
+  'Duplicate picture': '图片编号重复',
+  'Picture key mismatch': '此图片已使用其他编号，请先核对图库。',
   'Missing picture': '缺少图片',
-  'Check cards or pictures': '请检查词卡和图片数量',
 };
 
 export function workbookError(error: unknown, zh: boolean) {

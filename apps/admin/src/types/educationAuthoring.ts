@@ -34,6 +34,9 @@ export type EducationCourseUnitDto = { id: string; title: string; position: numb
 export type EducationCourseOutlineDto = { version: number; units: EducationCourseUnitDto[] };
 export type EducationCourseOutlineRequest = { expectedVersion: number; units: { id: string | null; title: string; objectiveIds: string[] }[] };
 export interface EducationObjectiveDto {
+  wordCount?: number;
+  publishedWordCount?: number;
+  hasPublicPractice?: boolean;
   id: string;
   courseId: string;
   title: string;

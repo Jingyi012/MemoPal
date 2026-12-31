@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Flex } from 'antd';
+import { billingGroups } from '../../../navigation/settingsSections';
 import { useAdminLanguage } from '../../../i18n/adminLanguage';
 import { useSearchParams } from 'react-router-dom';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
@@ -20,26 +20,49 @@ export default function AiCreditsPage() {
     setDirty(false);
     setParams({ tab });
   };
-  const items = [
-    { key: 'rewards', label: zh ? '积分奖励' : 'Earn credits', children: <RewardSettings zh={zh} /> },
-    { key: 'costs', label: zh ? 'AI 消耗' : 'AI costs', children: <CreditSettings zh={zh} /> },
-    { key: 'packs', label: zh ? '积分包' : 'Credit packs', children: <StoreEditor premium={false} zh={zh} onDirty={setDirty} onCheckout={() => navigate('checkout')} /> },
-    { key: 'premium', label: zh ? 'Premium 订阅' : 'Premium plans', children: <StoreEditor premium zh={zh} onDirty={setDirty} onCheckout={() => navigate('checkout')} /> },
-    { key: 'checkout', label: zh ? '付款方式' : 'Payment methods', children: <WebCheckoutControl zh={zh} navigate={navigate} /> },
-    { key: 'subscriptions', label: zh ? '订阅记录' : 'Subscriptions', children: <SubscriptionsPage zh={zh} /> },
-    { key: 'wallet', label: zh ? '会员钱包' : 'Member wallets', children: <MemberWallet zh={zh} /> },
-  ];
-  const current = items.find(item => item.key === params.get('tab')) ?? items[0];
-  return <PortalPageContainer title={zh ? '积分与订阅' : 'Monetization'} eyebrow={zh ? 'AI 积分与 Premium' : 'AI credits & Premium'}
-    description={zh ? '配置积分奖励、消耗、商品与会员权益。' : 'Manage credits, store products and membership benefits.'}>
-    <nav aria-label={zh ? '积分与订阅' : 'Monetization'}>
-      <Flex wrap gap={8} style={{ marginBottom: 20 }}>
-        {items.map(item => <Button key={item.key} type={current === item ? 'primary' : 'default'}
-          aria-current={current === item ? 'page' : undefined} onClick={() => navigate(item.key)}>
-          {item.label}
-        </Button>)}
-      </Flex>
-    </nav>
-    <section key={current.key} aria-label={current.label}>{current.children}</section>
-  </PortalPageContainer>;
+  const groups = billingGroups(zh);
+  const panels = {
+    rewards: <RewardSettings zh={zh} />,
+    costs: <CreditSettings zh={zh} />,
+    packs: <StoreEditor premium={false} zh={zh} onDirty={setDirty} onCheckout={() => navigate('checkout')} />,
+    premium: <StoreEditor premium zh={zh} onDirty={setDirty} onCheckout={() => navigate('checkout')} />,
+    checkout: <WebCheckoutControl zh={zh} navigate={navigate} />,
+    subscriptions: <SubscriptionsPage zh={zh} />,
+    wallet: <MemberWallet zh={zh} />,
+  };
+  const current =
+    groups.flatMap((group) => [...group.items]).find((item) => item.key === params.get('tab')) ??
+    groups[0].items[0];
+  return (
+    <PortalPageContainer
+      title={zh ? '积分与订阅' : 'Monetization'}
+      eyebrow={zh ? 'AI 积分与 Premium' : 'AI credits & Premium'}
+      description={
+        zh ? '配置积分奖励、消耗、商品与会员权益。' : 'Manage credits, store products and membership benefits.'
+      }
+    >
+      <nav className="billing-nav" aria-label={zh ? '积分与订阅' : 'Monetization'}>
+        {groups.map((group) => (
+          <div key={group.name}>
+            <strong>{group.name}</strong>
+            <div>
+              {group.items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-current={current.key === item.key ? 'page' : undefined}
+                  onClick={() => navigate(item.key)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <section key={current.key} aria-label={current.label}>
+        {panels[current.key]}
+      </section>
+    </PortalPageContainer>
+  );
 }

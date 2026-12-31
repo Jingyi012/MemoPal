@@ -1,6 +1,8 @@
+import zhCN from 'antd/locale/zh_CN';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { App } from 'antd';
+import { App, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminMemoryCollectionsApi, type MemoryCollectionDto } from '../../../api/adminMemoryCollectionsApi';
@@ -14,14 +16,14 @@ const category: PredefinedMemoryLessonCategoryDto = { id: 'category', key: 'lang
 const lesson: PredefinedMemoryLessonDto = { id: 'lesson', key: 'spring-words', titleEn: 'Spring words', titleZh: '春天词汇', descriptionEn: '', descriptionZh: '', emoji: '🌱', categoryId: category.id, category, techniqueKey: 'number-peg', goalType: 'spelling', sortOrder: 1, isPublished: false, isStarterLesson: false, version: 3,
   items: [{ id: 'item', position: 1, contentEn: 'Spring', contentZh: '春', associationEn: 'A spring bounces on a drum.', associationZh: '春天在鼓上弹跳。', createdAt: '', updatedAt: '' }], createdAt: '', updatedAt: '' };
 const collection: MemoryCollectionDto = { id: 'collection', titleEn: 'Language basics', titleZh: '基础语言', descriptionEn: '', descriptionZh: '', emoji: '📚', categoryId: category.id, isPublished: false, sortOrder: 1, version: 4, lessons: [] };
-function mount(path = '/admin/content/memory-collections') {
+function mount(path = '/admin/content/memory-collections', locale = enUS) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(<QueryClientProvider client={client}><App><MemoryRouter initialEntries={[path]}><Routes>
+  render(<QueryClientProvider client={client}><ConfigProvider locale={locale}><App><MemoryRouter initialEntries={[path]}><Routes>
     <Route path='/admin/content/memory-collections' element={<MemoryCollectionsPage />} />
     <Route path='/admin/content/memory-collections/:collectionId/lessons' element={<MemoryCollectionsPage />} />
     <Route path='/admin/content/memory-collections/:collectionId/lessons/:lessonId' element={<MemoryCollectionsPage />} />
     <Route path='/admin/content/predefined-memory-lessons/:lessonId' element={<MemoryCollectionsPage />} />
-  </Routes></MemoryRouter></App></QueryClientProvider>);
+  </Routes></MemoryRouter></App></ConfigProvider></QueryClientProvider>);
 }
 beforeEach(() => {
   vi.resetAllMocks();
@@ -33,6 +35,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Content library', () => {
+  it('uses the selected language for the library and row actions', async () => {
+    mount(undefined, zhCN);
+    expect(await screen.findByRole('button', { name: '编辑春天词汇' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '春天词汇' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '搜索课节' })).toBeInTheDocument();
+  });
+
   it('searches bilingual titles and opens a lesson directly from the library', async () => {
     mount();
     expect(await screen.findByRole('button', { name: 'Spring words' })).toBeInTheDocument();

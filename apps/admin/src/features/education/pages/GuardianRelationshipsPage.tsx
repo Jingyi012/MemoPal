@@ -12,7 +12,8 @@ import { useEducationText } from '../i18n/useEducationText';
 export default function GuardianRelationshipsPage() {
   const { user, isAdmin } = useAuth();
   const { modal } = App.useApp();
-  const { t } = useEducationText();
+  const { t, language } = useEducationText();
+  const zh = language==='zh-Hans';
   const relationships = useEducationRelationships(user?.id ?? '', isAdmin);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -53,7 +54,7 @@ export default function GuardianRelationshipsPage() {
     {links => <GuardianRelationshipTable links={filter(links)} renderActions={link => actions(link)} />}
   </QueryState>;
 
-  return <PortalPageContainer eyebrow="Learning workspace" title={t('guardianTitle')} description={t('guardianDescription')}
+  return <PortalPageContainer eyebrow={zh?'班级与家庭':'Classes & families'} title={t('guardianTitle')} description={t('guardianDescription')}
     actions={<CreateGuardianLinkForm loading={relationships.createGuardianLink.isPending} onSubmit={input => relationships.createGuardianLink.mutateAsync(input)} />}>
     <Card size="small" style={{ marginBottom: 20 }}>
       <Steps size="small" current={-1} items={[

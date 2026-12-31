@@ -1,3 +1,4 @@
+import {AdminLanguageProvider} from '../../../i18n/adminLanguage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,7 +26,7 @@ describe('DashboardPage', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <DashboardPage />
+          <AdminLanguageProvider><DashboardPage /></AdminLanguageProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );

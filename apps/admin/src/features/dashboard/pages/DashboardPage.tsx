@@ -1,46 +1,135 @@
-import { AlertOutlined, CrownOutlined, FileTextOutlined, TeamOutlined } from '@ant-design/icons';
+import {
+  AlertOutlined,
+  CrownOutlined,
+  FileTextOutlined,
+  TeamOutlined,
+  ReadOutlined,
+  RightOutlined,
+  SlidersOutlined,
+  ReloadOutlined,
+  CreditCardOutlined,
+} from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, Row, Skeleton, Statistic, Typography } from 'antd';
+import { Alert, Button, Card, Skeleton } from 'antd';
 import { Link } from 'react-router-dom';
 import { adminDashboardApi } from '../../../api/adminDashboardApi';
 import { PortalPageContainer } from '../../../components/PortalPageContainer';
 import { adminPaths } from '../../../navigation/adminPaths';
-
-const dashboardQueryKey = ['admin-dashboard'] as const;
+import { useAdminLanguage } from '../../../i18n/adminLanguage';
 
 export default function DashboardPage() {
-  const dashboard = useQuery({ queryKey: dashboardQueryKey, queryFn: adminDashboardApi.get });
-
+  const zh = useAdminLanguage().language === 'zh-Hans';
+  const dashboard = useQuery({ queryKey: ['admin-dashboard'], queryFn: adminDashboardApi.get });
+  const data = dashboard.data;
+  const stats = data
+    ? [
+        {
+          title: zh ? '用户总数' : 'Users',
+          value: data.totalUsers,
+          path: adminPaths.users,
+          icon: TeamOutlined,
+          detail: zh ? '近 7 天新增 ' + data.newUsersLast7Days : '+' + data.newUsersLast7Days + ' in 7 days',
+        },
+        {
+          title: zh ? '有效 Premium 会员' : 'Premium users',
+          value: data.activePremiumUsers,
+          path: adminPaths.aiCredits + '?tab=subscriptions',
+          icon: CrownOutlined,
+        },
+        {
+          title: zh ? '待处理记忆集举报' : 'Reported sets awaiting action',
+          value: data.reportedCommunityMemorySets,
+          path: adminPaths.communityMemorySets,
+          icon: AlertOutlined,
+          attention: true,
+        },
+        {
+          title: zh ? '逾期订阅' : 'Past-due subscriptions',
+          value: data.pastDueSubscriptions,
+          path: adminPaths.aiCredits + '?tab=subscriptions',
+          icon: CreditCardOutlined,
+          attention: true,
+        },
+      ]
+    : [];
+  const actions = [
+    {
+      path: adminPaths.educationCourses,
+      title: zh ? '管理课程' : 'Manage courses',
+      detail: zh ? '编辑单元、词表和练习' : 'Edit lessons, words and practice',
+      icon: ReadOutlined,
+    },
+    {
+      path: adminPaths.education,
+      title: zh ? '学习设置' : 'Open learning setup',
+      detail: zh ? '调整练习节奏、升级和奖励' : 'Practice rules, levels and rewards',
+      icon: SlidersOutlined,
+    },
+    {
+      path: adminPaths.palaceScenes,
+      title: zh ? '记忆房间' : 'Memory rooms',
+      detail: zh ? '房间草稿' : 'Draft memory rooms',
+      icon: FileTextOutlined,
+      count: data?.draftPalaceScenes,
+    },
+    {
+      path: adminPaths.aiCredits + '?tab=premium',
+      title: zh ? 'Premium 方案' : 'Premium plans',
+      detail: zh ? '查看订阅价格和权益' : 'Review prices and benefits',
+      icon: CrownOutlined,
+    },
+  ];
   return (
     <PortalPageContainer
-      title="Operations overview"
-      eyebrow="Workspace overview"
-      description="Monitor activity, subscriptions and reports."
+      title={zh ? '运营概览' : 'Operations overview'}
+      eyebrow="MemoPal"
+      actions={
+        <Button icon={<ReloadOutlined />} loading={dashboard.isFetching} onClick={() => void dashboard.refetch()}>
+          {zh ? '刷新' : 'Refresh'}
+        </Button>
+      }
     >
-
-      {dashboard.isError ? (
-        <Alert type="error" showIcon message="Could not load the operations overview."
-          action={<Button onClick={() => void dashboard.refetch()}>Retry</Button>} />
-      ) : dashboard.isLoading || !dashboard.data ? (
-        <Card><Skeleton active /></Card>
-      ) : (
-        <div className="portal-dashboard">
-          <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} xl={6}><Card><Statistic title="Users" value={dashboard.data.totalUsers} prefix={<TeamOutlined />} suffix={<Typography.Text type="secondary">+{dashboard.data.newUsersLast7Days} / 7d</Typography.Text>} /></Card></Col>
-            <Col xs={24} sm={12} xl={6}><Card><Statistic title="Premium users" value={dashboard.data.activePremiumUsers} prefix={<CrownOutlined />} /></Card></Col>
-            <Col xs={24} sm={12} xl={6}><Link to={adminPaths.communityMemorySets}><Card hoverable><Statistic title="Reported sets awaiting action" value={dashboard.data.reportedCommunityMemorySets} prefix={<AlertOutlined />} valueStyle={dashboard.data.reportedCommunityMemorySets ? { color: '#cf1322' } : undefined} /></Card></Link></Col>
-            <Col xs={24} sm={12} xl={6}><Link to={adminPaths.subscriptions}><Card hoverable><Statistic title="Past-due subscriptions" value={dashboard.data.pastDueSubscriptions} valueStyle={dashboard.data.pastDueSubscriptions ? { color: '#d46b08' } : undefined} /></Card></Link></Col>
-          </Row>
-          <div className="portal-dashboard-section">
-            <Typography.Title level={4}>Learning setup</Typography.Title>
-            <Typography.Text type="secondary">Publish courses or adjust practice rules, rewards and access.</Typography.Text>
-          </div>
-          <Row gutter={[16, 16]}>
-            <Col xs={24} md={12}><Link to={adminPaths.education}><Card hoverable><Typography.Title level={4}>Courses &amp; settings</Typography.Title><Typography.Text>Open learning setup &rarr;</Typography.Text></Card></Link></Col>
-            <Col xs={24} md={12}><Link to={adminPaths.palaceScenes}><Card hoverable><Statistic title="Draft memory rooms" value={dashboard.data.draftPalaceScenes} prefix={<FileTextOutlined />} /><div style={{ marginTop: 16, color: "#0f766e" }}>Manage rooms &rarr;</div></Card></Link></Col>
-          </Row>
-        </div>
+      {dashboard.isError && (
+        <Alert
+          type="error"
+          showIcon
+          message={
+            zh ? '运营数据加载失败，请刷新重试。' : 'Could not load the operations overview. Refresh to retry.'
+          }
+        />
       )}
+      {!data && dashboard.isLoading && (
+        <Card>
+          <Skeleton active />
+        </Card>
+      )}
+      <div className="ops-stats">
+        {stats.map(({ path, title, value, icon: Icon, detail, attention }) => (
+          <Link key={title} to={path} className={attention && value ? 'attention' : ''}>
+            <div>
+              <Icon aria-hidden />
+              {title}
+            </div>
+            <strong>{value.toLocaleString()}</strong>
+            {detail && <small>{detail}</small>}
+            <RightOutlined aria-hidden />
+          </Link>
+        ))}
+      </div>
+      <h3 className="ops-title">{zh ? '常用操作' : 'Quick actions'}</h3>
+      <div className="ops-actions">
+        {actions.map(({ path, title, detail, icon: Icon, count }) => (
+          <Link key={path} to={path}>
+            <Icon aria-hidden />
+            <div>
+              <strong>{title}</strong>
+              <span>{detail}</span>
+            </div>
+            {count !== undefined && <b>{count}</b>}
+            <RightOutlined aria-hidden />
+          </Link>
+        ))}
+      </div>
     </PortalPageContainer>
   );
 }

@@ -1,9 +1,10 @@
+import {useAdminLanguage} from '../i18n/adminLanguage';
 import { NavLink } from 'react-router-dom';
-import { adminMenuItems } from '../navigation/adminMenu';
+import { portalMenu } from '../navigation/adminMenu';
 import { adminPaths } from '../navigation/adminPaths';
 
 export function PortalSectionNav() {
-  const group = adminMenuItems.find(item => item.path === adminPaths.referralsRoot);
+  const group = portalMenu(true,false,useAdminLanguage().language==='zh-Hans').find(item => item.path === adminPaths.referralsRoot);
 
   return (
     <nav className="portal-section-nav" aria-label={group?.name}>

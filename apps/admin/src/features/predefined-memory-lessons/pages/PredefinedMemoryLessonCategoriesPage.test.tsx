@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { App } from 'antd';
+import { App, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminMemoryCollectionsApi } from '../../../api/adminMemoryCollectionsApi';
@@ -11,7 +12,7 @@ import PredefinedMemoryLessonCategoriesPage from './PredefinedMemoryLessonCatego
 vi.mock('../../../api/adminMemoryCollectionsApi', () => ({ adminMemoryCollectionsApi: { list: vi.fn() } }));
 vi.mock('../../../api/adminPredefinedMemoryLessonsApi', () => ({ adminPredefinedMemoryLessonsApi: { list: vi.fn() }, adminPredefinedMemoryLessonCategoriesApi: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() } }));
 const category: PredefinedMemoryLessonCategoryDto = { id: 'languages', key: 'languages', nameEn: 'Languages', nameZh: '语言', descriptionEn: '', descriptionZh: '', emoji: '🌏', sortOrder: 1, isActive: true, version: 2, createdAt: '', updatedAt: '' };
-function mount() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App><MemoryRouter><PredefinedMemoryLessonCategoriesPage /></MemoryRouter></App></QueryClientProvider>); }
+function mount() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ConfigProvider locale={enUS}><App><MemoryRouter><PredefinedMemoryLessonCategoriesPage /></MemoryRouter></App></ConfigProvider></QueryClientProvider>); }
 configure({ asyncUtilTimeout: 4000 });
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(adminPredefinedMemoryLessonCategoriesApi.list).mockResolvedValue([category]); vi.mocked(adminPredefinedMemoryLessonsApi.list).mockResolvedValue([]); vi.mocked(adminMemoryCollectionsApi.list).mockResolvedValue([]); });
 afterEach(cleanup);

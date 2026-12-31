@@ -1,3 +1,4 @@
+import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import { PortalSectionNav } from "../../../components/PortalSectionNav";
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
 import { ModalForm, ProFormDigit, ProFormSwitch, ProFormText } from '@ant-design/pro-components';
@@ -35,6 +36,7 @@ function serializeForDiff(config: ReferralProgramConfigDto | null, milestones: R
 }
 
 export default function ReferralConfigPage() {
+  const zh=useAdminLanguage().language==='zh-Hans';
   const { message } = App.useApp();
   const { getConfig, updateConfig } = useAdminReferralsApi();
   const [form] = Form.useForm<ReferralProgramConfigDto>();
@@ -126,14 +128,14 @@ export default function ReferralConfigPage() {
   };
 
   return (
-    <PortalPageContainer title="Referral rewards" description="Configure the rewards for inviting friends and reaching referral milestones." eyebrow="Referral program" navigation={<PortalSectionNav />}>
+    <PortalPageContainer title={zh ? '邀请奖励' : 'Referral rewards'} description={zh ? '设置双方获得的奖励、发放条件和邀请里程碑。' : 'Configure the rewards for inviting friends and reaching referral milestones.'} eyebrow={zh ? '邀请计划' : 'Referral program'} navigation={<PortalSectionNav />}>
       <Card
-        title='Referral Rewards'
+        title={zh ? '奖励规则' : 'Referral Rewards'}
         loading={configQuery.isLoading}
         extra={
           <Space>
             <Button icon={<ReloadOutlined />} onClick={() => void handleReload()} disabled={saveMutation.isPending}>
-              Reload
+              {zh ? '重新加载' : 'Reload'}
             </Button>
             <Button
               type='primary'
@@ -142,7 +144,7 @@ export default function ReferralConfigPage() {
               loading={saveMutation.isPending}
               disabled={!hasChanges}
             >
-              Save
+              {zh ? '保存' : 'Save'}
             </Button>
           </Space>
         }
@@ -151,15 +153,15 @@ export default function ReferralConfigPage() {
           <Alert
             type='info'
             showIcon
-            message='Users redeem a referral code once. Rewards are granted immediately to both users.'
+            message={zh?'每个账号可兑换一次邀请码。奖励按下方条件和额度发放。':'Each account can redeem one invite code. Rewards follow the eligibility rules and limits below.'}
           />
 
           <Form form={form} layout='vertical'>
-            <Card size='small' title='Base Rewards'>
+            <Card size='small' title={zh ? '基础奖励' : 'Base Rewards'}>
               <Space direction='vertical' size={0} style={{ width: '100%' }}>
                 <Form.Item
                   name='isEnabled'
-                  label='Enable Referral Program'
+                  label={zh ? '开启邀请计划' : 'Enable Referral Program'}
                   valuePropName='checked'
                   rules={[{ required: true }]}
                 >
@@ -172,47 +174,47 @@ export default function ReferralConfigPage() {
 
               <Row gutter={12} style={{ marginTop: 12 }}>
                 <Col xs={24} md={12} lg={8}>
-                  <Form.Item name='inviterRewardAiCredits' label='Inviter AI credits Per Referral' rules={[{ required: true }]}>
+                  <Form.Item name='inviterRewardAiCredits' label={zh ? '每次邀请获得的 AI 积分' : 'Inviter AI credits Per Referral'} rules={[{ required: true }]}>
                     <InputNumber style={{ width: '100%' }} min={0} placeholder='e.g. 80' />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
                   <Form.Item
                     name='inviterRewardPremiumDays'
-                    label='Inviter Premium Days Per Referral'
+                    label={zh ? '每次邀请获得的会员天数' : 'Inviter Premium Days Per Referral'}
                     rules={[{ required: true }]}
                   >
                     <InputNumber style={{ width: '100%' }} min={0} placeholder='e.g. 3' />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
-                  <Form.Item name='inviteeRewardAiCredits' label='Invitee AI credits On Redeem' rules={[{ required: true }]}>
+                  <Form.Item name='inviteeRewardAiCredits' label={zh ? '受邀人兑换获得的 AI 积分' : 'Invitee AI credits On Redeem'} rules={[{ required: true }]}>
                     <InputNumber style={{ width: '100%' }} min={0} placeholder='e.g. 40' />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
                   <Form.Item
                     name='inviteeRewardPremiumDays'
-                    label='Invitee Premium Days On Redeem'
+                    label={zh ? '受邀人兑换获得的会员天数' : 'Invitee Premium Days On Redeem'}
                     rules={[{ required: true }]}
                   >
                     <InputNumber style={{ width: '100%' }} min={0} placeholder='e.g. 2' />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
-                  <Form.Item name="monthlyInviterLimit" label="Inviter rewards per UTC month (0 = unlimited)">
+                  <Form.Item name="monthlyInviterLimit" label={zh ? '每月奖励次数上限（UTC，0 为不限）' : 'Inviter rewards per UTC month (0 = unlimited)'}>
                     <InputNumber min={0} max={10000} precision={0} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
-                  <Form.Item name="requireCompletedRecall" label="Require a successful room recall" valuePropName="checked">
+                  <Form.Item name="requireCompletedRecall" label={zh ? '需成功完成一次房间回想' : 'Require a successful room recall'} valuePropName="checked">
                     <Switch />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12} lg={8}>
                   <Form.Item
                     name='maxSuccessfulReferralsPerUser'
-                    label='Max Rewarded Referrals Per User (0 = unlimited)'
+                    label={zh ? '每人奖励次数上限（0 为不限）' : 'Max Rewarded Referrals Per User (0 = unlimited)'}
                     rules={[{ required: true }]}
                   >
                     <InputNumber style={{ width: '100%' }} min={0} placeholder='e.g. 100' />
@@ -224,10 +226,10 @@ export default function ReferralConfigPage() {
 
           <Card
             size='small'
-            title='Milestone Rewards'
+            title={zh ? '里程碑奖励' : 'Milestone Rewards'}
             extra={
               <Button icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-                Add Milestone
+                {zh ? '新增里程碑' : 'Add Milestone'}
               </Button>
             }
           >
@@ -238,20 +240,20 @@ export default function ReferralConfigPage() {
               dataSource={sortedMilestones}
               locale={{ emptyText: 'No milestone rewards configured.' }}
               columns={[
-                { title: 'Order', dataIndex: 'sortOrder', width: 72 },
+                { title: zh ? '排序' : 'Order', dataIndex: 'sortOrder', width: 72 },
                 { title: 'Key', dataIndex: 'key', width: 170 },
-                { title: 'Title', dataIndex: 'title' },
-                { title: 'Referrals', dataIndex: 'referralsRequired', width: 96 },
-                { title: 'AI credits', dataIndex: 'rewardAiCredits', width: 90 },
-                { title: 'Premium Days', dataIndex: 'rewardPremiumDays', width: 120 },
+                { title: zh ? '标题' : 'Title', dataIndex: 'title' },
+                { title: zh ? '成功邀请' : 'Referrals', dataIndex: 'referralsRequired', width: 96 },
+                { title: zh ? 'AI 积分' : 'AI credits', dataIndex: 'rewardAiCredits', width: 90 },
+                { title: zh ? '会员天数' : 'Premium Days', dataIndex: 'rewardPremiumDays', width: 120 },
                 {
-                  title: 'Reward Label',
+                  title: zh ? '奖励说明' : 'Reward Label',
                   dataIndex: 'rewardLabel',
                   width: 240,
                   render: (value: string | null) => value || '-',
                 },
                 {
-                  title: 'Status',
+                  title: zh ? '状态' : 'Status',
                   dataIndex: 'isActive',
                   width: 100,
                   render: (value: boolean) => (
@@ -259,13 +261,13 @@ export default function ReferralConfigPage() {
                   ),
                 },
                 {
-                  title: 'Actions',
+                  title: zh ? '操作' : 'Actions',
                   width: 120,
                   render: (_, row) => (
                     <Space>
                       <Button size='small' icon={<EditOutlined />} onClick={() => setEditing(row)} />
                       <Popconfirm
-                        title='Delete this milestone reward?'
+                        title={zh ? '确定删除该里程碑奖励？' : 'Delete this milestone reward?'}
                         onConfirm={() =>
                           setMilestones((current) => normalizeMilestones(current.filter((item) => item.key !== row.key)))
                         }
@@ -282,7 +284,7 @@ export default function ReferralConfigPage() {
       </Card>
 
       <ModalForm<MilestoneFormValues>
-        title='Add Milestone Reward'
+        title={zh ? '新增里程碑奖励' : 'Add Milestone Reward'}
         open={createOpen}
         modalProps={{ destroyOnClose: true }}
         onOpenChange={setCreateOpen}
@@ -304,55 +306,55 @@ export default function ReferralConfigPage() {
       >
         <ProFormText
           name='key'
-          label='Milestone Key'
+          label={zh ? '里程碑标识' : 'Milestone Key'}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. referral_3' }}
         />
         <ProFormText
           name='title'
-          label='Title'
+          label={zh ? '标题' : 'Title'}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. Community Starter' }}
         />
         <ProFormDigit
           name='referralsRequired'
-          label='Referrals Required'
+          label={zh ? '所需邀请人数' : 'Referrals Required'}
           min={1}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 3' }}
         />
         <ProFormDigit
           name='rewardAiCredits'
-          label='Reward AI credits'
+          label={zh ? '奖励积分' : 'Reward AI credits'}
           min={0}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 250' }}
         />
         <ProFormDigit
           name='rewardPremiumDays'
-          label='Reward Premium Days'
+          label={zh ? '奖励会员天数' : 'Reward Premium Days'}
           min={0}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 7' }}
         />
         <ProFormText
           name='rewardLabel'
-          label='Reward Label'
+          label={zh ? '奖励说明' : 'Reward Label'}
           fieldProps={{ placeholder: 'e.g. 250 AI credits + 7 Premium Days' }}
         />
         <ProFormDigit
           name='sortOrder'
-          label='Sort Order'
+          label={zh ? '排序' : 'Sort Order'}
           min={1}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 1' }}
         />
-        <ProFormSwitch name='isActive' label='Active' />
+        <ProFormSwitch name='isActive' label={zh ? '已启用' : 'Active'} />
       </ModalForm>
 
       <ModalForm<MilestoneFormValues>
         key={editing?.key ?? 'edit-referral-milestone'}
-        title='Edit Milestone Reward'
+        title={zh ? '编辑里程碑奖励' : 'Edit Milestone Reward'}
         open={!!editing}
         modalProps={{ destroyOnClose: true }}
         onOpenChange={(open) => {
@@ -368,47 +370,47 @@ export default function ReferralConfigPage() {
           return true;
         }}
       >
-        <ProFormText name='key' label='Milestone Key' disabled />
+        <ProFormText name='key' label={zh ? '里程碑标识' : 'Milestone Key'} disabled />
         <ProFormText
           name='title'
-          label='Title'
+          label={zh ? '标题' : 'Title'}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. Community Starter' }}
         />
         <ProFormDigit
           name='referralsRequired'
-          label='Referrals Required'
+          label={zh ? '所需邀请人数' : 'Referrals Required'}
           min={1}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 3' }}
         />
         <ProFormDigit
           name='rewardAiCredits'
-          label='Reward AI credits'
+          label={zh ? '奖励积分' : 'Reward AI credits'}
           min={0}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 250' }}
         />
         <ProFormDigit
           name='rewardPremiumDays'
-          label='Reward Premium Days'
+          label={zh ? '奖励会员天数' : 'Reward Premium Days'}
           min={0}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 7' }}
         />
         <ProFormText
           name='rewardLabel'
-          label='Reward Label'
+          label={zh ? '奖励说明' : 'Reward Label'}
           fieldProps={{ placeholder: 'e.g. 250 AI credits + 7 Premium Days' }}
         />
         <ProFormDigit
           name='sortOrder'
-          label='Sort Order'
+          label={zh ? '排序' : 'Sort Order'}
           min={1}
           rules={[{ required: true }]}
           fieldProps={{ placeholder: 'e.g. 1' }}
         />
-        <ProFormSwitch name='isActive' label='Active' />
+        <ProFormSwitch name='isActive' label={zh ? '已启用' : 'Active'} />
       </ModalForm>
     </PortalPageContainer>
   );

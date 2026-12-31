@@ -74,6 +74,13 @@ public sealed class EducationAuthoringController(ISender sender) : ApiController
     public async Task<IActionResult> SavePersonalWordCursor(string courseId, [FromBody] SavePersonalWordCursorRequest request, CancellationToken ct) =>
         Ok(await Sender.Send(new SavePersonalWordCursorCommand(GetUserIdOrThrow(), courseId, request), ct));
 
+    [HttpPost("platform-courses/from-study-list")]
+    [Authorize(Roles = MemoPal.Domain.Common.UserRoles.Admin)]
+    [RequestSizeLimit(131072)]
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
+    public async Task<IActionResult> CreatePlatformCourse([FromBody] PlatformWordList request, CancellationToken ct) =>
+        Ok(await Sender.Send(request.ToDraft(), ct));
+
     [HttpPost("course-drafts/from-study-list")]
     [RequestSizeLimit(131072)]
     [RestrictedLearner(RestrictedLearnerAccess.Deny)]

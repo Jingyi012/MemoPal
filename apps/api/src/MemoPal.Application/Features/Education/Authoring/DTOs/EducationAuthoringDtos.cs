@@ -2,7 +2,8 @@ namespace MemoPal.Application.Features.Education.Authoring.DTOs;
 
 public sealed record CreateCourseRequest(string Title, string? CoverImagePath = null);
 public sealed record UpdateObjectiveTitleRequest(string Title);
-public sealed record CreateObjectiveRequest(string Title, string? RecommendedMemorySetId = null, bool WordLesson = false);
+public sealed record CreateObjectiveRequest(string Title, string? RecommendedMemorySetId = null, bool WordLesson = false,
+    string? UnitId = null, int? ExpectedOutlineVersion = null);
 public sealed record SetEducationObjectiveMemoryRecommendationRequest(string? RecommendedMemorySetId);
 public sealed record CreateAssessmentRequest(string Title);
 public sealed record CreateAssessmentRevisionDraftRequest(int ExpectedVersion);
@@ -27,7 +28,8 @@ public sealed record UpdateEducationCourseDescriptionRequest(string? Description
 public sealed record SetEducationCourseVisibilityRequest(bool IsPublic, bool NotConfidentialExamContent = false);
 public sealed record EducationObjectiveDto(string Id, string CourseId, string Title, DateTime CreatedAt, string? RecommendedMemorySetId = null,
     string MemoryContentType = "NotApplicable", string? LanguageCode = null, string? GradeCode = null,
-    string? CurriculumCode = null, string? SubjectCode = null, string ContentOrigin = "Original", string ReviewStatus = "Unreviewed");
+    string? CurriculumCode = null, string? SubjectCode = null, string ContentOrigin = "Original", string ReviewStatus = "Unreviewed",
+    int WordCount = 0, int PublishedWordCount = 0, bool HasPublicPractice = false);
 public sealed record UpdateEducationObjectiveStudyMetadataRequest(string MemoryContentType, string? LanguageCode,
     string? GradeCode, string? CurriculumCode, string? SubjectCode, string ContentOrigin, string ReviewStatus);
 public sealed record EducationObjectiveStudyItemRequest(string? StableKey, int Position, string Kind, string Primary,

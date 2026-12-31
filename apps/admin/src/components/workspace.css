@@ -1,0 +1,217 @@
+.workspace-result {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.workspace-result small,
+.ops-actions span,
+.ops-stats small {
+  color: #59736d;
+  font-size: 13px;
+}
+.ops-stats,
+.ops-actions {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ops-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ops-stats a,
+.ops-actions a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #193c38;
+  background: white;
+  border: 1px solid #dfe9e5;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 4px 12px #163b3005;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.ops-stats a:hover,
+.ops-actions a:hover {
+  border-color: #62b2a4;
+  box-shadow: 0 6px 16px #1238310d;
+}
+.ops-stats a {
+  position: relative;
+  align-items: start;
+  flex-direction: column;
+  background: linear-gradient(125deg, #fff 45%, #edf9f6);
+}
+.ops-stats a.attention {
+  background: linear-gradient(125deg, #fff 40%, #fff0dd);
+}
+.ops-stats .attention strong {
+  color: #ae500d;
+}
+.ops-stats a > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  line-height: 1.4;
+  padding-right: 12px;
+}
+.ops-stats a > .anticon {
+  position: absolute;
+  right: 14px;
+  top: 24px;
+  color: #72938c;
+}
+.ops-stats strong {
+  font-size: 32px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.ops-title {
+  font-size: 18px;
+  color: #193c38;
+  margin: 30px 0 14px;
+  font-weight: 650;
+}
+.ops-actions a > div {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.ops-actions a > div strong {
+  font-size: 16px;
+}
+.ops-actions a > .anticon:first-child {
+  font-size: 22px;
+  background: #def5ed;
+  color: #097965;
+  padding: 13px;
+  border-radius: 14px;
+}
+.ops-actions a:nth-child(2) > .anticon:first-child {
+  background: #e5f1ff;
+  color: #306791;
+}
+.ops-actions a:nth-child(3) > .anticon:first-child {
+  background: #f0eaff;
+  color: #74589a;
+}
+.ops-actions a:nth-child(4) > .anticon:first-child {
+  background: #fff2cf;
+  color: #935d0f;
+}
+.billing-nav {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+.billing-nav > div {
+  display: grid;
+  gap: 7px;
+}
+.billing-nav strong {
+  font-size: 12px;
+  color: #55736e;
+  margin-left: 5px;
+}
+.billing-nav > div > div {
+  display: flex;
+  background: #e7efeb;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.billing-nav button {
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  cursor: pointer;
+  padding: 8px 13px;
+  font-weight: 500;
+  color: #35534d;
+}
+.billing-nav button:hover {
+  background: #ffffffaa;
+}
+.billing-nav button[aria-current] {
+  background: #0f766e;
+  color: white;
+  box-shadow: 0 2px 5px #193c381c;
+}
+.portal-workspace .ant-card-head-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.portal-workspace .ant-table-content {
+  scrollbar-width: thin;
+}
+.portal-workspace .ant-table-row .ant-btn:focus-visible,
+.billing-nav button:focus-visible,
+.ops-actions a:focus-visible,
+.ops-stats a:focus-visible {
+  outline: 3px solid #16877a;
+  outline-offset: 2px;
+}
+@media (max-width: 1200px) {
+  .ops-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .workspace-find-label {
+    display: none;
+  }
+  .ops-stats,
+  .ops-actions {
+    gap: 10px;
+  }
+  .ops-stats a,
+  .ops-actions a {
+    padding: 15px;
+  }
+  .ops-stats a > .anticon {
+    display: none;
+  }
+  .ops-actions {
+    grid-template-columns: 1fr;
+  }
+  .ops-stats strong {
+    font-size: 26px;
+  }
+  .billing-nav {
+    display: grid;
+    gap: 6px;
+    background: white;
+    border: 1px solid #dfe9e5;
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .billing-nav > div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .billing-nav strong {
+    width: 64px;
+    flex: none;
+  }
+  .billing-nav > div > div {
+    background: none;
+    padding: 0;
+  }
+  .billing-nav button {
+    padding: 7px;
+    font-size: 13px;
+  }
+}
+
+.ant-pro-sider .workspace-find-label {display:none}
+.ant-pro-sider .education-profile-trigger {max-width:94px; padding-inline:6px; font-size:13px}
+.ant-pro-sider .workspace-find {width:32px; padding:0}
+.ant-pro-sider .ant-pro-sider-actions-list {flex-wrap:wrap;gap:2px}
+.ant-pro-sider .ant-pro-sider-actions-list-item {min-width:0; padding-inline:0}
+.portal-query-status {display:grid;place-content:center;min-height:170px;background:white;border:1px solid #e0ebe6;border-radius:14px;text-align:center;gap:12px;color:#58736b}

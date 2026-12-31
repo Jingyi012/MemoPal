@@ -68,7 +68,7 @@ export function ClassroomAssignments({ userId, classroomId, canManage }: { userI
       <Form form={form} layout="vertical" onFinish={create} initialValues={{ opensAt: dayjs(), dueAt: dayjs().add(7, 'day') }}>
         <Form.Item name="title" label="Assignment title" rules={[{ required: true }, { max: 200 }]}><Input maxLength={200} /></Form.Item>
         <Form.Item name="courseId" label="Course" rules={[{ required: true }]}>
-          <Select loading={courses.courses.isPending} onChange={value => { setCourseId(value); form.setFieldValue('assessmentId', undefined); }} options={(courses.courses.data ?? []).map(item => ({ value: item.id, label: item.title }))} />
+          <Select loading={courses.courses.isPending} onChange={value => { setCourseId(value); form.setFieldValue('assessmentId', undefined); }} options={(courses.courses.data ?? []).filter(course=>!course.isPlatformCourse).map(item => ({ value: item.id, label: item.title }))} />
         </Form.Item>
         <Form.Item name="assessmentId" label="Published assessment" rules={[{ required: true }]}>
           <PublishedAssessmentSelect userId={userId} courseId={courseId} />

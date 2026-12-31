@@ -1,3 +1,4 @@
+import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import { ModalForm, ProFormDigit, ProFormSelect, ProFormText } from '@ant-design/pro-components';
 import type { Key } from 'react';
 import type { ManagedUserDto, ManagedUserUpsertRequest } from '../../../types/user';
@@ -23,6 +24,7 @@ export function UserFormModal({
   onOpenChange,
   onFinish,
 }: Props) {
+  const zh=useAdminLanguage().language==='zh-Hans';
   return (
     <ModalForm<ManagedUserUpsertRequest>
       key={formKey}
@@ -35,47 +37,47 @@ export function UserFormModal({
     >
       <ProFormText
         name="displayName"
-        label="Display Name"
+        label={zh ? '显示名称' : 'Display Name'}
         rules={[{ required: true }]}
-        fieldProps={{ placeholder: 'Enter display name' }}
+        fieldProps={{ placeholder: zh ? '输入显示名称' : 'Enter display name' }}
       />
       <ProFormText
         name="email"
-        label="Email"
+        label={zh ? '邮箱' : 'Email'}
         rules={[{ required: true }]}
-        fieldProps={{ placeholder: 'Enter email address' }}
+        fieldProps={{ placeholder: zh ? '输入邮箱地址' : 'Enter email address' }}
       />
       <ProFormText.Password
         name="password"
-        label={requirePassword ? 'Password' : 'Password (optional)'}
+        label={requirePassword ? (zh ? '密码' : 'Password') : (zh ? '密码（选填）' : 'Password (optional)')}
         rules={requirePassword ? [{ required: true }] : undefined}
-        fieldProps={{ placeholder: requirePassword ? 'Enter password' : 'Enter password (optional)' }}
+        fieldProps={{ placeholder: requirePassword ? (zh ? '输入密码' : 'Enter password') : (zh ? '留空则保留原密码' : 'Enter password (optional)') }}
       />
       <ProFormSelect
         name="role"
-        label="Role"
-        placeholder='Select role'
+        label={zh ? '角色' : 'Role'}
+        placeholder={zh ? '选择角色' : 'Select role'}
         disabled={roleDisabled}
-        extra={roleDisabled ? 'You cannot change your own administrator role.' : undefined}
+        extra={roleDisabled ? (zh ? '不能更改自己的管理员角色。' : 'You cannot change your own administrator role.') : undefined}
         initialValue="User"
         options={[
-          { label: 'User', value: 'User' },
-          { label: 'Admin', value: 'Admin' },
+          { label: zh?'用户':'User', value: 'User' },
+          { label: zh?'管理员':'Admin', value: 'Admin' },
         ]}
       />
       <ProFormDigit
         name="level"
-        label="Level"
+        label={zh ? '等级' : 'Level'}
         initialValue={1}
         min={1}
-        fieldProps={{ placeholder: 'Enter current level' }}
+        fieldProps={{ placeholder: zh ? '输入当前等级' : 'Enter current level' }}
       />
       <ProFormDigit
         name="totalXp"
-        label="Total XP"
+        label={zh ? '累计经验值' : 'Total XP'}
         initialValue={0}
         min={0}
-        fieldProps={{ placeholder: 'Enter total XP' }}
+        fieldProps={{ placeholder: zh ? '输入累计经验值' : 'Enter total XP' }}
       />
     </ModalForm>
   );

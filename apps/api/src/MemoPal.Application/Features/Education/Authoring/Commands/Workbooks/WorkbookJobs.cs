@@ -22,7 +22,7 @@ public sealed class WorkbookJobs(IAppDbContext db, ISender sender, IWorkbookQueu
     {
         if (!admin || !queue.Enabled || !await db.Users.AsNoTracking().AnyAsync(u =>
             u.Id == user && !u.IsDeleted && u.Role == UserRoles.Admin && u.AccountMode == AccountMode.Standard, ct))
-            throw new AppException("UAT administrators only.", 403);
+            throw new AppException("Administrator access required.", 403);
     }
 
     private async Task<string[]> Snapshot(string id, CancellationToken ct)
@@ -49,12 +49,13 @@ public sealed class WorkbookJobs(IAppDbContext db, ISender sender, IWorkbookQueu
         if (batches is not { Length: >= 1 and <= 5 } || batches.Any(b => b is null || !b.ConfirmPublicAppend ||
             b.Books is not { Count: >= 1 and <= 12 }) || batches.Sum(b => b.Books.Count) > 30)
             throw new ValidationAppException("workbook.structure");
+        new WorkbookBatch(batches.SelectMany(batch => batch.Books).ToArray(), true).Validate(30);
         var previous = new Dictionary<string, string[]>();
         var next = new Dictionary<string, int>();
         foreach (var batch in batches)
         {
             var preview = (await sender.Send(new PreviewWorkbooksQuery(cmd.UserId, batch, true), ct)).Data!;
-            if (preview.MissingPictures.Length != 0) throw new ValidationAppException("workbook.pictures");
+            if (preview.MissingPictures.Length != 0) throw new ValidationAppException("workbook.picture");
             for (var i = 0; i < batch.Books.Count; i++)
             {
                 var target = preview.Targets[i];
@@ -71,20 +72,19 @@ public sealed class WorkbookJobs(IAppDbContext db, ISender sender, IWorkbookQueu
         return ApiResponse<WorkbookJobStatus>.Ok(await queue.Enqueue(cmd.UserId, new(batches, previous), ct));
     }
 
-    public async Task ExecuteBatch(string owner, WorkbookJobData job, int index, CancellationToken ct)
+    public async Task ExecuteRemaining(string owner, WorkbookJobData job, int index, CancellationToken ct)
     {
         await Authorize(owner, true, ct);
-        async Task Verify()
-        {
-            foreach (var (id, original) in job.Previous)
-                if (!(await Snapshot(id, ct)).Take(original.Length).SequenceEqual(original))
-                    throw new ConflictAppException("workbook.sequence");
-        }
-        await Verify();
-        var batch = job.Batches[index];
-        var result = (await sender.Send(new ImportWorkbooksCommand(owner, batch, true), ct)).Data!;
-        if (result.Length != batch.Books.Count || result.Where((r, i) => r.CourseId != batch.Books[i].DestinationId).Any())
+        foreach (var (id, original) in job.Previous)
+            if (!(await Snapshot(id, ct)).Take(original.Length).SequenceEqual(original))
+                throw new ConflictAppException("workbook.sequence");
+
+        // Older jobs may have committed a prefix. All remaining units now share
+        // one transaction, including their exact-retry and destination checks.
+        var books = job.Batches.Skip(index).SelectMany(batch => batch.Books).ToArray();
+        if (books.Any(book => book.DestinationId is null || !job.Previous.ContainsKey(book.DestinationId)))
             throw new ConflictAppException("workbook.destination");
-        await Verify();
+        await sender.Send(new ImportWorkbooksCommand(owner, new WorkbookBatch(books, true), true)
+            { Queued = true }, ct);
     }
 }

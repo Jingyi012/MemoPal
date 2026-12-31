@@ -1,7 +1,7 @@
 import { UploadOutlined } from '@ant-design/icons';
-import { Button, Image, Space, Upload } from 'antd';
+import { Button, ConfigProvider, Image, Space, Upload } from 'antd';
 import type { UploadProps } from 'antd';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   useAdminMediaApi,
   type ImageCategory,
@@ -22,6 +22,7 @@ interface ImageUploadFieldProps {
 
 export function ImageUploadField({ uploadLabel, value, onChange, category, disabled, onUploadingChange, onUploadError, validateFile, compress = true }: ImageUploadFieldProps) {
   const { uploadImage, resolveMediaPath } = useAdminMediaApi();
+  const zh = useContext(ConfigProvider.ConfigContext).locale?.locale === 'zh-cn';
   const [uploading, setUploading] = useState(false);
 
   const uploadProps: UploadProps = {
@@ -54,7 +55,7 @@ export function ImageUploadField({ uploadLabel, value, onChange, category, disab
     <Space direction='vertical' size={8} style={{ width: '100%' }}>
       <Upload {...uploadProps}>
         <Button icon={<UploadOutlined />} loading={uploading} disabled={disabled}>
-          {uploadLabel ?? 'Upload Image'}
+          {uploadLabel ?? (zh ? '上传图片' : 'Upload Image')}
         </Button>
       </Upload>
       {value ? (

@@ -1,3 +1,4 @@
+import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import { PlusOutlined } from "@ant-design/icons";
 import { ProTable } from "@ant-design/pro-components";
 import type { ActionType } from "@ant-design/pro-components";
@@ -13,6 +14,7 @@ import { useUserMutations } from "../hooks/useUserMutations";
 import { useAuth } from "../../../auth/AuthContext";
 
 export default function UsersPage() {
+  const zh=useAdminLanguage().language==='zh-Hans';
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { listUsers } = useAdminUsersApi();
@@ -26,21 +28,21 @@ export default function UsersPage() {
     useUserMutations(refresh);
 
   return (
-    <PortalPageContainer title="Users" description="Manage accounts, roles and access across MemoPal." eyebrow="People"
-      actions={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>New user</Button>}
+    <PortalPageContainer title={zh ? '用户管理' : 'Users'} description={zh ? '按姓名或邮箱查找账号，编辑角色或恢复已停用的用户。' : 'Manage accounts, roles and access across MemoPal.'} eyebrow={zh ? '账号与权限' : 'People'}
+      actions={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>{zh ? '新建用户' : 'New user'}</Button>}
     >
       <ProTable<ManagedUserDto>
         scroll={{ x: 840 }}
-        key={includeDeleted ? "all-users" : "active-users"}
+        params={{includeDeleted}}
         rowKey="id"
         actionRef={actionRef}
         columns={buildUserColumns(
           (row) => setEditing(row),
           (id) => deleteMutation.mutate(id),
           (id) => restoreMutation.mutate(id),
-          user?.id,
+          user?.id, zh,
         )}
-        headerTitle="User directory"
+        headerTitle={zh ? '用户列表' : 'User directory'}
         search={{ labelWidth: "auto", collapseRender: false, defaultCollapsed: false }}
         request={async (params) => {
           const search = String(params.search || "");
@@ -57,13 +59,13 @@ export default function UsersPage() {
           };
         }}
         toolBarRender={() => [
-          <Switch key="deleted" checked={includeDeleted} checkedChildren="Including deactivated" unCheckedChildren="Active only" onChange={setIncludeDeleted} />,
+          <Switch aria-label={zh?"包含已停用账号":"Include deactivated"} key="deleted" checked={includeDeleted} checkedChildren={zh ? '包含已停用' : 'Including deactivated'} unCheckedChildren={zh ? '仅显示启用' : 'Active only'} onChange={setIncludeDeleted} />,
 
         ]}
       />
 
       <UserFormModal
-        title="Create User"
+        title={zh ? '新建用户' : 'Create User'}
         open={createOpen}
         formKey="create-user"
         requirePassword
@@ -77,7 +79,7 @@ export default function UsersPage() {
       />
 
       <UserFormModal
-        title="Edit User"
+        title={zh ? '编辑用户' : 'Edit User'}
         open={!!editing}
         formKey={editing?.id ?? 'edit-user'}
         roleDisabled={editing?.id === user?.id}

@@ -1,3 +1,4 @@
+import { useLibraryText } from '../useLibraryText';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { App } from 'antd';
 import { adminMemoryCollectionsApi, type MemoryCollectionDto, type MoveCollectionLessonInput } from '../../../api/adminMemoryCollectionsApi';
@@ -19,24 +20,25 @@ export function collectionInput(collection: MemoryCollectionDto, lessonIds = col
 }
 
 export function useContentLibrary() {
+  const { t } = useLibraryText();
   const client = useQueryClient();
   const { message } = App.useApp();
   const collections = useQuery({ queryKey: contentKeys.collections, queryFn: adminMemoryCollectionsApi.list });
   const lessons = useQuery({ queryKey: contentKeys.lessons, queryFn: adminPredefinedMemoryLessonsApi.list });
   const categories = useQuery({ queryKey: contentKeys.categories, queryFn: adminPredefinedMemoryLessonCategoriesApi.list });
-  const onError = (error: unknown) => message.error(extractApiErrorMessage(error, 'Could not save changes. Please try again.'));
+  const onError = (error: unknown) => message.error(extractApiErrorMessage(error, t('Could not save changes. Please try again.')));
   const onSuccess = async (text: string) => { await invalidateContentLibrary(client); message.success(text); };
   const move = useMutation({
     mutationFn: ({ lessonId, input }: { lessonId: string; input: MoveCollectionLessonInput }) => adminMemoryCollectionsApi.moveLesson(lessonId, input),
-    onSuccess: () => onSuccess('Lesson moved.'), onError, meta: { suppressGlobalErrorToast: true }, retry: false,
+    onSuccess: () => onSuccess(t('Lesson moved.')), onError, meta: { suppressGlobalErrorToast: true }, retry: false,
   });
   const deleteLesson = useMutation({ mutationFn: adminPredefinedMemoryLessonsApi.delete,
-    onSuccess: () => onSuccess('Lesson deleted.'), onError, meta: { suppressGlobalErrorToast: true }, retry: false });
+    onSuccess: () => onSuccess(t('Lesson deleted.')), onError, meta: { suppressGlobalErrorToast: true }, retry: false });
   const deleteCollection = useMutation({ mutationFn: (collection: MemoryCollectionDto) => adminMemoryCollectionsApi.delete(collection.id, collection.version),
-    onSuccess: () => onSuccess('Collection deleted. Its lessons have been kept.'), onError, meta: { suppressGlobalErrorToast: true }, retry: false });
+    onSuccess: () => onSuccess(t('Collection deleted. Its lessons have been kept.')), onError, meta: { suppressGlobalErrorToast: true }, retry: false });
   const reorder = useMutation({ mutationFn: ({ collection, lessonIds }: { collection: MemoryCollectionDto; lessonIds: string[] }) =>
     adminMemoryCollectionsApi.save(collection.id, collectionInput(collection, lessonIds)),
-    onSuccess: () => onSuccess('Lesson order saved.'), onError, meta: { suppressGlobalErrorToast: true }, retry: false });
+    onSuccess: () => onSuccess(t('Lesson order saved.')), onError, meta: { suppressGlobalErrorToast: true }, retry: false });
   return { collections, lessons, categories, move, deleteLesson, deleteCollection, reorder,
     loading: collections.isPending || lessons.isPending || categories.isPending,
     error: collections.isError || lessons.isError || categories.isError,

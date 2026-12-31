@@ -1,8 +1,10 @@
+import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import { EyeInvisibleOutlined, EyeOutlined, FileSearchOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
 import { ProTable } from "@ant-design/pro-components";
 import type { ProColumns } from "@ant-design/pro-components";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Descriptions, Drawer, Empty, Input, List, Modal, Select, Space, Tag, Typography } from "antd";
+import {Grid} from "antd";
 import { useMemo, useState } from "react";
 import { adminCommunityMemorySetsApi } from "../../../api/adminCommunityMemorySetsApi";
 import { PortalPageContainer } from "../../../components/PortalPageContainer";
@@ -22,6 +24,8 @@ function formatDateTime(value: string | null | undefined) {
 }
 
 export default function CommunityMemorySetsPage() {
+  const zh=useAdminLanguage().language==='zh-Hans';
+  const screens = Grid.useBreakpoint();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<CommunityMemorySetStatus | undefined>();
   const [selected, setSelected] = useState<CommunityMemorySetView | null>(null);
@@ -32,7 +36,7 @@ export default function CommunityMemorySetsPage() {
   const columns = useMemo<ProColumns<CommunityMemorySetView>[]>(
     () => [
       {
-        title: "Memory set",
+        title: zh ? '记忆集' : 'Memory set',
         dataIndex: "title",
         width: 240,
         render: (_, row) => (
@@ -45,19 +49,19 @@ export default function CommunityMemorySetsPage() {
         ),
       },
       {
-        title: "Author",
+        title: zh ? '作者' : 'Author',
         dataIndex: "author",
         width: 160,
         search: false,
         render: (_, row) => row.author.displayName || "Unknown author",
       },
-      { title: "Technique", dataIndex: "techniqueKey", search: false, width: 120 },
-      { title: "Items", dataIndex: "itemCount", search: false, width: 76 },
-      { title: "Copies", dataIndex: "copyCount", search: false, width: 76 },
-      { title: "Featured", dataIndex: "featuredAt", search: false, width: 100,
-        render: (_, row) => row.featuredAt ? <Tag color="gold">Featured</Tag> : <Tag>Not featured</Tag> },
+      { title: zh ? '记忆方法' : 'Technique', dataIndex: "techniqueKey", search: false, width: 120 },
+      { title: zh ? '条目' : 'Items', dataIndex: "itemCount", search: false, width: 76 },
+      { title: zh ? '复制次数' : 'Copies', dataIndex: "copyCount", search: false, width: 76 },
+      { title: zh ? '已推荐' : 'Featured', dataIndex: "featuredAt", search: false, width: 100,
+        render: (_, row) => row.featuredAt ? <Tag color="gold">{zh ? '已推荐' : 'Featured'}</Tag> : <Tag>Not featured</Tag> },
       {
-        title: "Reports",
+        title: zh ? '举报' : 'Reports',
         dataIndex: "reportCount",
         search: false,
         width: 92,
@@ -66,38 +70,38 @@ export default function CommunityMemorySetsPage() {
         ),
       },
       {
-        title: "Published",
+        title: zh ? '发布时间' : 'Published',
         dataIndex: "publishedAt",
         search: false,
         width: 170,
         render: (_, row) => formatDateTime(row.publishedAt),
       },
       {
-        title: "Status",
+        title: zh ? '状态' : 'Status',
         dataIndex: "communityStatus",
         search: false,
         width: 105,
         render: (_, row) => (
           <Tag color={row.communityStatus === "hidden" ? "red" : "green"}>
-            {row.communityStatus === "hidden" ? "Hidden" : "Visible"}
+            {row.communityStatus === "hidden" ? (zh ? '已隐藏' : 'Hidden') : (zh ? '可见' : 'Visible')}
           </Tag>
         ),
       },
       {
-        title: "Actions",
+        title: zh ? '操作' : 'Actions',
         key: "actions",
         search: false,
-        fixed: "right",
+        fixed: screens.lg ? "right" : undefined,
         width: 300,
         render: (_, row) =>
           <Space>
             <Button size="small" icon={<FileSearchOutlined />} onClick={() => setSelected(row)}>
-              Review
+              {zh ? '查看' : 'Review'}
             </Button>
             <Button size="small" disabled={row.communityStatus !== "visible"} icon={row.featuredAt ? <StarFilled /> : <StarOutlined />}
               loading={featuredMutation.isPending && featuredMutation.variables?.id === row.id}
               onClick={() => featuredMutation.mutate({ id: row.id, featured: !row.featuredAt })}>
-              {row.featuredAt ? "Unfeature" : "Feature"}
+              {row.featuredAt ? (zh ? '取消推荐' : 'Unfeature') : (zh ? '推荐' : 'Feature')}
             </Button>
             {row.communityStatus === "hidden" ? (
             <Button
@@ -106,28 +110,28 @@ export default function CommunityMemorySetsPage() {
               loading={restoreMutation.isPending && restoreMutation.variables === row.id}
               onClick={() => restoreMutation.mutate(row.id)}
             >
-              Restore
+              {zh ? '恢复' : 'Restore'}
             </Button>
             ) : (
               <Button size="small" danger icon={<EyeInvisibleOutlined />}
                 loading={hideMutation.isPending && hideMutation.variables?.id === row.id}
                 onClick={() => { setHideTarget(row); setHideReason(""); }}>
-                Hide
+                {zh ? '隐藏' : 'Hide'}
               </Button>
             )}
           </Space>,
       },
     ],
-    [featuredMutation, hideMutation, restoreMutation],
+    [screens.lg, featuredMutation, hideMutation, restoreMutation, zh],
   );
 
   return (
-    <PortalPageContainer title="Community moderation" description="Review shared memory sets and reports, and manage their visibility." eyebrow="Community">
+    <PortalPageContainer title={zh ? '社区审核' : 'Community moderation'} description={zh ? '查看举报详情，管理记忆集的展示与推荐。' : 'Review shared memory sets and reports, and manage their visibility.'} eyebrow={zh ? '内容安全' : 'Community'}>
       <ProTable<CommunityMemorySetView>
         scroll={{ x: 1260 }}
         rowKey="id"
         key={status ?? "all"}
-        headerTitle="Community Memory Sets"
+        headerTitle={zh ? '社区记忆集' : 'Community Memory Sets'}
         columns={columns}
         search={{ labelWidth: "auto" }}
         options={false}
@@ -136,12 +140,12 @@ export default function CommunityMemorySetsPage() {
           <Select
             key="status"
             allowClear
-            placeholder="All statuses"
+            placeholder={zh ? '全部状态' : 'All statuses'}
             value={status}
             onChange={setStatus}
             options={[
-              { label: "Visible", value: "visible" },
-              { label: "Hidden", value: "hidden" },
+              { label: zh ? '可见' : 'Visible', value: "visible" },
+              { label: zh ? '已隐藏' : 'Hidden', value: "hidden" },
             ]}
             style={{ width: 150 }}
           />,
@@ -159,7 +163,7 @@ export default function CommunityMemorySetsPage() {
       />
 
       <Drawer
-        title={selected ? `Review: ${selected.title}` : "Review memory set"}
+        title={selected ? selected.title : (zh?"审核记忆集":"Review memory set")}
         width={560}
         open={!!selected}
         onClose={() => setSelected(null)}
@@ -167,38 +171,38 @@ export default function CommunityMemorySetsPage() {
           <Button danger icon={<EyeInvisibleOutlined />} onClick={() => {
             setHideTarget(selected);
             setHideReason("");
-          }}>Hide content</Button>
+          }}>{zh ? '隐藏内容' : 'Hide content'}</Button>
         ) : undefined}
       >
         {selected ? (
           <Space direction="vertical" size="large" style={{ width: "100%" }}>
             <Typography.Paragraph>{selected.description || "No description provided."}</Typography.Paragraph>
             <Descriptions column={1} bordered size="small" items={[
-              { key: "author", label: "Author", children: selected.author.displayName },
-              { key: "technique", label: "Technique", children: selected.techniqueKey },
-              { key: "published", label: "Published", children: formatDateTime(selected.publishedAt) },
-              { key: "status", label: "Status", children: selected.communityStatus },
-              ...(selected.hiddenReason ? [{ key: "hiddenReason", label: "Hidden reason", children: selected.hiddenReason }] : []),
+              { key: "author", label: zh ? '作者' : 'Author', children: selected.author.displayName },
+              { key: "technique", label: zh ? '记忆方法' : 'Technique', children: selected.techniqueKey },
+              { key: "published", label: zh ? '发布时间' : 'Published', children: formatDateTime(selected.publishedAt) },
+              { key: "status", label: zh ? '状态' : 'Status', children: selected.communityStatus },
+              ...(selected.hiddenReason ? [{ key: "hiddenReason", label: zh ? '隐藏原因' : 'Hidden reason', children: selected.hiddenReason }] : []),
             ]} />
             <div>
-              <Typography.Title level={5}>Reports ({selected.reports.length})</Typography.Title>
+              <Typography.Title level={5}>{zh?"举报":"Reports"} ({selected.reports.length})</Typography.Title>
               {selected.reports.length ? (
                 <List dataSource={selected.reports} renderItem={(report) => (
                   <List.Item>
                     <List.Item.Meta title={<Space><Tag color="orange">{report.reason}</Tag><Typography.Text type="secondary">{formatDateTime(report.createdAt)}</Typography.Text></Space>}
-                      description={report.details || "No additional details."} />
+                      description={report.details || (zh ? '没有补充说明。' : 'No additional details.')} />
                   </List.Item>
                 )} />
-              ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No reports" />}
+              ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={zh ? '暂无举报' : 'No reports'} />}
             </div>
           </Space>
         ) : null}
       </Drawer>
 
       <Modal
-        title="Hide community memory set"
+        title={zh ? '隐藏社区记忆集' : 'Hide community memory set'}
         open={!!hideTarget}
-        okText="Hide content"
+        okText={zh ? '隐藏内容' : 'Hide content'}
         okButtonProps={{ danger: true, disabled: !hideReason.trim(), loading: hideMutation.isPending }}
         onCancel={() => setHideTarget(null)}
         onOk={async () => {
@@ -209,10 +213,10 @@ export default function CommunityMemorySetsPage() {
         }}
       >
         <Typography.Paragraph type="secondary">
-          This removes the content from the community library. Record a reason for the moderation history.
+          {zh ? '该内容将从社区下架。请填写原因以便后续核查。' : 'This removes the content from the community library. Record a reason for the moderation history.'}
         </Typography.Paragraph>
         <Input.TextArea rows={4} maxLength={500} showCount value={hideReason}
-          placeholder="Reason for hiding this content" onChange={(event) => setHideReason(event.target.value)} />
+          placeholder={zh ? '填写隐藏原因' : 'Reason for hiding this content'} onChange={(event) => setHideReason(event.target.value)} />
       </Modal>
     </PortalPageContainer>
   );

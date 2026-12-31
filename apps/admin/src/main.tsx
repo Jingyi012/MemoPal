@@ -16,7 +16,7 @@ import { AdminLanguageProvider, useAdminLanguage } from './i18n/adminLanguage';
 
 function LocalizedAdminApp() {
   const { language } = useAdminLanguage();
-  return <ConfigProvider locale={language === 'zh-Hans' ? zhCN : enUS} theme={{
+  return <ConfigProvider button={{autoInsertSpace:false}} locale={language === 'zh-Hans' ? zhCN : enUS} theme={{
         token: {
           colorPrimary: '#0f766e', colorInfo: '#0f766e', colorSuccess: '#29845b',
           colorInfoBg: '#edf5f0', colorInfoBorder: '#d5e5dd',
@@ -26,9 +26,9 @@ function LocalizedAdminApp() {
           fontFamily: 'Inter, "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", sans-serif',
         },
         components: {
-          Table: { headerBg: '#f8faf9', headerColor: '#586b65', rowHoverBg: '#f3f8f5', cellPaddingBlock: 16 },
+          Table: { headerBg: '#f8faf9', headerColor: '#586b65', rowHoverBg: '#f3f8f5', cellPaddingBlock: 13 },
           Card: { headerFontSize: 16 },
-          Button: { primaryShadow: 'none' },
+          Button: { primaryShadow: '0 2px 4px #0f766e20', fontWeight: 550 },
           Menu: { itemSelectedBg: '#edf5f0', itemSelectedColor: '#0f766e' },
         },
       }}>

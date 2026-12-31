@@ -25,7 +25,7 @@ export function EducationStudyCourseDraftButton() {
   const groupSize = Form.useWatch('groupSize', form) ?? 0;
   const text = Form.useWatch('text', form) ?? '';
   const entries = parseStudyList(text);
-  const mutation = useMutation({ mutationFn: educationAuthoringApi.createStudyCourseDraft, retry: false,
+  const mutation = useMutation({ mutationFn: isAdmin ? educationAuthoringApi.createPlatformCourse : educationAuthoringApi.createStudyCourseDraft, retry: false,
     meta: { suppressGlobalErrorToast: true },
     onSuccess: async result => {
       await client.invalidateQueries({ queryKey: educationAuthoringKeys.courses(user?.id ?? '') });
@@ -37,7 +37,7 @@ export function EducationStudyCourseDraftButton() {
   const meaningCount = entries.filter(entry => entry.meaning).length;
   return <>
     {isAdmin && <CourseWorkbook zh={zh} onCreated={async id=>{await client.invalidateQueries({queryKey:educationAuthoringKeys.courses(user?.id??"")});navigate(adminPaths.educationCourse(id));}}/>}
-    <Button type="primary" onClick={() => { mutation.reset(); setOpen(true); }}>{zh ? '新建词汇课程' : 'New word course'}</Button>
+    <Button type="primary" onClick={() => { mutation.reset(); setOpen(true); }}>{isAdmin ? (zh ? '新建平台课程' : 'New platform course') : (zh ? '新建词汇课程' : 'New word course')}</Button>
     <Modal width={680} title={zh ? '新建听说读写课程' : 'Create a word course'} open={open} footer={null}
       centered styles={{ body: { maxHeight: '78vh', overflowY: 'auto', paddingRight: 8 } }}
       closable={!mutation.isPending} maskClosable={!mutation.isPending} keyboard={!mutation.isPending}
@@ -49,7 +49,7 @@ export function EducationStudyCourseDraftButton() {
           <Typography.Text strong>{form.getFieldValue('title')}</Typography.Text>
           <Typography.Text type="secondary">{form.getFieldValue('languageCode')}</Typography.Text>
         </Space>}
-        <Form.Item hidden={preview} name="title" label={zh ? '小课名称' : 'Course title'} rules={[{ required: true, whitespace: true }, { max: 200 }]}><Input disabled={mutation.isPending} /></Form.Item>
+        <Form.Item hidden={preview} name="title" label={zh ? '课程名称' : 'Course title'} rules={[{ required: true, whitespace: true }, { max: 200 }]}><Input disabled={mutation.isPending} /></Form.Item>
         <Form.Item hidden={preview} name="coverImagePath" label={zh ? '课程封面' : 'Cover'}>
           <CourseCoverField onBusy={setUploading} disabled={mutation.isPending} />
         </Form.Item>
@@ -83,7 +83,9 @@ export function EducationStudyCourseDraftButton() {
         </Card>}
         <Alert type="info" role="note" showIcon style={{ marginBottom: 16 }}
           message={zh ? '读词 → 听音 → 跟读 → 拼写或书写 → 房间回想' : 'Read → Listen → Speak → Spell or write → Room recall'}
-          description={zh ? '先生成可练习的私人课程。逐课检查词条并发布练习后，可在课程设置中公开。听音选择需要多个不同词，跟读采用自评。' : 'Start privately. Review and publish each lesson before enabling public access in settings. Listening needs distinct choices. Speaking is self-rated.'} />
+          description={isAdmin
+            ? (zh ? '所有管理员都能编辑平台草稿。检查课节后，在课程设置中公开。' : 'All administrators can edit this platform draft. Review the lessons before publishing in course settings.')
+            : (zh ? '课程默认仅自己可见。检查练习后，可在课程设置中公开。' : 'Your course starts private. Review the exercises before publishing in course settings.')} />
         {mutation.isError && <Alert type="error" role="alert" style={{ marginBottom: 16 }} message={extractApiErrorMessage(mutation.error, zh ? '保存失败，请重试。' : 'Could not save. Please retry.')} />}
         <Space wrap style={{ position: 'sticky', bottom: 0, background: 'var(--ant-color-bg-elevated, white)', paddingBlock: 10, width: '100%', zIndex: 2 }}><Button htmlType="submit" type="primary" disabled={uploading} loading={mutation.isPending}>{preview ? (zh ? '创建课程' : 'Create course') : (zh ? '预览小课' : 'Preview lessons')}</Button>
           {preview && <Button disabled={mutation.isPending} onClick={() => setPreview(false)}>{zh ? '继续修改' : 'Keep editing'}</Button>}</Space>
