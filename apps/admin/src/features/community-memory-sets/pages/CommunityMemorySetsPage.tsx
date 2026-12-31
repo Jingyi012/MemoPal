@@ -1,11 +1,12 @@
+import { reportReason } from '../../../i18n/reportReason';
 import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import { EyeInvisibleOutlined, EyeOutlined, FileSearchOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
-import { ProTable } from "@ant-design/pro-components";
+import { ProTable, type ActionType } from "@ant-design/pro-components";
 import type { ProColumns } from "@ant-design/pro-components";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Descriptions, Drawer, Empty, Input, List, Modal, Select, Space, Tag, Typography } from "antd";
 import {Grid} from "antd";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { adminCommunityMemorySetsApi } from "../../../api/adminCommunityMemorySetsApi";
 import { PortalPageContainer } from "../../../components/PortalPageContainer";
 import type {
@@ -23,6 +24,12 @@ function formatDateTime(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+function techniqueLabel(key: string, zh: boolean) {
+  if (key === 'palace') return zh ? '记忆宫殿' : 'Memory palace';
+  if (key === 'number-peg') return zh ? '数字挂钩' : 'Number peg';
+  return key;
+}
+
 export default function CommunityMemorySetsPage() {
   const zh=useAdminLanguage().language==='zh-Hans';
   const screens = Grid.useBreakpoint();
@@ -31,7 +38,8 @@ export default function CommunityMemorySetsPage() {
   const [selected, setSelected] = useState<CommunityMemorySetView | null>(null);
   const [hideTarget, setHideTarget] = useState<CommunityMemorySetView | null>(null);
   const [hideReason, setHideReason] = useState("");
-  const { hideMutation, restoreMutation, featuredMutation } = useAdminCommunityMemorySets();
+  const actionRef = useRef<ActionType | null>(null);
+  const { hideMutation, restoreMutation, featuredMutation } = useAdminCommunityMemorySets(() => actionRef.current?.reload());
 
   const columns = useMemo<ProColumns<CommunityMemorySetView>[]>(
     () => [
@@ -43,7 +51,7 @@ export default function CommunityMemorySetsPage() {
           <Space direction="vertical" size={0}>
             <Typography.Text strong>{row.title}</Typography.Text>
             <Typography.Text type="secondary" ellipsis={{ tooltip: row.description ?? undefined }}>
-              {row.description || "No description"}
+              {row.description || (zh ? '暂无简介' : 'No description')}
             </Typography.Text>
           </Space>
         ),
@@ -53,13 +61,13 @@ export default function CommunityMemorySetsPage() {
         dataIndex: "author",
         width: 160,
         search: false,
-        render: (_, row) => row.author.displayName || "Unknown author",
+        render: (_, row) => row.author.displayName || (zh ? '未知作者' : 'Unknown author'),
       },
-      { title: zh ? '记忆方法' : 'Technique', dataIndex: "techniqueKey", search: false, width: 120 },
+      { title: zh ? '记忆方法' : 'Technique', dataIndex: "techniqueKey", render: (_, row) => techniqueLabel(row.techniqueKey, zh), search: false, width: 120 },
       { title: zh ? '条目' : 'Items', dataIndex: "itemCount", search: false, width: 76 },
       { title: zh ? '复制次数' : 'Copies', dataIndex: "copyCount", search: false, width: 76 },
       { title: zh ? '已推荐' : 'Featured', dataIndex: "featuredAt", search: false, width: 100,
-        render: (_, row) => row.featuredAt ? <Tag color="gold">{zh ? '已推荐' : 'Featured'}</Tag> : <Tag>Not featured</Tag> },
+        render: (_, row) => row.featuredAt ? <Tag color="gold">{zh ? '已推荐' : 'Featured'}</Tag> : <Tag>{zh ? '未推荐' : 'Not featured'}</Tag> },
       {
         title: zh ? '举报' : 'Reports',
         dataIndex: "reportCount",
@@ -128,9 +136,10 @@ export default function CommunityMemorySetsPage() {
   return (
     <PortalPageContainer title={zh ? '社区审核' : 'Community moderation'} description={zh ? '查看举报详情，管理记忆集的展示与推荐。' : 'Review shared memory sets and reports, and manage their visibility.'} eyebrow={zh ? '内容安全' : 'Community'}>
       <ProTable<CommunityMemorySetView>
+        actionRef={actionRef}
         scroll={{ x: 1260 }}
         rowKey="id"
-        key={status ?? "all"}
+        params={{ status }}
         headerTitle={zh ? '社区记忆集' : 'Community Memory Sets'}
         columns={columns}
         search={{ labelWidth: "auto" }}
@@ -151,7 +160,7 @@ export default function CommunityMemorySetsPage() {
           />,
         ]}
         request={async (params) => {
-          const search = String(params.title || params.author || "");
+          const search = String(params.title || "");
           const pageNumber = Number(params.current || 1);
           const pageSize = Number(params.pageSize || 20);
           const page = await queryClient.fetchQuery({
@@ -176,12 +185,12 @@ export default function CommunityMemorySetsPage() {
       >
         {selected ? (
           <Space direction="vertical" size="large" style={{ width: "100%" }}>
-            <Typography.Paragraph>{selected.description || "No description provided."}</Typography.Paragraph>
+            <Typography.Paragraph>{selected.description || (zh ? '暂无简介' : 'No description provided.')}</Typography.Paragraph>
             <Descriptions column={1} bordered size="small" items={[
               { key: "author", label: zh ? '作者' : 'Author', children: selected.author.displayName },
-              { key: "technique", label: zh ? '记忆方法' : 'Technique', children: selected.techniqueKey },
+              { key: "technique", label: zh ? '记忆方法' : 'Technique', children: techniqueLabel(selected.techniqueKey, zh) },
               { key: "published", label: zh ? '发布时间' : 'Published', children: formatDateTime(selected.publishedAt) },
-              { key: "status", label: zh ? '状态' : 'Status', children: selected.communityStatus },
+              { key: "status", label: zh ? '状态' : 'Status', children: selected.communityStatus === "hidden" ? (zh ? "已隐藏" : "Hidden") : (zh ? "可见" : "Visible") },
               ...(selected.hiddenReason ? [{ key: "hiddenReason", label: zh ? '隐藏原因' : 'Hidden reason', children: selected.hiddenReason }] : []),
             ]} />
             <div>
@@ -189,7 +198,7 @@ export default function CommunityMemorySetsPage() {
               {selected.reports.length ? (
                 <List dataSource={selected.reports} renderItem={(report) => (
                   <List.Item>
-                    <List.Item.Meta title={<Space><Tag color="orange">{report.reason}</Tag><Typography.Text type="secondary">{formatDateTime(report.createdAt)}</Typography.Text></Space>}
+                    <List.Item.Meta title={<Space><Tag color="orange">{reportReason(report.reason, zh)}</Tag><Typography.Text type="secondary">{formatDateTime(report.createdAt)}</Typography.Text></Space>}
                       description={report.details || (zh ? '没有补充说明。' : 'No additional details.')} />
                   </List.Item>
                 )} />

@@ -26,7 +26,10 @@ public sealed class UpdateUserSubscriptionCommandHandler
             return ApiResponse<UserSubscriptionView>.Fail("Subscription not found.");
 
         if (!string.IsNullOrWhiteSpace(request.Request.Status))
-            entity.Status = request.Request.Status.Trim().ToLowerInvariant();
+        {
+            var status = SubscriptionValidation.NormalizeAndValidateStatus(request.Request.Status);
+            entity.Status = status == "cancelled" ? "canceled" : status;
+        }
 
         if (request.Request.ExpiresAt.HasValue)
             entity.ExpiresAt = request.Request.ExpiresAt;
@@ -37,14 +40,18 @@ public sealed class UpdateUserSubscriptionCommandHandler
         if (request.Request.LastVerifiedAt.HasValue)
             entity.LastVerifiedAt = request.Request.LastVerifiedAt;
 
-        entity.UpdatedAt = DateTime.UtcNow;
+        if (entity.Status == "canceled")
+            entity.AutoRenew = false;
 
-        var active = entity.Status == "active" && (!entity.ExpiresAt.HasValue || entity.ExpiresAt > DateTime.UtcNow);
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == entity.UserId, cancellationToken);
         if (user is not null)
         {
-            user.IsPremium = active;
-            user.UpdatedAt = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            // Evaluate the pending edit alongside other plans before committing both records together.
+            var otherPlans = await _db.UserSubscriptions.AsNoTracking()
+                .Where(x => x.UserId == entity.UserId && x.Id != entity.Id && !x.IsDeleted)
+                .ToListAsync(cancellationToken);
+            user.IsPremium = entity.GrantsPremiumAt(now) || otherPlans.Any(x => x.GrantsPremiumAt(now));
         }
 
         await _db.SaveChangesAsync(cancellationToken);

@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { App, Button, Card, Col, Descriptions, Drawer, Input, Row, Select, Space, Steps, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { useAuth } from '../../../auth/AuthContext';
@@ -17,7 +18,13 @@ export default function GuardianRelationshipsPage() {
   const relationships = useEducationRelationships(user?.id ?? '', isAdmin);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
-  const [tab, setTab] = useState(isAdmin ? 'review' : 'mine');
+  const [params, setParams] = useSearchParams();
+  const tab = isAdmin && params.get('tab') !== 'mine' ? 'review' : 'mine';
+  const switchTab = (next: string) => {
+    setSearch('');
+    setStatus('all');
+    setParams({ tab: next }, { replace: true });
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = [...(relationships.guardianLinks.data ?? []), ...(relationships.guardianVerifications.data ?? [])]
     .find(link => link.id === selectedId);
@@ -55,7 +62,10 @@ export default function GuardianRelationshipsPage() {
   </QueryState>;
 
   return <PortalPageContainer eyebrow={zh?'班级与家庭':'Classes & families'} title={t('guardianTitle')} description={t('guardianDescription')}
-    actions={<CreateGuardianLinkForm loading={relationships.createGuardianLink.isPending} onSubmit={input => relationships.createGuardianLink.mutateAsync(input)} />}>
+    actions={<CreateGuardianLinkForm loading={relationships.createGuardianLink.isPending} onSubmit={async input => {
+      await relationships.createGuardianLink.mutateAsync(input);
+      switchTab('mine');
+    }} />}>
     <Card size="small" style={{ marginBottom: 20 }}>
       <Steps size="small" current={-1} items={[
         { title: t('guardianFlowRequest') }, { title: t('guardianFlowConsent') }, { title: t('guardianFlowVerify') },
@@ -69,7 +79,7 @@ export default function GuardianRelationshipsPage() {
           { value: 'active', label: t('guardianActive') }, { value: 'revoked', label: t('guardianRevoked') },
         ]} /></Col>}
       </Row>
-      <Tabs activeKey={tab} onChange={key => { setTab(key); setStatus('all'); }} items={[
+      <Tabs activeKey={tab} onChange={switchTab} items={[
         ...(isAdmin ? [{ key: 'review', label: `${t('guardianReview')} (${relationships.guardianVerifications.data?.length ?? 0})`, children: list(true) }] : []),
         { key: 'mine', label: `${t('guardianMine')} (${relationships.guardianLinks.data?.length ?? 0})`, children: list(false) },
       ]} />

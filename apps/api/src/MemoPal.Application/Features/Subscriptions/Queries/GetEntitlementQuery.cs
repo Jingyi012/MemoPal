@@ -36,7 +36,7 @@ public sealed class GetEntitlementQueryHandler : IRequestHandler<GetEntitlementQ
         }
 
         var active = subscriptions
-            .Where(x => x.StartedAt <= now && (x.Status == "active" || x.Status == "canceled") && (!x.ExpiresAt.HasValue || x.ExpiresAt > now))
+            .Where(x => x.GrantsPremiumAt(now))
             .OrderByDescending(x => x.ExpiresAt ?? DateTime.MaxValue)
             .ThenByDescending(x => x.StartedAt)
             .FirstOrDefault();

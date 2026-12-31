@@ -14,19 +14,25 @@ const query = (data: GuardianLinkDto[]) => ({ data, isPending: false, isError: f
 const pending: GuardianLinkDto = { id: 'review', guardianUserId: 'guardian-id', studentUserId: 'learner-id', guardianDisplayName: 'Lin Parent',
   studentDisplayName: 'Amy Learner', status: 'pending', studentConfirmed: true, adminVerified: false, createdAt: '2026-11-08T00:00:00Z' };
 
-function setup() {
+function setup(entry = '/education/guardians') {
   const data = {
     guardianLinks: query([{ ...pending, id: 'mine', guardianUserId: 'my-id', guardianDisplayName: 'Me', studentDisplayName: 'My Learner', studentConfirmed: false }]),
     guardianVerifications: query([pending]), createGuardianLink: mutation(), confirmGuardianLink: mutation(), verifyGuardianLink: mutation(), revokeGuardianLink: mutation(),
   };
   mocks.relationships.mockReturnValue(data);
-  render(<MemoryRouter><AdminLanguageProvider><ConfigProvider theme={{ token: { motion: false } }}><App><GuardianRelationshipsPage /></App></ConfigProvider></AdminLanguageProvider></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[entry]}><AdminLanguageProvider><ConfigProvider theme={{ token: { motion: false } }}><App><GuardianRelationshipsPage /></App></ConfigProvider></AdminLanguageProvider></MemoryRouter>);
   return data;
 }
 
 describe('Guardian relationships', () => {
   beforeEach(() => { localStorage.removeItem('memopal.admin.language'); vi.clearAllMocks(); });
   afterEach(cleanup);
+
+  it('restores the personal tab when an administrator reloads a household request', () => {
+    setup('/education/guardians?tab=mine');
+    expect(screen.getByText('My Learner')).toBeInTheDocument();
+    expect(screen.queryByText('Amy Learner')).not.toBeInTheDocument();
+  });
 
   it('separates admin review from personal links and searches by learner name', () => {
     setup();

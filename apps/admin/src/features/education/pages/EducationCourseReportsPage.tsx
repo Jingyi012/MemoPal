@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { reportReason } from '../../../i18n/reportReason';
 import {useAdminLanguage} from '../../../i18n/adminLanguage';
 import { EyeInvisibleOutlined, EyeOutlined, FileSearchOutlined } from "@ant-design/icons";
 import { ProTable } from "@ant-design/pro-components";
@@ -22,7 +24,9 @@ export default function EducationCourseReportsPage() {
   const [selected, setSelected] = useState<EducationCourseReportQueueItem | null>(null);
   const [hideTarget, setHideTarget] = useState<EducationCourseReportQueueItem | null>(null);
   const [reason, setReason] = useState("");
-  const [status, setStatus] = useState<EducationCourseReportStatus | "all">("pending");
+  const [params, setParams] = useSearchParams();
+  const filter = params.get('status');
+  const status: EducationCourseReportStatus | "all" = filter === 'resolved' || filter === 'dismissed' || filter === 'all' ? filter : 'pending';
   const [decisionTarget, setDecisionTarget] = useState<{ reportId: string; status: "resolved" | "dismissed" } | null>(null);
   const [decisionNote, setDecisionNote] = useState("");
   const columns = useMemo<ProColumns<EducationCourseReportQueueItem>[]>(() => [
@@ -48,7 +52,7 @@ export default function EducationCourseReportsPage() {
       }}
       locale={{ emptyText: <Empty description={zh ? '暂无课程举报' : 'No course reports'} /> }}
       toolBarRender={() => [
-        <Select key="status" value={status} onChange={value => setStatus(value)} style={{ width: 150 }} options={[
+        <Select key="status" aria-label={zh ? "举报状态" : "Report status"} value={status} onChange={value => setParams({status:value}, {replace:true})} style={{ width: 150 }} options={[
           { label: zh ? '待处理' : 'Pending', value: "pending" }, { label: zh ? '已处理' : 'Resolved', value: "resolved" },
           { label: zh ? '已驳回' : 'Dismissed', value: "dismissed" }, { label: zh ? '全部举报' : 'All reports', value: "all" },
         ]} />,
@@ -67,7 +71,7 @@ export default function EducationCourseReportsPage() {
             <Button key="resolve" size="small" onClick={() => { setDecisionTarget({ reportId: report.id, status: "resolved" }); setDecisionNote(""); }}>{zh ? '处理' : 'Resolve'}</Button>,
             <Button key="dismiss" size="small" danger onClick={() => { setDecisionTarget({ reportId: report.id, status: "dismissed" }); setDecisionNote(""); }}>{zh ? '驳回' : 'Dismiss'}</Button>,
           ] : undefined}><List.Item.Meta
-            title={<Space><Tag color="orange">{report.reason}</Tag><Tag color={report.status === "pending" ? "gold" : report.status === "resolved" ? "green" : "default"}>{zh?({pending:'待处理',resolved:'已处理',dismissed:'已驳回'}[report.status]??report.status):report.status}</Tag><Typography.Text type="secondary">{formatDate(report.createdAt)}</Typography.Text></Space>}
+            title={<Space><Tag color="orange">{reportReason(report.reason, zh)}</Tag><Tag color={report.status === "pending" ? "gold" : report.status === "resolved" ? "green" : "default"}>{zh?({pending:'待处理',resolved:'已处理',dismissed:'已驳回'}[report.status]??report.status):report.status}</Tag><Typography.Text type="secondary">{formatDate(report.createdAt)}</Typography.Text></Space>}
             description={<Space direction="vertical"><span>{report.details || (zh ? '没有补充说明。' : 'No additional details.')}</span>{report.resolutionNote ? <Typography.Text type="secondary">{zh?"处理说明":"Decision"} · {report.resolutionNote} · {formatDate(report.resolvedAtUtc)}</Typography.Text> : null}</Space>} />
           </List.Item>} /> : <Empty description={zh ? '暂无举报' : 'No reports'} />}</div>
       </Space> : null}

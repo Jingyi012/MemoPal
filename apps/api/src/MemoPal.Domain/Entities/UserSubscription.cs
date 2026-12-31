@@ -13,5 +13,9 @@ public sealed class UserSubscription : AuditableBaseEntity
     public DateTime? ExpiresAt { get; set; }
     public bool AutoRenew { get; set; }
     public DateTime? LastVerifiedAt { get; set; }
+    public bool GrantsPremiumAt(DateTime utcNow) =>
+        !IsDeleted && StartedAt <= utcNow && Status is "active" or "canceled" &&
+        (!ExpiresAt.HasValue || ExpiresAt > utcNow);
+
     public string? ProtectedReceipt { get; set; }
 }

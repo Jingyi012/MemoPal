@@ -138,7 +138,7 @@ internal static class SubscriptionValidation
         return normalized;
     }
 
-    private static string NormalizeAndValidateStatus(string? status)
+    internal static string NormalizeAndValidateStatus(string? status)
     {
         var normalized = status?.Trim();
         if (string.IsNullOrWhiteSpace(normalized))

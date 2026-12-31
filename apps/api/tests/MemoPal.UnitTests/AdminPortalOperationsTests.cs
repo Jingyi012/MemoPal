@@ -1,3 +1,5 @@
+using MemoPal.Application.Features.Subscriptions.Admin.Contracts;
+using MemoPal.Application.Features.Subscriptions.Commands;
 using MemoPal.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +18,40 @@ namespace MemoPal.UnitTests;
 
 public sealed class AdminPortalOperationsTests
 {
+    [Theory]
+    [InlineData("canceled", 2, false, true)]
+    [InlineData("canceled", -1, false, false)]
+    [InlineData("active", -1, false, false)]
+    [InlineData("expired", 2, true, true)]
+    [InlineData("past_due", 2, false, false)]
+    public async Task Subscription_edit_reconciles_all_plans(string status, int days, bool secondPlan, bool expected)
+    {
+        await using var db = CreateDb("admin");
+        var member = CreateUser("member", UserRoles.User, isPremium: !expected);
+        db.Users.Add(member);
+        var now = DateTime.UtcNow;
+        var plan = new UserSubscription
+        {
+            UserId = member.Id, PlanId = "monthly", Provider = "manual",
+            StartedAt = now.AddDays(-10), ExpiresAt = now.AddDays(days), AutoRenew = true
+        };
+        db.UserSubscriptions.Add(plan);
+        if (secondPlan)
+            db.UserSubscriptions.Add(new UserSubscription
+            {
+                UserId = member.Id, PlanId = "annual", Provider = "manual",
+                StartedAt = now.AddDays(-1), ExpiresAt = now.AddDays(30)
+            });
+        await db.SaveChangesAsync();
+
+        var command = new UpdateUserSubscriptionCommand(plan.Id, new UpdateSubscriptionRequest { Status = status });
+        await new UpdateUserSubscriptionCommandHandler(db).Handle(command, default);
+        db.ChangeTracker.Clear();
+        Assert.Equal(expected, (await db.Users.SingleAsync()).IsPremium);
+        if (status == "canceled")
+            Assert.False((await db.UserSubscriptions.SingleAsync(x => x.Id == plan.Id)).AutoRenew);
+    }
+
     [Fact]
     public async Task Dashboard_Should_Surface_Items_That_Need_Attention()
     {
