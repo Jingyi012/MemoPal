@@ -1,4 +1,12 @@
 # MemoPal implementation progress
+## 2026-12-31 · UAT 发布、依赖安全与 Admin 分包
+
+- 审核队列、监护关系、订阅和会员权益修复已提交至 uat，提交为 `3c24f044`。[GitHub Actions](https://github.com/Jingyi012/MemoPal/actions/runs/52953702351) 的 Admin 与 API 验证、构建和部署均成功。Android APK 工作流本次跳过。
+- 以下为发布后的本地改动。更新 Microsoft.Bcl.Cryptography 和 System.Security.Cryptography.Xml 至 10.0.16，后者同时引入 System.Security.Cryptography.Pkcs 10.0.16。六个项目开启完整还原审计并用 `dotnet list MemoPal.slnx package --vulnerable --include-transitive --no-restore` 复查，未报告已知漏洞。
+- 更新 Admin 的 Axios、React Router、Vite、Vitest、TypeScript ESLint 及锁文件。仅对 Pro Layout 的 path-to-regexp 和 Monaco Editor 的 DOMPurify 设置定向版本覆盖。上游放宽依赖后可移除覆盖并重跑审计。Admin 的 npm 审计从 29 个受影响条目降至 0，分别验证锁文件和实际安装。本轮审计范围不含移动端依赖树。干净安装仍有 ESLint 9 停止维护的提示。
+- 路由按需加载登录后的 Layout，React 运行时和网络请求组件独立缓存。保留 Vite 500 kB 告警阈值。干净安装生产构建最大 JS 文件从 1,307,367 降至 434,239 字节，HTML 直接引用的入口和两个预加载 JS 共 761,182 字节，不含后续路由请求。未出现分包大小或循环分包警告。
+- 浏览器在本地生产构建上打开工作台，通过导航进入 AI 费用并核对已保存费率，退出后重新登录并重载用户页。使用隔离数据库，未向 UAT 写入测试数据。
+- 已通过 Admin 干净安装、构建、ESLint 与 127 项测试，Mobile 类型检查、Lint 与 483 项测试，部署脚本 4 项测试，.NET 构建、433 项单元测试、212 项集成测试，以及 git diff --check。
 ## 2026-12-31 · 社区审核、举报、监护关系与会员管理
 
 - 按先发布、后验证的顺序，上一轮提交 `0a502a9c` 已推送至 uat。[GitHub Actions](https://github.com/Jingyi012/MemoPal/actions/runs/52891217925) 的 Admin 和 API 验证、部署均成功。以下修复只在本地验证，未随该次部署上线。

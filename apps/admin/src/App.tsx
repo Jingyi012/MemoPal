@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Flex, Spin } from 'antd';
-import Layout from './components/Layout';
 import { AdminRoute, ProtectedRoute } from './components/ProtectedRoute';
 import { adminPaths } from './navigation/adminPaths';
 
+const Layout = lazy(() => import('./components/Layout'));
 const DashboardPage = lazy(() => import('./features/dashboard/pages/DashboardPage'));
 const FeatureLimitsPage = lazy(() => import('./pages/FeatureLimitsPage'));
 const LevelConfigsPage = lazy(() => import('./pages/LevelConfigsPage'));
