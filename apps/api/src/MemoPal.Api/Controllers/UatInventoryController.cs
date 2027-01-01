@@ -1,3 +1,4 @@
+using MemoPal.Api.Security;
 using MemoPal.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ namespace MemoPal.Api.Controllers;
 [ApiController, Route("v1/uat/content/inventory")]
 public sealed class UatInventoryController(IWebHostEnvironment env, AppDbContext db) : ControllerBase
 {
+    [RestrictedLearner(RestrictedLearnerAccess.Deny)]
     [HttpGet, Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public async Task<IActionResult> Read(CancellationToken ct)
     {
