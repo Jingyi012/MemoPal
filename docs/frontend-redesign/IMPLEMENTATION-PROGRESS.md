@@ -1,4 +1,18 @@
 # MemoPal implementation progress
+
+## 2027-01-01 · Admin 隔离构建复验
+
+- Docker Desktop 暂停，未在本机构建第二批镜像。按 Dockerfile 顺序在空目录仅复制依赖清单、锁文件和移动端解码兼容包，执行 Admin 专用 npm ci，审计为 0。再复制 Admin 源码与 shared，生产构建和 ESLint 通过。该检查运行于 Windows，未验证 Alpine 镜像或容器启动。
+
+## 2026-12-31 · UAT 分包发布、ESLint 10 和移动端依赖审计
+
+- 已推送 `6b770888` 到 `uat`。[UAT 部署](https://github.com/Jingyi012/MemoPal/actions/runs/52955730176) 的 API 和 Admin 验证、镜像构建与部署成功，[移动端 CI](https://github.com/Jingyi012/MemoPal/actions/runs/52955730027) 通过。APK 工作流按条件跳过。下面的 ESLint 和移动端改动留在本地。
+- Admin 和 Mobile 共用 ESLint 10.17.0。移动端改用支持 ESLint 10 的 React 和 import-x 插件，保留 Expo、Hooks、TypeScript、字体及组件限制。修复 Admin 配置加载丢失原始异常，明确声明二维码编码依赖并补上类型。Node 22 最低版本调整到 22.18，使用隔离的 Node 22.24.0 和 npm 10.9.2 验证。
+- 首次移动端含根目录审计有 39 个受影响条目，其中严重 1、高危 13、中危 25。更新依赖并按兼容系列约束 Metro、glob、minimatch、tar、semver、PostCSS 和 SVG 选择器。干净安装后全仓、移动端含根目录及排除开发依赖的移动端 npm audit 均为 0，npm ls --all 通过。React Native 等仍间接使用 glob 7、inflight、rimraf 3，保留弃用提醒，后续随上游迁移。
+- Expo Router 和 React Navigation 依赖 query-string 7 的 CommonJS 接口。`apps/mobile/compat/decode-uri-component` 只转接修补版 0.5.1 的 ESM 默认导出。上游支持新版解码器后可移除转接包、根目录覆盖和 Dockerfile 中对应 COPY。升级时运行 mobileDependencies.test.mjs 核对多语言链接、重复参数、损坏编码和 SVG 样式匹配。
+- `npm run check` 通过，含移动端类型检查与 485 项测试、Admin 生产构建与 127 项测试、两端 ESLint 和 4 项部署脚本测试。最大 Admin JS 分包为 434.24 kB。Expo install --check 与 Android、iOS、Web 生产导出通过。本次未生成安装包或在设备上运行。
+- 本地 Debug 和 Release 的 API 文件均被运行中的服务占用，改用隔离输出目录验证 .NET Release 构建，0 错误，仍有 5 条 CS8619 和 4 条 xUnit2031 警告。433 项单元测试和 git diff --check 通过。本地第二批没有修改 API 或数据库，未重跑集成测试。
+
 ## 2026-12-31 · UAT 发布、依赖安全与 Admin 分包
 
 - 审核队列、监护关系、订阅和会员权益修复已提交至 uat，提交为 `3c24f044`。[GitHub Actions](https://github.com/Jingyi012/MemoPal/actions/runs/52953702351) 的 Admin 与 API 验证、构建和部署均成功。Android APK 工作流本次跳过。

@@ -1,5 +1,5 @@
 import type { RecognitionResult } from 'expo-mlkit-ocr';
-import Constants from 'expo-constants';
+import ExpoConstants from 'expo-constants';
 import { Platform } from 'react-native';
 export { extractMemoryItems, MAX_OCR_ITEMS, parseOcrReviewText, type OcrItem } from './ocrParsing';
 
@@ -21,7 +21,7 @@ export async function recognizeMemoryPhoto(uri: string): Promise<RecognitionResu
   if (Platform.OS === 'web') {
     throw new OcrError('unsupported', 'OCR is available on Android and iOS only.');
   }
-  if (Constants.appOwnership === 'expo') {
+  if (ExpoConstants.appOwnership === 'expo') {
     throw new OcrError('native-missing', 'OCR is not included in Expo Go.');
   }
 

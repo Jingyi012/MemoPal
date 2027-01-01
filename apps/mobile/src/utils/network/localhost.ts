@@ -1,4 +1,4 @@
-import Constants from 'expo-constants';
+import ExpoConstants from 'expo-constants';
 import { NativeModules, Platform } from 'react-native';
 import { mapLocalhostForPlatform } from './localhostMapping';
 
@@ -54,7 +54,7 @@ function resolveMetroScriptHost() {
 }
 
 function resolveExpoHost() {
-  const constants = asRecord(Constants);
+  const constants = asRecord(ExpoConstants);
   const expoGoConfig = asRecord(constants?.expoGoConfig);
   const expoConfig = asRecord(constants?.expoConfig);
   const expoConfigExtra = asRecord(expoConfig?.extra);

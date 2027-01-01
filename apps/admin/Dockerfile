@@ -5,6 +5,7 @@ WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/admin/package.json apps/admin/package.json
 COPY apps/mobile/package.json apps/mobile/package.json
+COPY apps/mobile/compat apps/mobile/compat
 RUN npm ci --workspace=memopal-admin --include-workspace-root=false
 
 COPY apps/admin apps/admin

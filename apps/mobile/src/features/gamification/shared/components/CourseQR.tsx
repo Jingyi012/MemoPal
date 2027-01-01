@@ -1,12 +1,6 @@
+import Encoder from 'qrcode-terminal/vendor/QRCode';
 import { memo } from 'react';
 import Svg, { Path, Rect } from 'react-native-svg';
-
-// Use the workspace-locked QR encoder without its terminal renderer.
-const Encoder = require('qrcode-terminal/vendor/QRCode') as new (version: number, level: number) => {
-  addData(value: string): void;
-  make(): void;
-  modules: boolean[][];
-};
 
 export const CourseQR = memo(function CourseQR({ url, size }: { url: string; size: number }) {
   const qr = new Encoder(-1, 0); // automatic version, medium error correction

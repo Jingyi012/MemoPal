@@ -1,6 +1,6 @@
 import { DEVICE_ID_STORAGE_KEY } from '@/core/storage/constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import ExpoConstants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
@@ -10,7 +10,7 @@ export type DeviceSessionContext = {
 };
 
 function buildDeviceName(): string {
-  const appOwnership = Constants.appOwnership || 'standalone';
+  const appOwnership = ExpoConstants.appOwnership || 'standalone';
   const platformVersion = Platform.Version == null ? 'unknown' : String(Platform.Version);
   return `${Platform.OS}-${platformVersion}-${appOwnership}`;
 }

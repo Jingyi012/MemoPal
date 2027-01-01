@@ -152,7 +152,7 @@ export function useConfigEditor({
           return defaultValue;
         }
 
-        throw new Error("Failed to load configuration");
+        throw new Error("Failed to load configuration", { cause: err });
       }
     },
   });

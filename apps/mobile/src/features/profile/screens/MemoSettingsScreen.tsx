@@ -16,7 +16,7 @@ import { createThemedStyles } from '@/theme/createThemedStyles';
 import { useQueryClient } from '@tanstack/react-query';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { nativeApplicationVersion } from 'expo-application';
-import Constants from 'expo-constants';
+import ExpoConstants from 'expo-constants';
 import { Redirect, useRouter } from 'expo-router';
 import { BookOpen, Compass, Headphones, LockKeyhole, Moon, RotateCcw, UserRound, Languages } from '@/core/icons/lucide';
 import { useRef, useState } from 'react';
@@ -56,7 +56,7 @@ export default function MemoSettingsScreen() {
         <Text style={[appTextStyles.figmaHeading, styles.heading]}>MemoPal</Text>
         <Text style={[appTextStyles.figmaLabel, styles.label]}>{t('aboutTagline')}</Text>
         <Text style={[appTextStyles.figmaBody, styles.body]}>
-          {t('appVersion')} {nativeApplicationVersion ?? Constants.expoConfig?.version}
+          {t('appVersion')} {nativeApplicationVersion ?? ExpoConstants.expoConfig?.version}
         </Text>
       </View>
       <Text style={[appTextStyles.figmaBody, styles.body]}>{t('aboutBody')}</Text>
