@@ -168,12 +168,41 @@ public sealed class PostgresWorkbookTests
                 { Request = add.Request with { UnitId = "outside", ExpectedOutlineVersion = after.Version } }));
             Assert.Equal(4, await db.EducationCourseUnits.CountAsync(x => x.CourseId == course.Id));
             Assert.True(await db.EducationObjectives.AnyAsync(x => x.Id == original.Id && x.UnitId == original.UnitId));
+            await CheckContentPackage(db, pictures, queue);
         }
         finally
         {
             await using var drop = new NpgsqlCommand($"DROP DATABASE \"{name}\" WITH (FORCE)", admin);
             await drop.ExecuteNonQueryAsync();
         }
+    }
+
+    private static async Task CheckContentPackage(AppDbContext db, WorkbookPictures pictures, WorkbookQueue queue)
+    {
+        var handler = new ManageContentHandler(db, queue, pictures, new ContentAssets(db));
+        const string key = "mp-math3-001";
+        var bytes = Convert.FromBase64String("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA");
+        var book = new CourseWorkbook("三年级数学 · 1 · 整数", "zh-Hans",
+            [new("位值", false, [new("十位", "十位上的数字", key)], "整数")], "math", "early-primary");
+        var series = new ContentSeries("三年级数学", "math", 1, 0, 0, [book]);
+        var package = new ContentPackage([series], new() { [key] = bytes }, true);
+        var publish = new ManageContent("owner", true, "publish", package);
+        var disabled = new ManageContentHandler(db, new WorkbookQueue(db, false), pictures, new ContentAssets(db));
+        await Assert.ThrowsAsync<AppException>(() => disabled.Handle(publish, default));
+        await Assert.ThrowsAsync<AppException>(() => handler.Handle(publish with { Admin = false }, default));
+        await Assert.ThrowsAsync<ValidationAppException>(() => handler.Handle(
+            publish with { Package = package with { ConfirmPublicPractice = false } }, default));
+        Assert.Equal(1, Assert.Single(await handler.Handle(publish with { Operation = "preview" }, default)).AddedUnits);
+        Assert.False(await db.EducationCourses.AnyAsync(x => x.Title == series.Title));
+        Assert.Single(await pictures.MissingAsync([key], default));
+        var first = Assert.Single(await handler.Handle(publish, default));
+        Assert.Equal(1, first.AddedUnits);
+        var again = Assert.Single(await handler.Handle(publish, default));
+        Assert.Equal(first with { AddedUnits = 0 }, again);
+        Assert.Equal(again, Assert.Single(await handler.Handle(publish with { Operation = "verify" }, default)));
+        bytes[^1] ^= 1;
+        await Assert.ThrowsAsync<ConflictAppException>(() => handler.Handle(publish, default));
+        Assert.Single(await db.EducationCourseUnits.Where(x => x.CourseId == first.CourseId).ToListAsync());
     }
 
     private sealed class CancelAfterLinks(IWorkbookPictures inner, CancellationTokenSource cancellation) : IWorkbookPictures
