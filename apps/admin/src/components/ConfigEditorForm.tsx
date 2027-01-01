@@ -23,6 +23,7 @@ interface ConfigEditorFormProps {
   schema: Record<string, unknown>;
   uiSchema?: UiSchema;
   formData: Record<string, unknown>;
+  onChange?: (data: Record<string, unknown>) => void;
   onSubmit: (data: Record<string, unknown>) => Promise<void>;
   onCancel?: () => void;
   title?: string;
@@ -255,6 +256,7 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
   schema,
   uiSchema,
   formData,
+  onChange,
   onSubmit,
   onCancel,
   loading = false,
@@ -293,6 +295,7 @@ export const ConfigEditorForm: React.FC<ConfigEditorFormProps> = ({
           uiSchema={uiSchema}
           formData={formData}
           validator={Validator}
+          onChange={onChange && ((event) => onChange(event.formData ?? {}))}
           onSubmit={handleSubmit}
           liveValidate
           showErrorList={false}

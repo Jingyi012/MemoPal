@@ -41,7 +41,7 @@
   gap: 12px;
   margin-top: 10px;
 }
-[data-group="rewards"] .setup-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+:is([data-group="practice"], [data-group="rewards"]) .setup-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .setup-grid a {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -68,18 +68,18 @@
 .learning-nav a[aria-current] { background: #d9efe9; }
 .learning-nav a:first-child { margin-right: 12px; padding-left: 0; }
 @container (max-width: 975px) {
-  [data-group="rewards"] .setup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :is([data-group="practice"], [data-group="rewards"]) .setup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container (max-width: 672px) {
-  .setup-grid, [data-group="rewards"] .setup-grid { grid-template-columns: 1fr; gap: 8px; }
+  .setup-grid, :is([data-group="practice"], [data-group="rewards"]) .setup-grid { grid-template-columns: 1fr; gap: 8px; }
   .setup-grid a { padding: 13px; }
   .setup-courses img { display: none; }
   .setup-courses > div { padding: 18px; width: 100%; }
 }
 @container (min-width: 673px) and (max-width: 880px) {
-  [data-group="practice"] .setup-grid a, [data-group="personal"] .setup-grid a {
-    grid-template-columns: 1fr auto;
+  [data-group="personal"] .setup-grid a { grid-template-columns: 1fr auto; }
+  [data-group="personal"] .setup-grid a > .anticon:first-child {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
-  .setup-grid a > .anticon:first-child { grid-column: 1 / -1; justify-self: start; }
-  [data-group="rewards"] .setup-grid a { grid-template-columns: 1fr auto; }
 }

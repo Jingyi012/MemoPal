@@ -361,7 +361,7 @@ export default function EducationCoursePage() {
             key: 'settings',
             label: wordCourse ? (zh ? '课程资料' : 'Course details') : t('courseSettings'),
             children: (
-              <div className="studio-info">
+              <div className={wordCourse ? 'studio-info studio-word-info' : 'studio-info'}>
                 <CourseCoverSettings key={course.id} course={course} userId={user?.id ?? ''} />
                 <Card
                   title={t('editCourseTitle')}

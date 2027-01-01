@@ -1,0 +1,20 @@
+.course-list-page .portal-header {
+  flex-flow: row wrap;
+  align-items: center;
+}
+.course-list-page .portal-header > div:first-child { flex: 1 1 370px; width: auto; }
+.course-list-page .portal-header-actions { width: auto; max-width: 100%; }
+.course-create-actions, .course-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.course-filters { margin-bottom: 16px; }
+.course-filters .ant-input-search { flex: 1 1 210px; }
+.course-visibility-filter { min-width: 156px; }
+.course-list-title .ant-space-item { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .course-filters > * { width: 100%; }
+  .course-list-page .ant-card-body { padding: 14px; }
+}

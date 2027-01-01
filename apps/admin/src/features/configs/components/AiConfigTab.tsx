@@ -4,7 +4,7 @@ import { localizedSettingsSchema } from '../utils/localizedSettingsSchema';
 import { useAdminLanguage } from '../../../i18n/adminLanguage';
 import { Alert, Button, InputNumber, Skeleton, Space, Tabs } from 'antd';
 import ConfigEditorForm from '../../../components/ConfigEditorForm';
-import { normalizeTextSettings } from '../utils/normalizeTextSettings';
+import { TextProviderForm } from './TextProviderForm';
 import { useConfigEditor } from '../../../hooks/useConfigEditor';
 
 const textDefaults = {
@@ -154,34 +154,29 @@ function SettingsForm({
     ? Object.fromEntries(
         Object.entries(config).filter(([key, value]) => Object.hasOwn(fields, key) && value != null),
       )
-    : section.key === 'ai.text'
-      ? normalizeTextSettings(config)
-      : config;
+    : config;
   const submit = (values: Record<string, unknown>) => {
     const next = fields ? { ...config, ...values } : { ...values };
     // Omission inherits the text rate. Explicit zero makes generation free.
     if (section.key === 'ai.credits' && values.courseWordCost == null) delete next.courseWordCost;
     return saveConfig(next);
   };
+  if (section.key === 'ai.text') {
+    return (
+      <TextProviderForm
+        key={String(config.provider)}
+        config={config}
+        properties={section.properties}
+        loading={isLoading}
+        error={error}
+        zh={!!zh}
+        onSave={saveConfig}
+      />
+    );
+  }
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       {error && <Alert type="error" message={error} />}
-      {section.key === 'ai.text' && (
-        <Alert
-          type="info"
-          showIcon
-          message={
-            zh
-              ? '先选择服务，再填写对应的模型、地址与密钥。'
-              : 'Choose the provider, then set its model, endpoint and key.'
-          }
-          description={
-            zh
-              ? '模板无需外部服务。Gemini 基础地址以 /v1beta 结尾，Ollama 使用完整 /api/chat 地址。OpenRouter 仅支持文本，请使用 https://openrouter.ai/api/v1/chat/completions 和完整模型 ID。'
-              : 'Gemini uses a base URL ending in /v1beta. Ollama uses its full /api/chat URL. OpenRouter uses https://openrouter.ai/api/v1/chat/completions, your OpenRouter API key, and an exact model ID from its catalog (provider/model). When switching provider, update all three fields. Template uses no external API. OpenRouter is supported for text generation only.'
-          }
-        />
-      )}
       {fields && (
         <Alert
           type="info"
@@ -201,9 +196,7 @@ function SettingsForm({
               ? '成功生成时的积分费用'
               : 'Cost per successful generation'
             : zh
-              ? section.key === 'ai.text'
-                ? '文本生成'
-                : '图片生成'
+              ? '图片生成'
               : section.title
         }
         loading={isLoading}

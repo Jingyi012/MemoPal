@@ -1,3 +1,4 @@
+import './courseList.css';
 import { useState } from 'react';
 import { Card, Input, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
 import { EducationStudyCourseDraftButton } from '../components/EducationStudyCourseDraftButton';
@@ -9,7 +10,15 @@ import { QueryState } from '../components/QueryState';
 import { CourseThumbnail } from '../components/CourseCoverField';
 import { EducationResourceCreateButton } from '../components/EducationResourceCreateButton';
 import { useEducationCourses } from '../hooks/useEducationAuthoring';
+import type { EducationMessageKey } from '../i18n/educationMessages';
 import { useEducationText } from '../i18n/useEducationText';
+
+const languageKeys = new Map<string, EducationMessageKey>([
+  ['en', 'langEn'],
+  ['zh-hans', 'langZhHans'],
+  ['zh-hant', 'langZhHant'],
+  ['ms', 'langMs'],
+]);
 
 export default function EducationCoursesPage() {
   const { user, isAdmin } = useAuth();
@@ -18,23 +27,28 @@ export default function EducationCoursesPage() {
   const [search, setSearch] = useState('');
   const [visibility, setVisibility] = useState<'all' | 'public' | 'private'>('all');
   const [scope, setScope] = useState<'all' | 'platform' | 'mine'>('all');
+  function languageLabel(code?: string | null) {
+    const key = languageKeys.get(code?.toLowerCase() ?? '');
+    return key ? t(key) : code;
+  }
   const query = search.trim().toLowerCase();
   const data = useEducationCourses(user?.id ?? '');
   return (
     <PortalPageContainer
+      className="course-list-page"
       eyebrow={zh ? '教学工作区' : 'Teaching workspace'}
       title={zh ? '课程' : 'Courses'}
       description={
         isAdmin
           ? zh
-            ? '选择课程，按单元编辑课节和词表。在「发布管理」中检查练习并公开课程。'
-            : 'Choose a course to edit its units, lessons and words. Open Publishing to review practice and list the course in the app.'
+            ? '按单元编辑词表，完成后在「发布管理」中公开课程。'
+            : 'Edit lessons by unit, then open Publishing to list a course.'
           : zh
             ? '从词表创建课程，检查练习，再设置公开范围。'
             : 'Start with a word list, review the lessons and choose who can learn.'
       }
       actions={
-        <Space wrap>
+        <div className="course-create-actions">
           <EducationStudyCourseDraftButton />
           {!isAdmin && (
             <EducationResourceCreateButton
@@ -44,11 +58,11 @@ export default function EducationCoursesPage() {
               onSubmit={(title) => data.createCourse.mutate(title)}
             />
           )}
-        </Space>
+        </div>
       }
     >
       <Card>
-        <Space wrap style={{ marginBottom: 16 }}>
+        <div className="course-filters">
           {isAdmin && (
             <Segmented
               aria-label={zh ? '课程归属' : 'Course ownership'}
@@ -58,7 +72,7 @@ export default function EducationCoursesPage() {
               options={[
                 { value: 'all', label: zh ? '全部' : 'All' },
                 { value: 'platform', label: zh ? '平台课程' : 'Platform courses' },
-                { value: 'mine', label: zh ? '我的个人课程' : 'My courses' },
+                { value: 'mine', label: zh ? '我的课程' : 'My courses' },
               ]}
             />
           )}
@@ -71,7 +85,7 @@ export default function EducationCoursesPage() {
           />
           <Select
             aria-label={zh ? '可见范围' : 'Visibility'}
-            style={{ minWidth: 148 }}
+            className="course-visibility-filter"
             value={visibility}
             onChange={setVisibility}
             options={[
@@ -80,7 +94,7 @@ export default function EducationCoursesPage() {
               { value: 'private', label: t('privateStatus') },
             ]}
           />
-        </Space>
+        </div>
         <QueryState
           query={data.courses}
           emptyText={zh ? '创建第一门课程' : 'Create your first course to get started.'}
@@ -104,12 +118,12 @@ export default function EducationCoursesPage() {
                   title: zh ? '课程' : 'Course',
                   dataIndex: 'title',
                   render: (title: string, row) => (
-                    <Space size="middle">
+                    <Space size="middle" className="course-list-title">
                       <CourseThumbnail course={row} />
                       <Space direction="vertical" size={2}>
                         <Link to={adminPaths.educationCourse(row.id)}>{title}</Link>
                         <Typography.Text type="secondary">
-                          {row.languageCode?.toUpperCase()}{' '}
+                          {languageLabel(row.languageCode)}{' '}
                           {row.isPlatformCourse && <Tag color="purple">{t('platformCourse')}</Tag>}
                         </Typography.Text>
                       </Space>
