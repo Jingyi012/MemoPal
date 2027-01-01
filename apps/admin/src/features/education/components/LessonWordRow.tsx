@@ -35,9 +35,17 @@ export function LessonWordRow({ item, index, total, sorting, move, edit, publish
       disabled: sorting || index === total - 1,
       onClick: () => move(1),
     },
-    {
+    ...(published ? [{
+      key: 'retract',
+      label: t('retractItem'),
+      onClick: () => modal.confirm({
+        title: zh ? `撤回「${item.primary}」？` : `Retract “${item.primary}”?`,
+        okText: t('retractItem'),
+        cancelText: t('cancel'),
+        onOk: retract,
+      }),
+    }] : [{
       key: 'delete',
-      disabled: published,
       danger: true,
       label: t('delete'),
       icon: <DeleteOutlined />,
@@ -50,33 +58,23 @@ export function LessonWordRow({ item, index, total, sorting, move, edit, publish
           onOk: remove,
         });
       },
-    },
+    }]),
   ];
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 12,
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        borderTop: '1px solid #e7eeed',
-        paddingBlock: 12,
-      }}
-    >
-      <div style={{ flex: '1 1 210px', minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Space wrap>
-          <strong>{item.primary}</strong>
-          <Tag color={published ? 'green' : 'gold'}>{t(published ? 'published' : 'draft')}</Tag>
-        </Space>
+    <div className="lesson-word">
+      <span className="lesson-word-number">{index + 1}</span>
+      <div className="lesson-word-copy">
+        <strong>{item.primary}</strong>
         {item.secondary && <div>{item.secondary}</div>}
-        <Typography.Text type="secondary">
-          {[item.phonetic, item.extra].filter(Boolean).join(' · ')}
-        </Typography.Text>
+        {(item.phonetic || item.extra) && (
+          <Typography.Text type="secondary">
+            {[item.phonetic, item.extra].filter(Boolean).join(' · ')}
+          </Typography.Text>
+        )}
       </div>
-      <Space>
-        {published ? (
-          <Button onClick={retract}>{t('retractItem')}</Button>
-        ) : (
+      <Tag color={published ? 'green' : 'gold'} bordered={false}>{t(published ? 'published' : 'draft')}</Tag>
+      <Space size={4} className="lesson-word-actions">
+        {!published && (
           <>
             <Button onClick={edit}>{t('edit')}</Button>
             <Button onClick={publish} type="primary" ghost>

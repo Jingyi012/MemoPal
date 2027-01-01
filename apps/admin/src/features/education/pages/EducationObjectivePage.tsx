@@ -1,9 +1,10 @@
 import { isWordCourse } from '../utils/wordCourse';
 import { PublishWordLessonButton } from '../components/PublishWordLessonButton';
 import { EducationObjectiveTitleEditor } from '../components/EducationObjectiveTitleEditor';
-import { Card, Result, Spin } from 'antd';
+import { Button, Card, Modal, Result, Spin, Tooltip } from 'antd';
+import { EditOutlined } from '@ant-design/icons';
+import './wordLesson.css';
 import { useState } from 'react';
-import { Button, Modal } from 'antd';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { EducationBackLink } from '../components/EducationBackLink';
 import { useAuth } from '../../../auth/AuthContext';
@@ -34,11 +35,20 @@ export default function EducationObjectivePage() {
   return (
     <PortalPageContainer
       eyebrow={course?.title ?? t('courseEyebrow')}
-      title={wordCourse ? (current?.title ?? (zh ? '课节' : 'Lesson')) : t('objectivePageTitle')}
+      className={wordCourse ? 'word-lesson' : undefined}
+      title={wordCourse ? (
+        <span className="word-lesson-title">
+          {current?.title ?? (zh ? '课节' : 'Lesson')}
+          {current && (
+            <Tooltip title={zh ? '修改课节名称' : 'Rename lesson'}>
+              <Button type="text" icon={<EditOutlined />} aria-label={zh ? '修改课节名称' : 'Rename lesson'}
+                onClick={() => setEditingName(true)} />
+            </Tooltip>
+          )}
+        </span>
+      ) : t('objectivePageTitle')}
       actions={
-        wordCourse && course && data.objectives.data?.some((item) => item.id === objectiveId) ? (
-          <>
-            <Button onClick={() => setEditingName(true)}>{zh ? '修改课节名称' : 'Rename lesson'}</Button>
+        wordCourse && course && current ? (
             <PublishWordLessonButton
               published={!!current?.hasPublicPractice}
               courseLanguage={course.languageCode}
@@ -47,20 +57,9 @@ export default function EducationObjectivePage() {
               objectiveId={objectiveId}
               zh={zh}
             />
-          </>
         ) : undefined
       }
-      description={
-        wordCourse
-          ? current?.hasPublicPractice
-            ? zh
-              ? '练习已发布。修改词表后，点击「更新练习」同步给学习者。'
-              : 'Practice is live. After editing the word list, select Update practice to apply changes.'
-            : zh
-              ? '先添加并发布词条，再用已发布的词条生成练习。'
-              : 'Add and publish words, then use them to generate practice.'
-          : t('objectivePageDescription')
-      }
+      description={wordCourse ? undefined : t('objectivePageDescription')}
       navigation={
         <EducationBackLink
           to={

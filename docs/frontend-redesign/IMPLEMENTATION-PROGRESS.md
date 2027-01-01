@@ -1,5 +1,21 @@
 # MemoPal implementation progress
 
+## 2027-01-01 · 课节编辑页
+
+- 词汇课节默认展示词表，图片和课节设置拆成单独的标签。修改名称移到标题旁，发布状态与更新操作并列，隐藏无内容的草稿计数。撤回收进词条菜单并要求确认。普通知识点沿用原编辑器。
+- 词条按序号、内容、发布状态和操作对齐，图片选择按列布局。课节设置不再为隐藏字段保留空位。切换标签时保留未提交的词条输入，图片库按需加载。
+- 在本机 Admin 924 × 686 窗口验证 Trail essentials 中英文词表、图片与设置切换、打开并取消新增和撤回、学习者预览首张卡。四个词仍为已发布，未写入课程，已恢复简体中文。改动尚未部署。
+- Admin 全量测试 128 项通过。配图和设置布局微调后再次通过生产构建、ESLint 和课节编辑器 9 项测试。最大 JS 分包 434.40 kB，git diff --check 通过。
+
+## 2027-01-01 · 第二批安全更新和移动端工具链清理
+
+- `3c511443` 已推送至 `uat`，包含 ESLint 10、移动端安全修复、深链接和 SVG 回归测试。[UAT 工作流](https://github.com/Jingyi012/MemoPal/actions/runs/53063541747) 的 Verify API、Verify admin、API 和 Admin 部署全部成功，[移动端 CI](https://github.com/Jingyi012/MemoPal/actions/runs/53063541899) 成功。APK 工作流按条件跳过。后续三个弃用警告的修复仅在本地。
+- 保留 React Native 0.81.5 和 Expo 54.0.37。React Native 和 Codegen 使用 glob 15.0.20。针对 Babel Istanbul 升级 test-exclude 至 8.0.0，使其兼容新版 glob。开发中间件使用 chromium-edge-launcher 2.0.1，移除原启动器对 rimraf 3 的依赖。glob 7、inflight 和 rimraf 3 均已从锁文件移除。
+- 后续升级时，若上游已支持相应版本，可逐项移除根目录对应的 overrides。旧版 test-exclude 使用回调式 glob，旧 Edge 启动器使用回调式 rimraf，单独强制替换它们的底层依赖会破坏调用方式。
+- Node 22.24.0 与 npm 10.9.2 下，隔离目录执行 npm ci，未出现弃用警告。npm ls --all 通过，npm audit 为 0。已验证调试器启动模块加载和 Edge 查询函数，未实际启动 Edge。Babel 覆盖率插桩通过，同步和异步扫描得到相同的 406 个 TSX 文件。
+- 在隔离目录运行 React Native generate-codegen-artifacts.js，目标为 all，Android 和 iOS 均完成生成。逐项比较升级前后的 Screens、SVG 和 Safe Area 的 schema，每个平台 53 个模块及 Apple 平台识别结果均一致。
+- 本地 npm run check 通过，移动端 485 项、Admin 127 项、部署脚本 4 项。Expo install --check、Android、iOS 和 Web 导出成功。未执行原生安装包构建或真机测试。
+
 ## 2027-01-01 · Admin 隔离构建复验
 
 - Docker Desktop 暂停，未在本机构建第二批镜像。按 Dockerfile 顺序在空目录仅复制依赖清单、锁文件和移动端解码兼容包，执行 Admin 专用 npm ci，审计为 0。再复制 Admin 源码与 shared，生产构建和 ESLint 通过。该检查运行于 Windows，未验证 Alpine 镜像或容器启动。

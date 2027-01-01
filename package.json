@@ -57,7 +57,19 @@
       "decode-uri-component": "file:apps/mobile/compat/decode-uri-component"
     },
     "metro@~0.83.0": "0.83.8",
-    "metro@~0.87.0": "0.87.4"
+    "metro@~0.87.0": "0.87.4",
+    "@react-native/dev-middleware": {
+      "chromium-edge-launcher": "2.0.1"
+    },
+    "babel-plugin-istanbul": {
+      "test-exclude": "8.0.0"
+    },
+    "react-native": {
+      "glob": "15.0.20"
+    },
+    "@react-native/codegen": {
+      "glob": "15.0.20"
+    }
   },
   "devDependencies": {
     "eslint": "^10.17.0",

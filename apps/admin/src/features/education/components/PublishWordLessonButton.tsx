@@ -1,5 +1,5 @@
 import { useEducationStudyItems } from '../hooks/useEducationStudyItems';
-import { App, Button, Popconfirm, Space, Typography } from 'antd';
+import { App, Button, Popconfirm, Typography } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { educationAuthoringApi } from '../../../api/educationAuthoringApi';
 import { extractApiErrorMessage } from '../../../lib/errorMessage';
@@ -44,7 +44,7 @@ export function PublishWordLessonButton({
   const disabled = invalid || items.isFetching || items.isError;
   const label = published ? (zh ? '更新练习' : 'Update practice') : zh ? '发布练习' : 'Publish practice';
   return (
-    <Space wrap>
+    <div className="word-lesson-publish">
       <Typography.Text type="secondary">
         {items.isPending || items.isError
           ? null
@@ -53,8 +53,8 @@ export function PublishWordLessonButton({
               ? '请发布 1–100 个词，每词须有语言且不超过 120 字符'
               : 'Publish 1–100 words with a language, up to 120 characters each'
             : zh
-              ? words.length + ' 个已发布 · ' + drafts + ' 个草稿'
-              : words.length + ' published · ' + drafts + ' drafts'}
+              ? `已发布 ${words.length} 词` + (drafts ? ` · ${drafts} 个草稿` : '')
+              : `${words.length} published` + (drafts ? ` · ${drafts} ${drafts === 1 ? 'draft' : 'drafts'}` : '')}
       </Typography.Text>
       <Popconfirm
         disabled={disabled}
@@ -80,6 +80,6 @@ export function PublishWordLessonButton({
           {label}
         </Button>
       </Popconfirm>
-    </Space>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Alert, App, Button, Pagination, Spin, Collapse, Input, Select, Space, Popconfirm } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import { useRef, useState } from 'react';
+import { Alert, App, Button, Pagination, Spin, Input, Select, Space, Popconfirm } from 'antd';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { workbookFiles, type Picture } from '../../../api/workbookFiles';
 import { useAdminLanguage } from '../../../i18n/adminLanguage';
@@ -24,6 +25,7 @@ export function WordPictures({
 }) {
   const zh = useAdminLanguage().language === 'zh-Hans';
   const client = useQueryClient();
+  const uploadInput = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState(1);
   const { message } = App.useApp();
   const [query, setQuery] = useState(''),
@@ -101,12 +103,14 @@ export function WordPictures({
     return { row, ref, override, matches, pic: matches.length === 1 ? matches[0] : undefined };
   });
   const review = (
-    <div style={{ maxHeight: 320, overflow: 'auto' }}>
+    <div className="lesson-picture-list">
       {entries.map(({ row, ref, override, matches, pic }, i) => (
-        <div key={i} style={{ padding: 6, borderBottom: '1px solid #ddd' }}>
-          <Space wrap>
+        <div key={row.id || i} className="lesson-picture-row">
+          <div className="lesson-picture-word">
             {pic && thumb(pic)}
             <strong>{row.primary}</strong>
+          </div>
+          <span className="lesson-picture-status">
             {override === '-'
               ? zh
                 ? '不使用图片'
@@ -122,10 +126,12 @@ export function WordPictures({
                     : zh
                       ? '纯文字'
                       : 'Text only'}
+          </span>
+          <Space wrap>
             {!preview && (
               <Select
                 aria-label={(zh ? '图片 · ' : 'Image for ') + row.primary}
-                style={{ width: 165 }}
+                style={{ width: 'min(230px, 60vw)' }}
                 disabled={busy}
                 showSearch
                 optionFilterProp="label"
@@ -168,110 +174,107 @@ export function WordPictures({
       </>
     );
   return (
-    <Collapse
-      items={[
-        {
-          key: 'pictures',
-          label:
-            (zh ? '词语图片 · ' : 'Word images · ') + entries.filter((e) => e.pic).length + ' / ' + rows.length,
-          children: (
-            <>
-              {review}
-              <h4>{zh ? '公开图库' : 'Public image library'}</h4>
-              <p>
-                {zh
-                  ? '请仅上传有权公开的图片。文件名作为图片编号，批量上传时请将别名留空。'
-                  : 'Upload only artwork you can publish. Use filenames as image keys. For bulk upload leave names blank.'}
-              </p>
-              <Space direction="vertical" style={{ width: '100%' }}>
-                <Input
-                  placeholder={zh ? '版权所有者及授权（必填）' : 'Owner and licence (required)'}
-                  value={credit}
-                  onChange={(e) => setCredit(e.target.value)}
-                />
-                <Input
-                  placeholder={zh ? '分类（可选）' : 'Category (optional)'}
-                  aria-label={zh ? '分类' : 'Category'}
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                />
-                <Input
-                  placeholder={zh ? '别名，例如 pencil, 铅笔' : 'Names, e.g. pencil, 铅笔'}
-                  value={aliases}
-                  onChange={(e) => setAliases(e.target.value)}
-                />
+    <>
+      <strong>
+        {zh ? '已配图' : 'Words with images'} · {entries.filter((entry) => entry.pic).length} / {rows.length}
+      </strong>
+      {review}
+      <h3>{zh ? '公开图库' : 'Public image library'}</h3>
+      <p>
+        {zh
+          ? '请仅上传有权公开的图片。文件名作为图片编号，批量上传时请将别名留空。'
+          : 'Upload only artwork you can publish. Use filenames as image keys. For bulk upload leave names blank.'}
+      </p>
+      <Space direction="vertical" style={{ width: '100%' }}>
+        <Input
+          placeholder={zh ? '版权所有者及授权（必填）' : 'Owner and licence (required)'}
+          value={credit}
+          onChange={(e) => setCredit(e.target.value)}
+        />
+        <Input
+          placeholder={zh ? '分类（可选）' : 'Category (optional)'}
+          aria-label={zh ? '分类' : 'Category'}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        />
+        <Input
+          placeholder={zh ? '别名，例如 pencil, 铅笔' : 'Names, e.g. pencil, 铅笔'}
+          value={aliases}
+          onChange={(e) => setAliases(e.target.value)}
+        />
+        <Button icon={<UploadOutlined />} disabled={busy || !credit.trim()} onClick={() => uploadInput.current?.click()}>
+          {zh ? '上传图片或 ZIP' : 'Upload images or ZIP'}
+        </Button>
+        <input
+          ref={uploadInput}
+          hidden
+          type="file"
+          accept=".jpg,.jpeg,.png,.webp,.zip"
+          multiple
+          disabled={busy || !credit.trim()}
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            void run(async () => {
+              for (const f of files) {
+                if (/\.zip$/i.test(f.name)) {
+                  for (const [name, blob] of await unpack(f, /\.(png|webp|jpe?g)$/i))
+                    await upload(name, blob);
+                } else await upload(f.name, f);
+              }
+            });
+          }}
+        />
+        <Input
+          placeholder={zh ? '搜索名称、编号或分类' : 'Search by name, key or category'}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
+        />
+        <div style={{ maxHeight: 300, overflow: 'auto' }}>
+          {filtered.slice((page - 1) * pageSize, page * pageSize).map((p) => (
+            <div key={p.key}>
+              <Space wrap>
+                {thumb(p)}
+                {p.key} · {p.names.join(' / ')} · {p.category} · {p.credit} · {counts.get(p.key) ?? 0}{' '}
+                {zh ? '处引用' : 'explicit links'}
+                <Popconfirm
+                  title={
+                    zh ? '确定在所有引用处替换此图？' : 'Replace this picture everywhere it is used?'
+                  }
+                  onConfirm={() => document.getElementById('replace-' + p.key)?.click()}
+                >
+                  <Button disabled={busy || !credit.trim()}>
+                    {zh ? '替换所有引用' : 'Replace everywhere'}
+                  </Button>
+                </Popconfirm>
                 <input
+                  hidden
+                  id={'replace-' + p.key}
                   type="file"
-                  accept=".jpg,.jpeg,.png,.webp,.zip"
-                  multiple
-                  disabled={busy || !credit.trim()}
+                  accept="image/png,image/webp,image/jpeg"
                   onChange={(e) => {
-                    const files = Array.from(e.target.files ?? []);
+                    const f = e.target.files?.[0];
+                    if (f) void run(() => upload(f.name, f, p));
                     e.target.value = '';
-                    void run(async () => {
-                      for (const f of files) {
-                        if (/\.zip$/i.test(f.name)) {
-                          for (const [name, blob] of await unpack(f, /\.(png|webp|jpe?g)$/i))
-                            await upload(name, blob);
-                        } else await upload(f.name, f);
-                      }
-                    });
                   }}
-                />
-                <Input
-                  placeholder={zh ? '搜索名称、编号或分类' : 'Search by name, key or category'}
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setPage(1);
-                  }}
-                />
-                <div style={{ maxHeight: 300, overflow: 'auto' }}>
-                  {filtered.slice((page - 1) * pageSize, page * pageSize).map((p) => (
-                    <div key={p.key}>
-                      <Space wrap>
-                        {thumb(p)}
-                        {p.key} · {p.names.join(' / ')} · {p.category} · {p.credit} · {counts.get(p.key) ?? 0}{' '}
-                        {zh ? '处引用' : 'explicit links'}
-                        <Popconfirm
-                          title={
-                            zh ? '确定在所有引用处替换此图？' : 'Replace this picture everywhere it is used?'
-                          }
-                          onConfirm={() => document.getElementById('replace-' + p.key)?.click()}
-                        >
-                          <Button disabled={busy || !credit.trim()}>
-                            {zh ? '替换所有引用' : 'Replace everywhere'}
-                          </Button>
-                        </Popconfirm>
-                        <input
-                          hidden
-                          id={'replace-' + p.key}
-                          type="file"
-                          accept="image/png,image/webp,image/jpeg"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) void run(() => upload(f.name, f, p));
-                            e.target.value = '';
-                          }}
-                        />
-                      </Space>
-                    </div>
-                  ))}
-                </div>
-                <Pagination
-                  size="small"
-                  hideOnSinglePage
-                  current={page}
-                  onChange={setPage}
-                  total={filtered.length}
-                  pageSize={pageSize}
-                  showSizeChanger={false}
                 />
               </Space>
-            </>
-          ),
-        },
-      ]}
-    />
+            </div>
+          ))}
+        </div>
+        <Pagination
+          size="small"
+          hideOnSinglePage
+          current={page}
+          onChange={setPage}
+          total={filtered.length}
+          pageSize={pageSize}
+          showSizeChanger={false}
+        />
+      </Space>
+    </>
   );
 }

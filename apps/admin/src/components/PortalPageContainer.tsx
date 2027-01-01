@@ -5,7 +5,7 @@ import './portal.css';
 
 interface PortalPageContainerProps {
   children: ReactNode;
-  title?: string;
+  title?: ReactNode;
   description?: string;
   eyebrow?: string;
   actions?: ReactNode;

@@ -35,6 +35,19 @@ async function chooseCsv(content = 'key,kind,primary,secondary,phonetic,extra,hi
 }
 
 describe('EducationObjectiveStudyEditor', () => {
+  it('keeps an unsaved word when switching between lesson tools', async () => {
+    setup({ wordCourse: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Add word' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Content' }), { target: { value: 'water' } });
+    fireEvent.click(screen.getByRole('tab', { name: /Word images/ }));
+    expect(await screen.findByText(/Words with images/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Lesson settings/ }));
+    expect(screen.getByRole('tab', { name: /Lesson settings/ })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: /Word list/ }));
+    expect(screen.getByRole('textbox', { name: 'Content' })).toHaveValue('water');
+    expect(mocks.useEducationStudyItems().create.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it('submits the unrendered position and language for new words', async () => {
     setup({ wordCourse: true });
     fireEvent.click(screen.getByRole('button', { name: 'Add word' }));
