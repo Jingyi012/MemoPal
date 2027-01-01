@@ -157,6 +157,7 @@ builder.Services.AddScoped<MemoPal.Application.Features.Education.Authoring.IWor
         MemoPal.Api.Controllers.SchoolPictures.All.Select(p => p.Key).ToHashSet()));
 builder.Services.AddScoped<MemoPal.Infrastructure.Persistence.WordPictureCatalog>();
 var workbookQueueEnabled = builder.Configuration.GetValue("Workbooks:QueueEnabled", true);
+builder.Services.AddScoped<MemoPal.Application.Features.Education.Authoring.IContentAssets, MemoPal.Infrastructure.Persistence.ContentAssets>();
 builder.Services.AddScoped(sp => new MemoPal.Infrastructure.Persistence.WorkbookQueue(
     sp.GetRequiredService<MemoPal.Infrastructure.Persistence.AppDbContext>(), workbookQueueEnabled));
 builder.Services.AddScoped<IWorkbookQueue>(sp => sp.GetRequiredService<MemoPal.Infrastructure.Persistence.WorkbookQueue>());

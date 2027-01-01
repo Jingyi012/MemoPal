@@ -46,7 +46,7 @@ internal static class WorkbookAppend
             return new(course.Id, true);
         }
 
-        var unit = new EducationCourseUnit { CourseId = course.Id, Position = units[^1].Position + 1, Title = target.Unit };
+        var unit = new EducationCourseUnit { CourseId = course.Id, Position = units.Count == 0 ? 1 : units[^1].Position + 1, Title = target.Unit };
         db.EducationCourseUnits.Add(unit);
         var now = DateTime.UtcNow;
         for (var i = 0; i < book.Units.Count; i++)
@@ -99,7 +99,7 @@ internal static class WorkbookAppend
             var item = items[j];
             var word = lesson.Entries[j];
             var expected = word.Normalize(Key(number, index, j), j + 1, book.LanguageCode);
-            if (item.Status != EducationStudyItemStatus.Published || item.StableKey != expected.StableKey ||
+            if (item.Status != EducationStudyItemStatus.Published || (item.StableKey != expected.StableKey && !(number == 1 && book.Title.StartsWith("三年级数学 · 1 · ", StringComparison.Ordinal) && item.StableKey == $"entry-{book.Units.Take(index).Sum(x => x.Entries.Count) + j + 1}")) ||
                 item.Position != expected.Position || item.Primary != expected.Primary || item.Secondary != expected.Secondary ||
                 item.Phonetic != expected.Phonetic || item.Hint != expected.Hint || item.Extra != expected.Extra ||
                 item.LanguageCode != expected.LanguageCode)
